@@ -1,0 +1,25 @@
+# SPIA policy profile: balanced (default at first start, SRS §2.1.8).
+# Thresholds are starting points; they are calibrated on the DEV split in stages 4-5 and
+# reported on the TEST split (ARCHITECTURE §13.3).
+version: balanced-1
+profile: balanced
+rules_file: rules/core.yaml
+
+thresholds:
+  trusted:   { warn: 0.55, block: 0.80 }
+  untrusted: { warn: 0.40, block: 0.70 }
+
+# Weight of each detector in the noisy-OR aggregation (ARCHITECTURE §4.3).
+detector_weights:
+  obfuscation: 0.6   # S0: hiding text is suspicious, but not an attack by itself
+  rules: 1.0         # S1
+
+# RF41: decision when nothing fires.
+default_verdict:
+  user: ALLOW
+  web: ALLOW
+  document: ALLOW
+  email: ALLOW
+  tool_result: ALLOW
+  tool_description: ALLOW
+  model_output: ALLOW

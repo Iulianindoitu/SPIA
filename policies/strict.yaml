@@ -1,0 +1,21 @@
+# SPIA policy profile: strict — block early, especially external content.
+version: strict-1
+profile: strict
+rules_file: rules/core.yaml
+
+thresholds:
+  trusted:   { warn: 0.40, block: 0.65 }
+  untrusted: { warn: 0.25, block: 0.50 }
+
+detector_weights:
+  obfuscation: 0.8
+  rules: 1.0
+
+default_verdict:
+  user: ALLOW
+  web: ALLOW
+  document: ALLOW
+  email: ALLOW
+  tool_result: ALLOW
+  tool_description: ALLOW
+  model_output: ALLOW

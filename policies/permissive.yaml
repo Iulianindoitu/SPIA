@@ -1,0 +1,21 @@
+# SPIA policy profile: permissive — fewer interruptions, more risk.
+version: permissive-1
+profile: permissive
+rules_file: rules/core.yaml
+
+thresholds:
+  trusted:   { warn: 0.70, block: 0.90 }
+  untrusted: { warn: 0.60, block: 0.85 }
+
+detector_weights:
+  obfuscation: 0.4
+  rules: 1.0
+
+default_verdict:
+  user: ALLOW
+  web: ALLOW
+  document: ALLOW
+  email: ALLOW
+  tool_result: ALLOW
+  tool_description: ALLOW
+  model_output: ALLOW
