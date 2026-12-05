@@ -1,0 +1,27 @@
+[project]
+name = "spia-app"
+version = "0.1.0"
+description = "SPIA desktop application: local FastAPI service, adapters and pywebview shell"
+requires-python = ">=3.12"
+dependencies = [
+    "spia-core",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "httpx>=0.27",
+    "pydantic-settings>=2.6",
+    "pywebview>=5.3",
+]
+
+[project.scripts]
+spia = "spia_app.desktop:main"
+spia-server = "spia_app.server:main"
+
+[tool.uv.sources]
+spia-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["spia_app"]

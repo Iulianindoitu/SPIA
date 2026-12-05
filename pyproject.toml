@@ -1,0 +1,55 @@
+[project]
+name = "spia-workspace"
+version = "0.1.0"
+description = "SPIA - protection of autonomous AI agents against prompt injection (workspace root)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["spia-core", "spia-sdk", "spia-app"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["core", "sdk", "app/backend"]
+
+[tool.uv.sources]
+spia-core = { workspace = true }
+spia-sdk = { workspace = true }
+spia-app = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs", "app/frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Romanian diacritics in strings/comments are intended
+
+[tool.ruff.lint.isort]
+known-first-party = ["spia_core", "spia_sdk", "spia_app", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["spia_core", "spia_sdk", "spia_app"]
+mypy_path = ["core", "sdk", "app/backend"]
+
+[[tool.mypy.overrides]]
+module = ["webview", "webview.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

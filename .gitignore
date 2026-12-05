@@ -1,0 +1,37 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+*.egg-info/
+
+# Node / UI
+node_modules/
+app/frontend/dist/
+
+# Secrets and local configuration (never commit)
+.env
+.env.*
+!.env.example
+
+# Runtime data (SQLite, logs, downloaded classifier models)
+data/
+*.sqlite
+*.sqlite-*
+*.db
+*.onnx
+models_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Office lock files
+~$*
