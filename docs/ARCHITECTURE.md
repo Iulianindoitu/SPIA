@@ -550,6 +550,7 @@ Conform SRS cap. 4, orice modificare se înregistrează ca CM. Propun:
 | CM-08 | precizare | latența țintă din prompt (p95 < 200 ms) devine nivelul **Stretch** pentru p95; criteriul de acceptare rămâne RNF01 (medie < 200, p95 < 400) | niciunul |
 | CM-10 | adăugare (S) | **Suprascriere de către administrator** pentru deciziile BLOCK (§5.4) | tabel `override`; E6 |
 | CM-11 | adăugare (C) | **Mod capcană (honeypot)**: acțiune atașată deciziei BLOCK; agentul primește un rezultat simulat, iar rularea intră în carantină (§5.5) | coloana `run.quarantined`; E8 |
+| CM-12 | adăugare (C) | **NPU AMD XDNA 2 ca opțiune măsurată**, nu ca dependență: (a) clasificatorul S2 prin ONNX Runtime + `VitisAIExecutionProvider` (INT8), comparat cu procesorul la latență și consum (E5); (b) furnizor de modele pe NPU prin FastFlowLM sau Lemonade, conectat prin interfața compatibilă OpenAI (E8). Procesorul rămâne varianta implicită (SRS: rulare pe procesor) | E5, E8; confirmat de Iulian 05.12 |
 | CM-09 | modificare | SRS §2.5 numește Prompt Guard 2 ca *candidat*. Clasificatorul S2 principal devine Horizon-Labs prompt-injection-guard (Apache-2.0), iar PG2 rămâne referință (§9.2). Ținta de memorie RNF04 („varianta de 22M”) se reformulează ca „clasificatorul ales, pe procesor, < 1 GB memorie suplimentară” | RNF04 (text), §2.5 |
 
 ---

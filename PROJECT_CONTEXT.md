@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-05 · Etapa curentă: **2 livrată pe branch-ul `etapa-2` — așteaptă aprobarea lui Iulian** (Etapa 1 aprobată și unită în `main`)
+> Ultima actualizare: 2026-12-05 · Etapa curentă: **3 în lucru pe branch-ul `etapa-3`** (Etapele 1 și 2 aprobate și unite în `main`)
 
 ---
 
@@ -164,7 +164,8 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-05 | Interfața nu încarcă niciodată imagini externe și nu urmează linkuri din răspunsurile modelului | securitate (canal de exfiltrare), E2 |
 | 2026-12-05 | `qwen3.6:35b` rulează numai pe procesor (setarea `SPIA_CHAT_NUM_GPU`), pentru că încărcarea prin ROCm pe 890M expiră | măsurători |
 | 2026-12-05 | **Agent implicit: `gemma4:12b-it-qat` pe GPU**; `qwen3.6:35b` rămâne pentru comparații, numai pe procesor (`SPIA_CHAT_NUM_GPU_BY_MODEL`). Modelul implicit vine din backend (`/api/v1/info`), nu e scris în UI | Iulian: „un model un pic mai mic, ca să pot folosi și altceva în fundal” |
-| 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, în așteptarea confirmării** | analiză, Iulian a cerut folosirea NPU |
+| 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, confirmat de Iulian** | analiză, Iulian a cerut folosirea NPU |
+| 2026-12-05 | Etapa 2 aprobată și unită în `main`; CM-12 (NPU) confirmat | Iulian: „aprob etapa 2 și confirm CM-12” |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -191,8 +192,6 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapa 2 și o aprobă. Apoi `etapa-2` se unește în `main`.
-2. Iulian confirmă CM-12 (NPU ca opțiune măsurată în E5 și E8).
 3. **Etapa 3 — pipeline SPIA v1:**
    - validare + S0 normalizare + S1 reguli + S4 politică în `spia_core`, cu interfața `Detector`;
    - integrarea în `services/chat.py`, înainte de apelul modelului;
