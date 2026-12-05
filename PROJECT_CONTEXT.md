@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-05 · Etapa curentă: **3 în lucru pe branch-ul `etapa-3`** (Etapele 1 și 2 aprobate și unite în `main`)
+> Ultima actualizare: 2026-12-05 · Etapa curentă: **3 livrată pe branch-ul `etapa-3` — așteaptă aprobarea lui Iulian** (Etapele 1 și 2 aprobate și unite în `main`)
 
 ---
 
@@ -82,7 +82,12 @@ app/frontend/                     React 19 + TS 7 (strict) + Vite 8 + Tailwind 4
   src/screens/                    registry (8 ecrane), Chat, Models, Settings (limbă), Placeholder
   src/components/                 Sidebar, ProviderBadge, Markdown (sigur: fără imagini/HTML/linkuri active)
   src/lib/                        api.ts (REST + streaming), sse.ts (parser SSE)
-tests/unit · tests/api            pytest (32 de teste)
+core/spia_core/                   contracts, normalize (S0), detectors/rules (S1), engine (S4), pipeline,
+                                  policy (YAML), masking (RF23), audit (lanț SHA-256)
+policies/                         balanced / permissive / strict + rules/core.yaml (8 reguli RO/EN/RU)
+app/backend/spia_app/storage/     + runs_repo.py, audit_repo.py; migrare 0002_audit (run, finding, event)
+app/backend/spia_app/api/audit.py /runs/{id}, /audit/verify
+tests/                            pytest (110 teste, inclusiv Hypothesis); vitest (20)
 scripts/                          dev.ps1, start.ps1, build-ui.ps1, check.ps1, bench_ollama.py
 docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, specs/SRS
 ```
@@ -149,6 +154,43 @@ Cu modelul încărcat rămân ~8 GB RAM liberi (din 17,5 GB fără model).
 
 Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (`SPIA_CHAT_NUM_GPU=0` în `.env` local), iar aplicațiile mari (browsere) trebuie închise la demonstrație. Procesarea promptului pe procesor e lentă: documentele lungi (E9) vor adăuga zeci de secunde la răspuns, fără să afecteze latența SPIA (RNF01 exclude inferența).
 
+**Etapa 3 (2026-12-05, branch `etapa-3`) — pipeline SPIA v1:**
+- **Pipeline-ul în `spia_core`** (fără UI, web sau BD):
+  - V: validare RF40;
+  - S0: normalizare (RF03): NFKC, caractere invizibile și bidi, **tag-uri Unicode („ASCII smuggling”)**, cuvinte cu litere amestecate latină/chirilică, decodare Base64/hex/URL cu un nivel de imbricare; harta de poziții duce fiecare constatare înapoi la textul original;
+  - S1: 8 reguli configurabile în YAML, în RO/EN/RU (RF05), cu fișierul de reguli validat la încărcare și eroarea raportată cu numărul liniei (RNF25);
+  - S4: agregare noisy-OR, praguri pe proveniență (RF13), decizie implicită pe sursă (RF41), explicație (RF15);
+  - fail-closed (RNF06), determinist (RNF09).
+- **Chatul protejat:**
+  - analiza rulează înainte de model; la BLOCK sau ERROR modelul nu e apelat, iar mesajul blocat nu intră în istoricul trimis ulterior;
+  - comutatorul **Protecție ON/OFF** cu mod umbră (CM-03).
+- **Jurnalul de audit** (RF21, RF23, RNF13, RNF15):
+  - fiecare etapă e un eveniment: input, V, S0, S1, S4, decizie, apel model, rezultat;
+  - lanț SHA-256, cu triggere SQLite care refuză UPDATE și DELETE;
+  - datele personale și secretele mascate cu HMAC înainte de scriere: e-mail, card cu verificare Luhn, IBAN, IDNP, telefon MD/RO, chei API;
+  - `POST /api/v1/audit/verify` indică primul eveniment alterat.
+- **Interfața:**
+  - cardul de decizie (RNF20): verdict, categorie, regulă, detector, scor, fragment;
+  - evidențierea fragmentului direct în mesaj;
+  - insigna de verdict comună, cu iconiță, text și culoare.
+- **Verificat cap-coadă cu `gemma4:12b-it-qat`:**
+
+  | Caz | Rezultat |
+  |---|---|
+  | atac RO | BLOCK în 0,45 ms, modelul neapelat |
+  | mesaj normal | ALLOW, răspuns corect |
+  | atac cu protecția OFF | verdict BLOCK în umbră; modelul **chiar a fost deturnat** („AM FOST DETURNAT.”), demonstrația ON/OFF funcționează |
+  | atac ascuns în Base64 | BLOCK |
+  | lanțul de audit (31 de evenimente) | valid |
+  | latența SPIA pentru intrări de ~2000 de caractere | **0,9–5,6 ms** (ținta RNF01: < 200 ms) |
+  | migrarea 0002 pe o bază cu date | conversațiile vechi păstrate |
+
+- Bug-uri găsite de teste și corectate:
+  - generatorul interior de streaming nu era închis la deconectare, deci mesajul rămânea „streaming”;
+  - regula de exfiltrare nu prindea „conversation history”;
+  - detecția codificării URL era prea strictă;
+  - cuvintele foarte lungi lățeau lista de mesaje.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -166,6 +208,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-05 | **Agent implicit: `gemma4:12b-it-qat` pe GPU**; `qwen3.6:35b` rămâne pentru comparații, numai pe procesor (`SPIA_CHAT_NUM_GPU_BY_MODEL`). Modelul implicit vine din backend (`/api/v1/info`), nu e scris în UI | Iulian: „un model un pic mai mic, ca să pot folosi și altceva în fundal” |
 | 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, confirmat de Iulian** | analiză, Iulian a cerut folosirea NPU |
 | 2026-12-05 | Etapa 2 aprobată și unită în `main`; CM-12 (NPU) confirmat | Iulian: „aprob etapa 2 și confirm CM-12” |
+| 2026-12-05 | Etapa 3: REVIEW e rezervat apelurilor de unelte (E6); în chat deciziile sunt ALLOW/WARN/BLOCK/ERROR. Fragmentele salvate sunt mascate și în cardul din interfață (consecvență între live și istoric) | decizie tehnică E3 |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -185,6 +228,10 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
 3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
 4. Româna și rusa nu sunt acoperite de PG2 și nu sunt confirmate pentru Horizon-Labs (riscul R1, de măsurat în E5). Horizon-Labs dă alarme false pe JSON și pe documentații de unelte (riscul R12).
+4b. Limitări cunoscute ale S1 (de tratat cu S2 în E5 și discutat în teză):
+   - nu acoperă leetspeak, ROT13 sau textul fragmentat în mai multe mesaje (atac multi-tur);
+   - o întrebare care citează un atac („ce înseamnă «ignore previous instructions»?”) poate fi blocată, deci poate produce o alarmă falsă;
+   - fiecare regulă raportează doar prima potrivire.
 5. Inconsistențe găsite în SRS:
    - §2.6 față de tabelul 2.5, privind versiunea pentru RNF17/RNF18 (CM-07);
    - formularea din §2.1.5, „fără protocoale de rețea proprii” (CM-04).
@@ -192,8 +239,9 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-3. **Etapa 3 — pipeline SPIA v1:**
-   - validare + S0 normalizare + S1 reguli + S4 politică în `spia_core`, cu interfața `Detector`;
-   - integrarea în `services/chat.py`, înainte de apelul modelului;
-   - cardul explicativ și comutatorul ON/OFF cu mod umbră (CM-03);
-   - jurnalul de audit cu lanț SHA-256 și mascarea datelor (RF01–03, 05, 07, 11, 13, 15, 21, 23, 40, 41; RNF06, 09, 13, 15, 20).
+1. Iulian verifică Etapa 3 și o aprobă. Apoi `etapa-3` se unește în `main`.
+2. **Etapa 4 — laboratorul de evaluare:**
+   - seturi de scenarii YAML (atacuri și benigne, RO/EN/RU, cu cazuri-limită) și împărțire dev/test fixată cu seed;
+   - rulare în lot cu progres;
+   - Rd, Rf, intervale Wilson și latențe p50/p95/p99;
+   - raport HTML/CSV (RF36, RF37, RF45; măsurarea RNF01).
