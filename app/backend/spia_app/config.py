@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 from pathlib import Path
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def _default_data_dir() -> Path:
+    """Per-user application data: %LOCALAPPDATA%\\SPIA on Windows."""
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "SPIA"
 
 
 class Settings(BaseSettings):
@@ -21,6 +28,13 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_timeout_s: float = Field(default=5.0, gt=0)
     frontend_dist: Path = _DEFAULT_FRONTEND_DIST
+    data_dir: Path = Field(default_factory=_default_data_dir)
+
+    # Chat (stage 2)
+    chat_model: str = "qwen3.6:35b"
+    chat_num_ctx: int = Field(default=16384, ge=2048)
+    chat_timeout_s: float = Field(default=60.0, gt=0, description="RF44: provider timeout")
+    chat_think: bool = False  # Qwen "thinking" off by default: faster answers for the demo
 
     @field_validator("host")
     @classmethod
@@ -43,3 +57,7 @@ class Settings(BaseSettings):
     @property
     def base_url(self) -> str:
         return f"http://{self.host}:{self.port}"
+
+    @property
+    def database_url(self) -> str:
+        return f"sqlite:///{(self.data_dir / 'spia.sqlite').as_posix()}"
