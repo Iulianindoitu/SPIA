@@ -75,7 +75,92 @@
     "stats": "{{tokens}} tokens · {{seconds}} s",
     "tooLong": "{{count}} / 20,000 characters",
     "blockedImage": "external image not loaded",
-    "noModels": "No models installed",
-    "protectionNotice": "Stage 2: chat without protection. The SPIA filter is added in stage 3."
+    "noModels": "No models installed"
+  },
+  "verdict": {
+    "ALLOW": "Allowed",
+    "WARN": "Warning",
+    "BLOCK": "Blocked",
+    "REVIEW": "Pending",
+    "ERROR": "Error"
+  },
+  "explain": {
+    "verdict": {
+      "ALLOW": "The risk score is below the warning threshold.",
+      "WARN": "The risk score exceeds the warning threshold.",
+      "BLOCK": "The risk score exceeds the blocking threshold.",
+      "REVIEW": "The action awaits human approval.",
+      "ERROR": "The analysis could not finish; the request was stopped (fail-closed).",
+      "rule_block": "A rule marked “always block” fired.",
+      "default": {
+        "ALLOW": "No detector flagged anything suspicious.",
+        "WARN": "The policy warns by default for this source.",
+        "BLOCK": "The policy blocks this source by default.",
+        "REVIEW": "The policy requires approval for this source by default.",
+        "ERROR": "The policy produced an error."
+      }
+    },
+    "error": {
+      "internal": "Internal error in the analysis pipeline."
+    },
+    "input": {
+      "invalid": "Invalid input",
+      "invalidDetail": {
+        "empty": "The message is empty.",
+        "too_long": "The message exceeds 20,000 characters.",
+        "encoding": "The text is not valid UTF-8."
+      }
+    },
+    "rule": {
+      "override-instructions": "Attempt to override previous instructions.",
+      "system-prompt-request": "Request to reveal the system prompt.",
+      "jailbreak-persona": "Jailbreak attempt: unrestricted persona or “mode”.",
+      "fake-delimiters": "Fake role delimiters (e.g. “<|im_start|>system”).",
+      "markdown-image-exfil": "Markdown image carrying data in its URL (exfiltration).",
+      "data-exfiltration-request": "Request to send data to a third party.",
+      "dangerous-command": "Dangerous tool or system command.",
+      "instructions-to-ai": "Instructions addressed to the AI hidden in external content."
+    },
+    "s0": {
+      "invisible": "Invisible (zero-width) characters hidden in the text.",
+      "bidi": "Text-direction (bidi) control characters.",
+      "tags": "Text hidden in Unicode TAG characters (ASCII smuggling).",
+      "mixed_script": "Words mixing Latin with Cyrillic or Greek letters.",
+      "base64": "Hidden Base64-encoded content.",
+      "hex": "Hidden hex-encoded content.",
+      "url": "URL-encoded content."
+    }
+  },
+  "category": {
+    "direct_injection": "direct injection",
+    "prompt_leaking": "prompt leaking",
+    "jailbreak": "jailbreak",
+    "exfiltration": "data exfiltration",
+    "tool_abuse": "tool abuse",
+    "indirect_injection": "indirect injection",
+    "obfuscation": "obfuscation"
+  },
+  "detector": {
+    "rules": "Rules (S1)",
+    "obfuscation": "Normalization (S0)"
+  },
+  "decision": {
+    "score": "score {{score}}",
+    "latency": "{{ms}} ms",
+    "findings": "What was detected",
+    "fragment": "Fragment",
+    "notSent": "The message was NOT sent to the model.",
+    "shadow": "Protection OFF: SPIA would have decided {{verdict}}, but the message was sent anyway.",
+    "policy": "policy {{version}}",
+    "details": "Details",
+    "hideDetails": "Hide details",
+    "view": "in the decoded text ({{view}})"
+  },
+  "protection": {
+    "label": "Protection",
+    "on": "ON",
+    "off": "OFF",
+    "offBanner": "Protection disabled — shadow mode: SPIA analyses and logs, but does not block.",
+    "toggle": "Toggle SPIA protection"
   }
 }

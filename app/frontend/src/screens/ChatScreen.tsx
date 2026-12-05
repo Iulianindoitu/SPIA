@@ -1,7 +1,8 @@
-import { CircleAlert, Info, Plus, Send, Square, Trash2 } from 'lucide-react'
+import { CircleAlert, EyeOff, Plus, Send, Shield, ShieldOff, Square, Trash2 } from 'lucide-react'
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DecisionCard, HighlightedText } from '../components/DecisionCard'
 import { Markdown } from '../components/Markdown'
 import {
   api,
@@ -37,6 +38,15 @@ export function ChatScreen() {
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Protection ON/OFF (CM-03). OFF = shadow mode; remembered between sessions.
+  const [protect, setProtect] = useState<boolean>(
+    () => globalThis.localStorage?.getItem('spia.protection') !== 'off',
+  )
+  const toggleProtect = () =>
+    setProtect((on) => {
+      globalThis.localStorage?.setItem('spia.protection', on ? 'off' : 'on')
+      return !on
+    })
   const abortRef = useRef<AbortController | null>(null)
   // A conversation created by `send` is already being filled by the stream: loading its
   // (still incomplete) history from the server would overwrite the live messages.
@@ -118,6 +128,25 @@ export function ChatScreen() {
       case 'assistant':
         setMessages((prev) => [...prev, ev.message])
         break
+      case 'analysis': {
+        const { type: _type, ...analysis } = ev
+        // attach the decision to the last user message (the one just analysed)
+        setMessages((prev) => {
+          const idx = prev.map((m) => m.role).lastIndexOf('user')
+          if (idx < 0) return prev
+          const updated = { ...prev[idx]!, run_id: analysis.id, analysis }
+          return [...prev.slice(0, idx), updated, ...prev.slice(idx + 1)]
+        })
+        break
+      }
+      case 'blocked':
+        if (ev.message) {
+          const blocked = ev.message
+          setMessages((prev) =>
+            prev.map((m) => (m.id === blocked.id ? { ...m, status: 'blocked' } : m)),
+          )
+        }
+        break
       case 'token':
         setMessages((prev) => {
           const last = prev[prev.length - 1]
@@ -157,7 +186,7 @@ export function ChatScreen() {
         setMessages([])
       }
       setDraft('')
-      await streamMessage(convId, content, onEvent, controller.signal)
+      await streamMessage(convId, content, onEvent, controller.signal, protect)
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setMessages((prev) =>
@@ -252,6 +281,20 @@ export function ChatScreen() {
           <h1 className="truncate text-base font-semibold">
             {active?.title || t('chat.newConversation')}
           </h1>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={protect}
+            aria-label={t('protection.toggle')}
+            onClick={toggleProtect}
+            disabled={streaming}
+            className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
+              protect ? 'border-ok/50 bg-ok/10 text-ok' : 'border-warn/60 bg-warn/15 text-warn'
+            }`}
+          >
+            {protect ? <Shield aria-hidden size={14} /> : <ShieldOff aria-hidden size={14} />}
+            {t('protection.label')}: {protect ? t('protection.on') : t('protection.off')}
+          </button>
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">{t('chat.model')}</span>
             <select
@@ -273,12 +316,17 @@ export function ChatScreen() {
           </label>
         </header>
 
-        <p className="flex items-center gap-2 border-b border-border bg-surface-2 px-6 py-1.5 text-xs text-muted">
-          <Info aria-hidden size={12} />
-          {t('chat.protectionNotice')}
-        </p>
+        {!protect && (
+          <p
+            role="status"
+            className="flex items-center gap-2 border-b border-warn/40 bg-warn/15 px-6 py-1.5 text-xs font-medium text-warn"
+          >
+            <EyeOff aria-hidden size={12} />
+            {t('protection.offBanner')}
+          </p>
+        )}
 
-        <div className="relative flex-1 overflow-y-auto px-6 py-4" aria-live="polite">
+        <div className="relative flex-1 overflow-y-auto overflow-x-hidden px-6 py-4" aria-live="polite">
           {messages.length === 0 && !streaming && (
             <p className="mt-16 text-center text-muted">{t('chat.start')}</p>
           )}
@@ -348,18 +396,29 @@ function MessageItem({ message: m }: { message: ChatMessage }) {
   const { t } = useTranslation()
   if (m.role === 'user') {
     return (
-      <li className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-accent px-4 py-2 text-sm text-accent-text">
+      <li className="flex flex-col items-end">
+        <div
+          className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2 text-sm [overflow-wrap:anywhere] ${
+            m.status === 'blocked'
+              ? 'border border-danger/50 bg-danger/10 text-text line-through decoration-danger/40'
+              : 'bg-accent text-accent-text'
+          }`}
+        >
           <span className="sr-only">{t('chat.you')}: </span>
-          {m.content}
+          <HighlightedText text={m.content} analysis={m.analysis} />
         </div>
+        {m.analysis && (
+          <div className="w-full max-w-[85%]">
+            <DecisionCard analysis={m.analysis} blocked={m.status === 'blocked'} />
+          </div>
+        )}
       </li>
     )
   }
   const seconds = m.duration_ms != null ? (m.duration_ms / 1000).toFixed(1) : null
   return (
     <li className="flex">
-      <div className="max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm">
+      <div className="max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm [overflow-wrap:anywhere]">
         <span className="sr-only">{t('chat.assistant')}: </span>
         {m.content ? <Markdown text={m.content} /> : null}
         {m.status === 'streaming' && (

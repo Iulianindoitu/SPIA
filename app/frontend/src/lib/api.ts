@@ -111,7 +111,46 @@ async function apiJson<T>(method: string, path: string, body?: unknown): Promise
 
 // ---- chat (RF25) --------------------------------------------------------------------------
 
-export type MessageStatus = 'complete' | 'streaming' | 'interrupted' | 'error'
+export type MessageStatus = 'complete' | 'streaming' | 'interrupted' | 'error' | 'blocked'
+
+export type Verdict = 'ALLOW' | 'WARN' | 'BLOCK' | 'REVIEW' | 'ERROR'
+
+export interface FindingView {
+  detector: string
+  stage: string
+  category: string
+  rule_id: string | null
+  score: number
+  span_start: number | null
+  span_end: number | null
+  view: string
+  fragment: string | null
+  message_key: string
+}
+
+export interface StageTrace {
+  stage: string
+  duration_us: number
+  findings: number
+  score: number
+}
+
+export interface RunSummary {
+  id: string
+  verdict: Verdict
+  score: number
+  decided_by: string | null
+  latency_ms: number
+  policy_version: string
+  protection_on: boolean
+  shadow: boolean
+  source: string
+  trust: string
+  started_utc: string
+  findings: FindingView[]
+  explanation: string[]
+  stages: StageTrace[]
+}
 
 export interface Conversation {
   id: string
@@ -135,10 +174,14 @@ export interface ChatMessage {
   tokens_out: number | null
   duration_ms: number | null
   error_key: string | null
+  run_id?: string | null
+  analysis?: RunSummary | null
 }
 
 export type ChatEvent =
   | { type: 'user_message'; message: ChatMessage }
+  | ({ type: 'analysis' } & RunSummary)
+  | { type: 'blocked'; message: ChatMessage | null }
   | { type: 'assistant'; message: ChatMessage }
   | { type: 'token'; delta: string }
   | { type: 'done'; message: ChatMessage }
@@ -150,11 +193,12 @@ export async function streamMessage(
   content: string,
   onEvent: (event: ChatEvent) => void,
   signal: AbortSignal,
+  protect = true,
 ): Promise<void> {
   const response = await request(
     'POST',
     `/chat/conversations/${conversationId}/messages`,
-    { content },
+    { content, protect },
     signal,
   )
   if (!response.body) throw new ApiError('generic', 'empty stream')

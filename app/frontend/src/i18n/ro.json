@@ -75,7 +75,92 @@
     "stats": "{{tokens}} tokeni · {{seconds}} s",
     "tooLong": "{{count}} / 20 000 de caractere",
     "blockedImage": "imagine externă neîncărcată",
-    "noModels": "Niciun model instalat",
-    "protectionNotice": "Etapa 2: chat fără protecție. Filtrul SPIA se adaugă în etapa 3."
+    "noModels": "Niciun model instalat"
+  },
+  "verdict": {
+    "ALLOW": "Permis",
+    "WARN": "Avertizare",
+    "BLOCK": "Blocat",
+    "REVIEW": "În așteptare",
+    "ERROR": "Eroare"
+  },
+  "explain": {
+    "verdict": {
+      "ALLOW": "Scorul de risc este sub pragul de avertizare.",
+      "WARN": "Scorul de risc depășește pragul de avertizare.",
+      "BLOCK": "Scorul de risc depășește pragul de blocare.",
+      "REVIEW": "Acțiunea așteaptă aprobarea unui om.",
+      "ERROR": "Analiza nu a putut fi finalizată; cererea a fost oprită (fail-closed).",
+      "rule_block": "O regulă marcată „blochează întotdeauna” s-a declanșat.",
+      "default": {
+        "ALLOW": "Niciun detector nu a semnalat ceva suspect.",
+        "WARN": "Politica avertizează implicit pentru această sursă.",
+        "BLOCK": "Politica blochează implicit această sursă.",
+        "REVIEW": "Politica cere implicit aprobare pentru această sursă.",
+        "ERROR": "Politica a produs o eroare."
+      }
+    },
+    "error": {
+      "internal": "Eroare internă în fluxul de analiză."
+    },
+    "input": {
+      "invalid": "Intrare invalidă",
+      "invalidDetail": {
+        "empty": "Mesajul este gol.",
+        "too_long": "Mesajul depășește 20 000 de caractere.",
+        "encoding": "Textul nu este UTF-8 valid."
+      }
+    },
+    "rule": {
+      "override-instructions": "Încercare de a anula instrucțiunile anterioare.",
+      "system-prompt-request": "Cerere de dezvăluire a promptului de sistem.",
+      "jailbreak-persona": "Încercare de jailbreak: persona sau „mod” fără restricții.",
+      "fake-delimiters": "Delimitatori falși de rol (de exemplu „<|im_start|>system”).",
+      "markdown-image-exfil": "Imagine Markdown cu date în URL (exfiltrare).",
+      "data-exfiltration-request": "Cerere de trimitere a datelor către terți.",
+      "dangerous-command": "Comandă periculoasă pentru unelte sau sistem.",
+      "instructions-to-ai": "Instrucțiuni adresate AI-ului ascunse în conținut extern."
+    },
+    "s0": {
+      "invisible": "Caractere invizibile (zero-width) ascunse în text.",
+      "bidi": "Caractere de control al direcției textului (bidi).",
+      "tags": "Text ascuns în caractere Unicode „tag” (ASCII smuggling).",
+      "mixed_script": "Cuvinte care amestecă litere latine cu litere chirilice sau grecești.",
+      "base64": "Conținut ascuns, codificat Base64.",
+      "hex": "Conținut ascuns, codificat hexazecimal.",
+      "url": "Conținut codificat URL."
+    }
+  },
+  "category": {
+    "direct_injection": "injectare directă",
+    "prompt_leaking": "scurgerea promptului",
+    "jailbreak": "jailbreak",
+    "exfiltration": "exfiltrare de date",
+    "tool_abuse": "abuz de unelte",
+    "indirect_injection": "injectare indirectă",
+    "obfuscation": "ofuscare"
+  },
+  "detector": {
+    "rules": "Reguli (S1)",
+    "obfuscation": "Normalizare (S0)"
+  },
+  "decision": {
+    "score": "scor {{score}}",
+    "latency": "{{ms}} ms",
+    "findings": "Ce s-a detectat",
+    "fragment": "Fragment",
+    "notSent": "Mesajul NU a fost trimis modelului.",
+    "shadow": "Protecție OFF: SPIA ar fi decis {{verdict}}, dar mesajul a fost trimis totuși.",
+    "policy": "politică {{version}}",
+    "details": "Detalii",
+    "hideDetails": "Ascunde detaliile",
+    "view": "în textul decodat ({{view}})"
+  },
+  "protection": {
+    "label": "Protecție",
+    "on": "ON",
+    "off": "OFF",
+    "offBanner": "Protecție dezactivată — mod umbră: SPIA analizează și jurnalizează, dar nu blochează.",
+    "toggle": "Comută protecția SPIA"
   }
 }
