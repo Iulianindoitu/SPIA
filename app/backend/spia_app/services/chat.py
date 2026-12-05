@@ -88,6 +88,7 @@ class ChatService:
                     num_ctx=self._settings.chat_num_ctx,
                     think=self._settings.chat_think,
                     timeout_s=self._settings.chat_timeout_s,
+                    num_gpu=self._settings.chat_num_gpu,
                 )
                 async for chunk in stream:
                     if chunk.delta:

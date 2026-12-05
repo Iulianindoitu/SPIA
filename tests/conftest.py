@@ -80,6 +80,17 @@ def make_ollama(handler: Handler) -> OllamaClient:
     return OllamaClient("http://127.0.0.1:11434", transport=httpx.MockTransport(handler))
 
 
+@pytest.fixture(autouse=True)
+def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests must not depend on the developer's .env or SPIA_* variables."""
+    import os
+
+    for name in list(os.environ):
+        if name.startswith("SPIA_"):
+            monkeypatch.delenv(name)
+    monkeypatch.chdir(tmp_path)  # Settings reads ".env" from the working directory
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     CHAT_REQUESTS.clear()

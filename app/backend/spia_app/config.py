@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     chat_num_ctx: int = Field(default=16384, ge=2048)
     chat_timeout_s: float = Field(default=60.0, gt=0, description="RF44: provider timeout")
     chat_think: bool = False  # Qwen "thinking" off by default: faster answers for the demo
+    # Layers Ollama may put on the GPU (None = Ollama decides, 0 = CPU only). On the
+    # development laptop the Radeon 890M cannot load qwen3.6:35b (ROCm load times out),
+    # while CPU-only runs at ~21 tok/s, so the local .env sets SPIA_CHAT_NUM_GPU=0.
+    chat_num_gpu: int | None = Field(default=None, ge=0)
 
     @field_validator("host")
     @classmethod

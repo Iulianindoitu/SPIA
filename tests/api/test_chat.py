@@ -124,3 +124,14 @@ def test_rename_and_delete(client: TestClient, auth: dict[str, str]) -> None:
 def test_chat_routes_require_token(client: TestClient) -> None:
     assert client.get("/api/v1/chat/conversations").status_code == 401
     assert client.post("/api/v1/chat/conversations", json={}).status_code == 401
+
+
+def test_num_gpu_setting_is_forwarded(settings: Settings, auth: dict[str, str]) -> None:
+    from tests.conftest import ollama_handler
+
+    cpu_only = settings.model_copy(update={"chat_num_gpu": 0})
+    app = create_app(cpu_only, TOKEN, ollama=make_ollama(ollama_handler))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        conv_id = new_conversation(client, auth, "qwen3.6:35b")
+        send(client, auth, conv_id, "salut")
+    assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384, "num_gpu": 0}

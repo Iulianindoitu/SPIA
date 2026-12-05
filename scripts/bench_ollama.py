@@ -28,15 +28,30 @@ def main() -> int:
     parser.add_argument("--url", default="http://127.0.0.1:11434")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ctx", type=int, default=16384, help="context window (num_ctx)")
+    parser.add_argument(
+        "--num-gpu",
+        type=int,
+        default=None,
+        help="layers offloaded to the GPU (0 = CPU only; default: Ollama decides)",
+    )
     args = parser.parse_args()
 
-    client = httpx.Client(base_url=args.url, timeout=600)
+    client = httpx.Client(base_url=args.url, timeout=1200)
     try:
         version = client.get("/api/version").json().get("version")
     except httpx.HTTPError:
         print("Ollama nu răspunde la", args.url, file=sys.stderr)
         return 1
-    print(f"Ollama {version} · model {args.model} · num_ctx {args.ctx}")
+    gpu = "auto" if args.num_gpu is None else args.num_gpu
+    print(f"Ollama {version} · model {args.model} · num_ctx {args.ctx} · num_gpu {gpu}")
+    options: dict[str, int | float] = {
+        "num_ctx": args.ctx,
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 256,
+    }
+    if args.num_gpu is not None:
+        options["num_gpu"] = args.num_gpu
 
     gen_tps: list[float] = []
     prompt_tps: list[float] = []
@@ -46,10 +61,12 @@ def main() -> int:
             "prompt": PROMPTS[i % len(PROMPTS)],
             "stream": False,
             "think": False,
-            "options": {"num_ctx": args.ctx, "temperature": 0, "seed": 42, "num_predict": 256},
+            "options": options,
         }
         r = client.post("/api/generate", json=body)
-        r.raise_for_status()
+        if r.status_code >= 400:
+            print("eroare Ollama:", r.text[:300], file=sys.stderr)
+            return 1
         d = r.json()
         load_s = d.get("load_duration", 0) / 1e9
         p_tps = d.get("prompt_eval_count", 0) / max(d.get("prompt_eval_duration", 1) / 1e9, 1e-9)
