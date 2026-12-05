@@ -191,6 +191,24 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
   - detecția codificării URL era prea strictă;
   - cuvintele foarte lungi lățeau lista de mesaje.
 
+**Incident E3 (2026-12-05) — chatul nu răspundea în fereastra desktop:**
+- **Simptom:** Iulian a trimis mesaje din aplicație; interfața dispărea (rămânea doar fundalul), iar răspunsurile se salvau ca „întrerupte” după 2–8 ms. Problema exista din Etapa 2.
+- **Cauza:** contractul SSE era diferit între cele două capete:
+  - serverul trimitea `user_message`, `assistant` și `done` ca obiect `Message` simplu;
+  - interfața aștepta `{message: Message}`.
+
+  React randa `undefined`, arunca o eroare, demonta tot arborele (nu exista error boundary) și astfel anula streamul.
+- **De ce n-a fost prins:**
+  - testele UI simulau rețeaua cu aceeași presupunere greșită;
+  - testele de server verificau formatul serverului;
+  - verificarea vizuală a încărcat doar istoricul, fără să trimită un mesaj din fereastra reală.
+- **Corectat:**
+  - toate evenimentele de mesaj sunt `{message: …}`;
+  - test de contract SSE (`tests/api/test_sse_contract.py`);
+  - `ErrorBoundary` pe fiecare ecran;
+  - **`scripts/smoke_desktop.py`**: fereastra WebView2 reală, serviciul real și Ollama real; scrie în chat ca un utilizator (un mesaj benign și un atac) și verifică ecranul.
+- **Regulă nouă de lucru:** nicio etapă nu se predă fără `scripts/smoke_desktop.py` = PASS.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -239,7 +257,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapa 3 și o aprobă. Apoi `etapa-3` se unește în `main`.
+1. Iulian verifică Etapa 3 (după corectura incidentului) și o aprobă. Apoi `etapa-3` se unește în `main`.
 2. **Etapa 4 — laboratorul de evaluare:**
    - seturi de scenarii YAML (atacuri și benigne, RO/EN/RU, cu cazuri-limită) și împărțire dev/test fixată cu seed;
    - rulare în lot cu progres;

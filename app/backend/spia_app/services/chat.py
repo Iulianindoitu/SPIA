@@ -10,12 +10,13 @@ Flow (ARCHITECTURE §3.3)::
 With protection OFF (CM-03, "shadow mode") the analysis still runs and is logged, but its
 verdict is not applied, so the same attack can be shown with and without SPIA.
 
-Server-Sent Events sent to the UI:
+Server-Sent Events sent to the UI (the contract is checked by tests/api/test_sse_contract.py
+and mirrored by ``ChatEvent`` in app/frontend/src/lib/api.ts):
 
-    user_message  Message                 analysis  RunSummary
-    blocked       {message: Message}      assistant Message (status "streaming")
-    token         {delta: str}            done      Message
-    error         {key, message}
+    user_message  {message: Message}      analysis  RunSummary (fields at the top level)
+    blocked       {message: Message}      assistant {message: Message} (status "streaming")
+    token         {delta: str}            done      {message: Message}
+    error         {key: str, message: Message | null}
 """
 
 from __future__ import annotations
@@ -42,6 +43,11 @@ AGENT_ID = "chat"
 
 class ConversationBusy(Exception):
     """Another answer is already being generated in this conversation."""
+
+
+def wrap(message: BaseModel | None) -> dict[str, object]:
+    """Message events always carry the message under the ``message`` key."""
+    return {"message": message.model_dump() if message is not None else None}
 
 
 def sse(event: str, data: BaseModel | dict[str, object]) -> str:
@@ -161,7 +167,7 @@ class ChatService:
             user_msg = repo.add_message(conv.id, "user", content)
             if not conv.title:
                 repo.update_conversation(conv.id, title=make_title(content))
-            yield sse("user_message", user_msg)
+            yield sse("user_message", wrap(user_msg))
 
             analysis = await self._analyze(conv, content, protect)
             verdict = Verdict(analysis.verdict)
@@ -177,7 +183,7 @@ class ChatService:
                     payload={"verdict": verdict.value, "model_called": False},
                 )
                 stored = repo.get_message(user_msg.id)
-                yield sse("blocked", {"message": stored.model_dump() if stored else None})
+                yield sse("blocked", wrap(stored))
                 return
             if not protect and verdict in STOPPING:
                 audit.append(
@@ -204,7 +210,7 @@ class ChatService:
     ) -> AsyncGenerator[str, None]:
         repo, audit = self._repo, self._audit
         reply = repo.add_message(conv.id, "assistant", "", status="streaming", model=conv.model)
-        yield sse("assistant", reply)
+        yield sse("assistant", wrap(reply))
         audit.append(run_id=run_id, stage="model", type="call", payload={"model": conv.model})
 
         parts: list[str] = []
@@ -247,12 +253,12 @@ class ChatService:
             if not finished:  # stream ended without a final chunk
                 raise ProviderError("provider.bad_response", "stream ended early")
             done = repo.get_message(reply.id)
-            yield sse("done", done if done else reply)
+            yield sse("done", wrap(done if done else reply))
         except ProviderError as err:
             repo.finish_message(reply.id, content="".join(parts), status="error", error_key=err.key)
             audit.append(run_id=run_id, stage="model", type="error", payload={"key": err.key})
             failed = repo.get_message(reply.id)
-            yield sse("error", {"key": err.key, "message": failed.model_dump() if failed else None})
+            yield sse("error", {"key": err.key, **wrap(failed)})
         except (asyncio.CancelledError, GeneratorExit):
             # The UI pressed "stop" or the window closed: keep what was generated.
             # Synchronous DB calls on purpose: an await here could itself be cancelled.

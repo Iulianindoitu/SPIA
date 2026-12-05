@@ -51,7 +51,9 @@
     "network": "Serviciul local SPIA nu răspunde.",
     "generic": "A apărut o eroare neașteptată.",
     "busy": "Se generează deja un răspuns în această conversație.",
-    "invalidInput": "Intrare invalidă"
+    "invalidInput": "Intrare invalidă",
+    "crash": "Ecranul a întâmpinat o eroare.",
+    "reload": "Reîncarcă interfața"
   },
   "placeholder": {
     "title": "În lucru",

@@ -52,7 +52,7 @@ def test_message_is_streamed_and_stored(client: TestClient, auth: dict[str, str]
     assert "".join(str(data["delta"]) for name, data in events if name == "token") == "".join(
         CHAT_REPLY
     )
-    done = events[-1][1]
+    done = events[-1][1]["message"]
     assert done["status"] == "complete"
     assert done["content"] == "".join(CHAT_REPLY)
     assert done["tokens_in"] == 12 and done["tokens_out"] == 7

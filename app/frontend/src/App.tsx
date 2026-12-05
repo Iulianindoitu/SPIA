@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Sidebar } from './components/Sidebar'
 import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
@@ -34,10 +35,12 @@ export default function App() {
     <div className="flex h-screen overflow-hidden">
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
       <main className={`min-w-0 flex-1 ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-        {screen === 'chat' && <ChatScreen />}
-        {screen === 'models' && <ModelsScreen />}
-        {screen === 'settings' && <SettingsScreen />}
-        {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
+        <ErrorBoundary key={screen}>
+          {screen === 'chat' && <ChatScreen />}
+          {screen === 'models' && <ModelsScreen />}
+          {screen === 'settings' && <SettingsScreen />}
+          {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
+        </ErrorBoundary>
       </main>
     </div>
   )

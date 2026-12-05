@@ -51,7 +51,9 @@
     "network": "The local SPIA service is not responding.",
     "generic": "An unexpected error occurred.",
     "busy": "An answer is already being generated in this conversation.",
-    "invalidInput": "Invalid input"
+    "invalidInput": "Invalid input",
+    "crash": "This screen ran into an error.",
+    "reload": "Reload the interface"
   },
   "placeholder": {
     "title": "In progress",

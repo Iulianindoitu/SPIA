@@ -37,6 +37,14 @@ Mod de dezvoltare, cu reîncărcare automată în browser la http://127.0.0.1:51
 .\scripts\check.ps1     # ruff, mypy --strict, pytest, oxlint, tsc --strict, vitest, build
 ```
 
+## Test de fum în fereastra reală (obligatoriu la finalul fiecărei etape)
+
+```powershell
+uv run python scripts/smoke_desktop.py            # model implicit: qwen3:0.6b
+```
+
+Deschide fereastra desktop, scrie în chat un mesaj normal și un atac, ca un utilizator, și verifică ce apare pe ecran. Folosește un folder de date temporar.
+
 ## Măsurarea unui model Ollama
 
 ```powershell
