@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from spia_app import __version__
@@ -18,6 +18,7 @@ class Health(BaseModel):
 class AppInfo(BaseModel):
     name: str = "SPIA"
     version: str = __version__
+    default_chat_model: str
 
 
 @router.get("/health")
@@ -27,5 +28,5 @@ async def health() -> Health:
 
 
 @router.get("/info")
-async def info(_: UiAuth) -> AppInfo:
-    return AppInfo()
+async def info(request: Request, _: UiAuth) -> AppInfo:
+    return AppInfo(default_chat_model=request.app.state.settings.chat_model)

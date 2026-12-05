@@ -39,7 +39,7 @@ def send(client: TestClient, auth: dict[str, str], conv_id: str, content: str) -
 def test_new_conversation_uses_default_model(client: TestClient, auth: dict[str, str]) -> None:
     conv_id = new_conversation(client, auth)
     detail = client.get(f"/api/v1/chat/conversations/{conv_id}", headers=auth).json()
-    assert detail["conversation"]["model"] == "qwen3.6:35b"
+    assert detail["conversation"]["model"] == "gemma4:12b-it-qat"
     assert detail["messages"] == []
 
 
@@ -129,9 +129,12 @@ def test_chat_routes_require_token(client: TestClient) -> None:
 def test_num_gpu_setting_is_forwarded(settings: Settings, auth: dict[str, str]) -> None:
     from tests.conftest import ollama_handler
 
-    cpu_only = settings.model_copy(update={"chat_num_gpu": 0})
+    cpu_only = settings.model_copy(update={"chat_num_gpu_by_model": {"qwen3.6:35b": 0}})
     app = create_app(cpu_only, TOKEN, ollama=make_ollama(ollama_handler))
     with TestClient(app, base_url="http://127.0.0.1") as client:
         conv_id = new_conversation(client, auth, "qwen3.6:35b")
         send(client, auth, conv_id, "salut")
-    assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384, "num_gpu": 0}
+        assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384, "num_gpu": 0}
+        other = new_conversation(client, auth, "gemma4:12b-it-qat")
+        send(client, auth, other, "salut")
+    assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384}  # no override for this model

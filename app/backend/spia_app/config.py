@@ -31,14 +31,15 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default_factory=_default_data_dir)
 
     # Chat (stage 2)
-    chat_model: str = "qwen3.6:35b"
+    chat_model: str = "gemma4:12b-it-qat"
     chat_num_ctx: int = Field(default=16384, ge=2048)
     chat_timeout_s: float = Field(default=60.0, gt=0, description="RF44: provider timeout")
     chat_think: bool = False  # Qwen "thinking" off by default: faster answers for the demo
-    # Layers Ollama may put on the GPU (None = Ollama decides, 0 = CPU only). On the
-    # development laptop the Radeon 890M cannot load qwen3.6:35b (ROCm load times out),
-    # while CPU-only runs at ~21 tok/s, so the local .env sets SPIA_CHAT_NUM_GPU=0.
-    chat_num_gpu: int | None = Field(default=None, ge=0)
+    # Per-model GPU layers for Ollama (missing = Ollama decides, 0 = CPU only). JSON in the
+    # environment, e.g. SPIA_CHAT_NUM_GPU_BY_MODEL='{"qwen3.6:35b": 0}': on the development
+    # laptop the Radeon 890M cannot load qwen3.6:35b (ROCm load times out) but loads
+    # gemma4:12b-it-qat fine, so the override must apply per model, not globally.
+    chat_num_gpu_by_model: dict[str, int] = Field(default_factory=dict)
 
     @field_validator("host")
     @classmethod

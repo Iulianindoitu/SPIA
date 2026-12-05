@@ -13,7 +13,6 @@ import {
 } from '../lib/api'
 
 const MAX_CHARS = 20_000 // RF40
-const PREFERRED_MODEL = 'qwen3.6:35b'
 
 const ERROR_TEXT: Record<string, string> = {
   'provider.unreachable': 'provider.unreachableHelp',
@@ -68,11 +67,12 @@ export function ChatScreen() {
         setError(err instanceof ApiError ? `errors.${err.kind}` : 'errors.generic')
       }
       try {
-        const list = await api.models()
+        const [list, info] = await Promise.all([api.models(), api.info()])
         if (cancelled) return
         const names = list.models.map((m) => m.name)
+        const preferred = info.default_chat_model
         setModels(names)
-        setDraftModel(names.includes(PREFERRED_MODEL) ? PREFERRED_MODEL : (names[0] ?? ''))
+        setDraftModel(names.includes(preferred) ? preferred : (names[0] ?? ''))
       } catch {
         /* the sidebar already shows the provider state */
       }

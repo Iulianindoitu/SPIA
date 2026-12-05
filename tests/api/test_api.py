@@ -24,6 +24,11 @@ def test_protected_routes_reject_missing_or_wrong_token(client: TestClient, path
     assert client.get(path, headers={"Authorization": f"Basic {TOKEN}"}).status_code == 401
 
 
+def test_info_reports_default_chat_model(client: TestClient, auth: dict[str, str]) -> None:
+    body = client.get("/api/v1/info", headers=auth).json()
+    assert body["default_chat_model"] == "gemma4:12b-it-qat"
+
+
 def test_models_lists_installed_models(client: TestClient, auth: dict[str, str]) -> None:
     body = client.get("/api/v1/models", headers=auth).json()
     assert body["status"]["state"] == "online"

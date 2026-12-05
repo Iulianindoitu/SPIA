@@ -170,7 +170,14 @@ export async function streamMessage(
   }
 }
 
+export interface AppInfo {
+  name: string
+  version: string
+  default_chat_model: string
+}
+
 export const api = {
+  info: () => apiGet<AppInfo>('/info'),
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
   models: () => apiGet<ModelList>('/models'),
   conversations: () => apiGet<Conversation[]>('/chat/conversations'),
