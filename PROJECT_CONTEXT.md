@@ -31,7 +31,8 @@
 | Procesor / RAM | AMD Ryzen AI 9 HX 370 (12 nuclee / 24 fire) / 31 GB |
 | Placă video | Radeon 890M integrată, fără placă dedicată ⇒ totul proiectat pentru procesor |
 | Unelte | Python 3.12.16 în `.venv` (prin `uv` 0.13; sistemul are și 3.14), Node 24, git 2.55 |
-| Ollama | 0.40.21 la `127.0.0.1:11434`. Instalat: `qwen3:0.6b` (0,5 GB, model de test). `qwen3.6:35b` în descărcare (9,3 / 21,7 GB la 05.12, 17:45) |
+| Ollama | 0.40.21 la `127.0.0.1:11434`. Instalate: `qwen3.6:35b` (22,6 GB, Q4_K_M, 35,5B) și `qwen3:0.6b` (0,5 GB, model de test) |
+| NPU | AMD XDNA 2 („NPU Compute Accelerator Device”, driver 32.0.20102.3930), funcțional. Ryzen AI Software, FastFlowLM și Lemonade **neinstalate** |
 | Locația proiectului | `C:\Users\IULIAN\SPIA_v1`, cu **depozit git propriu** (din Etapa 1). Fiecare etapă se face pe un branch `etapa-N`, unit în `main` după aprobare |
 
 ## 3. Arhitectura (APROBATĂ 2026-12-05)
@@ -128,6 +129,16 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
   - istoricul încărcat putea suprascrie un răspuns aflat în flux;
   - etichetele `sr-only` lungeau documentul și produceau o a doua bară de derulare.
 
+### Măsurători `qwen3.6:35b` (2026-12-05, `scripts/bench_ollama.py`, num_ctx 16384)
+
+| Configurație | Rezultat |
+|---|---|
+| Auto (Ollama pune 42/42 straturi pe Radeon 890M prin ROCm: 8,2 GB „VRAM” + 12,5 GB RAM blocată) | **eșec de 3 ori**: „timed out waiting for llama-server to start” după 5 min, chiar și cu 18 GB RAM liberi |
+| **Numai procesor (`num_gpu: 0`)** | încărcare 31 s; generare **13 → 21–23 tokeni/s** (rece → cald); procesarea promptului 12–52 tokeni/s (prompturi scurte); memorie 20,7–22,3 GB; **3,2 GB RAM liberi** rămași |
+| Prin SPIA (chat, cap-coadă) | 137 de tokeni în 6,6 s, răspuns corect și fluent în română |
+
+Concluzie: **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (`SPIA_CHAT_NUM_GPU=0` în `.env` local), iar aplicațiile mari (browsere) trebuie închise la demonstrație. Procesarea promptului pe procesor e lentă: documentele lungi (E9) vor adăuga zeci de secunde la răspuns, fără să afecteze latența SPIA (RNF01 exclude inferența).
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -141,6 +152,8 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 | 2026-12-05 | Etapa 1 aprobată și unită în `main`; fiecare etapă pe branch `etapa-N` | Iulian: „aprob etapa 1” |
 | 2026-12-05 | Chat: SSE prin `fetch` (POST) în loc de EventSource; „thinking” Qwen dezactivat implicit (`SPIA_CHAT_THINK`); context 16K (`SPIA_CHAT_NUM_CTX`) | decizie tehnică E2 |
 | 2026-12-05 | Interfața nu încarcă niciodată imagini externe și nu urmează linkuri din răspunsurile modelului | securitate (canal de exfiltrare), E2 |
+| 2026-12-05 | `qwen3.6:35b` rulează numai pe procesor (setarea `SPIA_CHAT_NUM_GPU`), pentru că încărcarea prin ROCm pe 890M expiră | măsurători |
+| 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, în așteptarea confirmării** | analiză, Iulian a cerut folosirea NPU |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -155,7 +168,7 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 
 ## 8. Probleme cunoscute și întrebări deschise
 
-1. **`qwen3.6:35b` încă se descarcă** (9,3 / 21,7 GB). Conexiunea a avut întreruperi (timeout TLS la registrul Ollama). Măsurarea vitezei și a memoriei (riscul R2) se face cu `scripts/bench_ollama.py` după descărcare.
+1. Cu `qwen3.6:35b` încărcat rămân ~3 GB RAM liberi: la demonstrație trebuie închise browserele și alte aplicații mari.
 1b. `qwen3:0.6b` e doar model de test: răspunsurile în română sunt slabe ca sens. Nu se folosește la demonstrație.
 2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
 3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
@@ -168,7 +181,7 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 ## 9. Pașii următori
 
 1. Iulian verifică Etapa 2 și o aprobă. Apoi `etapa-2` se unește în `main`.
-2. După descărcarea modelului: `uv run python scripts/bench_ollama.py qwen3.6:35b --ctx 16384`, cu rezultatele trecute aici (riscul R2).
+2. Iulian confirmă CM-12 (NPU ca opțiune măsurată în E5 și E8).
 3. **Etapa 3 — pipeline SPIA v1:**
    - validare + S0 normalizare + S1 reguli + S4 politică în `spia_core`, cu interfața `Detector`;
    - integrarea în `services/chat.py`, înainte de apelul modelului;
