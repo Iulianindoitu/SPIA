@@ -1,0 +1,73 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from spia_app import __version__
+from spia_app.adapters.ollama import OllamaClient
+from spia_app.api import models, system
+from spia_app.config import Settings
+
+API_PREFIX = "/api/v1"
+
+
+def create_app(
+    settings: Settings,
+    ui_token: str,
+    ollama: OllamaClient | None = None,
+) -> FastAPI:
+    ollama_client = ollama or OllamaClient(settings.ollama_url, settings.ollama_timeout_s)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        await ollama_client.aclose()
+
+    app = FastAPI(
+        title="SPIA local API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None,  # no public docs UI on the desktop service
+        redoc_url=None,
+        openapi_url=f"{API_PREFIX}/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.ui_token = ui_token
+    app.state.ollama = ollama_client
+
+    # Reject requests whose Host header is not the loopback service (DNS-rebinding defence).
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=["127.0.0.1", "localhost", "[::1]"],
+    )
+
+    app.include_router(system.router, prefix=API_PREFIX)
+    app.include_router(models.router, prefix=API_PREFIX)
+
+    _mount_frontend(app, settings.frontend_dist)
+    return app
+
+
+def _mount_frontend(app: FastAPI, dist: Path) -> None:
+    """Serve the built React UI (single-page app) if it exists."""
+    index = dist / "index.html"
+    if not index.is_file():
+        return
+    assets = dist / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str) -> FileResponse:
+        candidate = (dist / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(dist.resolve()):
+            return FileResponse(candidate)
+        return FileResponse(index)

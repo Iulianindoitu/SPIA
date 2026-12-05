@@ -1,0 +1,45 @@
+"""Application settings, read from environment variables prefixed with ``SPIA_``."""
+
+from __future__ import annotations
+
+import ipaddress
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+class Settings(BaseSettings):
+    """Runtime configuration. Ports and addresses are configurable (RNF23)."""
+
+    model_config = SettingsConfigDict(env_prefix="SPIA_", env_file=".env", extra="ignore")
+
+    host: str = "127.0.0.1"
+    port: int = Field(default=8765, ge=1024, le=65535)
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_timeout_s: float = Field(default=5.0, gt=0)
+    frontend_dist: Path = _DEFAULT_FRONTEND_DIST
+
+    @field_validator("host")
+    @classmethod
+    def _loopback_only(cls, value: str) -> str:
+        """The service must never listen on a network interface (RNF10)."""
+        if value == "localhost":
+            return value
+        try:
+            if ipaddress.ip_address(value).is_loopback:
+                return value
+        except ValueError:
+            pass
+        raise ValueError("SPIA listens only on a loopback address (127.0.0.1 / ::1 / localhost)")
+
+    @field_validator("ollama_url")
+    @classmethod
+    def _strip_trailing_slash(cls, value: str) -> str:
+        return value.rstrip("/")
+
+    @property
+    def base_url(self) -> str:
+        return f"http://{self.host}:{self.port}"
