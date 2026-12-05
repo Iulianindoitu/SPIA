@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-05 · Etapa curentă: **0 încheiată — arhitectura APROBATĂ; urmează Etapa 1**
+> Ultima actualizare: 2026-12-05 · Etapa curentă: **1 livrată pe branch-ul `etapa-1` — așteaptă aprobarea lui Iulian**
 
 ---
 
@@ -30,9 +30,9 @@
 | Sistem de operare | Windows 11 Pro 64 de biți (10.0.26300) |
 | Procesor / RAM | AMD Ryzen AI 9 HX 370 (12 nuclee / 24 fire) / 31 GB |
 | Placă video | Radeon 890M integrată, fără placă dedicată ⇒ totul proiectat pentru procesor |
-| Unelte | Python 3.14 (proiectul va folosi 3.12 prin `uv` 0.13), Node 24, git 2.55 |
-| Ollama | **neinstalat** — de instalat înainte de Etapa 1 |
-| Locația proiectului | `C:\Users\IULIAN\SPIA_v1` — **atenție:** se află acum în depozitul git din `C:\Users\IULIAN`; proiectul va avea depozit propriu (Etapa 1) |
+| Unelte | Python 3.12.16 în `.venv` (prin `uv` 0.13; sistemul are și 3.14), Node 24, git 2.55 |
+| Ollama | 0.40.21, rulează la `127.0.0.1:11434`; `qwen3.6:35b` în descărcare (~0,8 MB/s) |
+| Locația proiectului | `C:\Users\IULIAN\SPIA_v1`, cu **depozit git propriu** (din Etapa 1). Fiecare etapă se face pe un branch `etapa-N`, unit în `main` după aprobare |
 
 ## 3. Arhitectura (APROBATĂ 2026-12-05)
 
@@ -60,23 +60,40 @@ Detalii complete: `docs/ARCHITECTURE.md`. Wireframe-uri: `docs/WIREFRAMES.md`.
 
 ## 5. Structura proiectului
 
-Planificată (se creează în Etapa 1):
-
 ```
-core/ sdk/ app/backend/ app/frontend/ policies/ datasets/ tests/ scripts/ docs/
-```
-
-Existentă acum:
-
-```
-PROJECT_CONTEXT.md
-docs/PROMPT_INITIAL.md · docs/ARCHITECTURE.md · docs/WIREFRAMES.md
-docs/specs/SRS_SPIA_v1.0.docx
+pyproject.toml · uv.lock          workspace uv (Python 3.12): core, sdk, app/backend
+core/spia_core/                   nucleul (gol în E1; pipeline-ul vine în E3)
+sdk/spia_sdk/                     SDK (gol în E1; vine în E6)
+app/backend/spia_app/
+  config.py                       setări SPIA_* (ascultă numai pe loopback)
+  security.py                     token UI per lansare (256 de biți), verificare Bearer
+  adapters/ollama.py              stare + listă modele; erorile devin stare, nu excepții
+  api/system.py · api/models.py   /api/v1/health, /info, /models, /models/providers
+  main.py                         fabrica FastAPI, TrustedHost (anti DNS-rebinding), servește UI-ul
+  server.py                       serviciul fără fereastră (dezvoltare)
+  desktop.py                      fereastra pywebview + puntea JS pentru token
+app/frontend/                     React 19 + TS 7 (strict) + Vite 8 + Tailwind 4 + i18next
+  src/screens/                    registry (8 ecrane), Models, Settings (limbă), Placeholder
+  src/components/                 Sidebar, ProviderBadge
+tests/unit · tests/api            pytest (16 teste)
+scripts/                          dev.ps1, start.ps1, build-ui.ps1, check.ps1, bench_ollama.py
+docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, specs/SRS
 ```
 
 ## 6. Funcționalități implementate
 
-*Niciuna încă (Etapa 0 produce doar documente).*
+**Etapa 1 (2026-12-05, branch `etapa-1`):**
+- Aplicația desktop pornește cu `scripts/start.ps1`: serviciul local pe `127.0.0.1:8765` și fereastra WebView2 „SPIA”.
+- Ecranul **Modele și agenți** arată starea Ollama (activ / indisponibil / eroare, cu iconiță, text, versiune și latență), modelele instalate (parametri, cuantizare, dimensiune, dată) și un mesaj de ajutor când Ollama lipsește (RF31, RNF08).
+- Bara laterală are cele 8 ecrane din SRS. Starea Ollama e mereu vizibilă și se actualizează la 5 s. Tema e deschisă sau închisă.
+- Localizare **RO (implicit) / EN**, cu limba aleasă din Setări. Un test verifică faptul că cheile RO și EN coincid.
+- Securitate:
+  - token UI per lansare, livrat numai ferestrei prin puntea pywebview (în dezvoltare îl adaugă proxy-ul Vite);
+  - serviciul refuză adresele care nu sunt loopback;
+  - antetul Host străin e respins (protecție anti DNS-rebinding);
+  - documentația OpenAPI interactivă e dezactivată.
+- Calitate: `scripts/check.ps1` rulează ruff, mypy `--strict`, pytest (16), oxlint, tsc strict, vitest (6) și build-ul. **Toate trec.**
+- Măsurat: SPIA ocupă **~650 MB** (Python 126 MB + WebView2), sub ținta RNF04 de 1 GB, încă fără clasificator.
 
 ## 7. Decizii luate
 
@@ -102,20 +119,17 @@ docs/specs/SRS_SPIA_v1.0.docx
 
 ## 8. Probleme cunoscute și întrebări deschise
 
-1. Funcția de „ocolire” a fost rezolvată prin variantele sigure A + C (CM-10, CM-11; vezi §7 și ARCHITECTURE §5.4–5.5).
-2. Ollama nu e instalat.
-3. Româna și rusa nu sunt acoperite de PG2 și nu sunt confirmate pentru Horizon-Labs (riscul R1, de măsurat în E5). Horizon-Labs dă alarme false pe JSON și pe documentații de unelte (riscul R12).
-4. Nu s-a măsurat dacă `qwen3.6:35b` + context + SPIA încap în 31 GB, nici viteza reală (riscul R2).
+1. **`qwen3.6:35b` încă se descarcă** (21,7 GB, ~0,8 MB/s, adică câteva ore). Măsurarea vitezei și a memoriei (riscul R2) se face cu `scripts/bench_ollama.py` după descărcare.
+2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
+3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
+4. Româna și rusa nu sunt acoperite de PG2 și nu sunt confirmate pentru Horizon-Labs (riscul R1, de măsurat în E5). Horizon-Labs dă alarme false pe JSON și pe documentații de unelte (riscul R12).
 5. Inconsistențe găsite în SRS:
    - §2.6 față de tabelul 2.5, privind versiunea pentru RNF17/RNF18 (CM-07);
    - formularea din §2.1.5, „fără protocoale de rețea proprii” (CM-04).
+6. Funcția de „ocolire” a fost rezolvată prin variantele sigure A + C (CM-10, CM-11).
 
 ## 9. Pașii următori
 
-1. Iulian instalează Ollama de pe ollama.com.
-2. Etapa 1 (arhitectura e aprobată). Conținut:
-   - depozit git separat;
-   - schelet uv + Vite;
-   - fereastra pywebview;
-   - starea Ollama și lista modelelor;
-   - descărcarea `qwen3.6:35b` și măsurarea memoriei și a vitezei.
+1. Iulian verifică Etapa 1 (pașii din raportul etapei / README) și o aprobă. Apoi `etapa-1` se unește în `main`.
+2. După descărcarea modelului: `uv run python scripts/bench_ollama.py qwen3.6:35b --ctx 16384`, cu rezultatele trecute aici. Dacă nu încape sau e prea lent: `qwen3.8:27b` sau un model mai mic (R2).
+3. **Etapa 2:** chat cu streaming (SSE) către `qwen3.6:35b`, conversații și istoric în SQLite (WAL, Alembic), RF25 parțial, RNF02.
