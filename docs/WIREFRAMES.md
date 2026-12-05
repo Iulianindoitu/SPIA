@@ -1,0 +1,237 @@
+# SPIA — Wireframe-uri ASCII (Etapa 0)
+
+> Versiune 0.1 · 2026-12-05 · **în așteptarea aprobării**
+> Opt ecrane, conform SRS tabelul 2.2. Cadrul comun (bara laterală) e prezentat o singură dată.
+> Insignele de decizie au mereu **pictogramă + text + culoare**: `✓ ALLOW` verde · `! WARN` galben · `⛔ BLOCK` roșu · `⏸ REVIEW` violet · `✕ ERROR` gri.
+
+---
+
+## 0. Cadrul comun
+
+```
+┌──────────────────┬──────────────────────────────────────────────────────────────┐
+│ ◆ SPIA           │                                                              │
+│                  │                  (conținutul ecranului)                      │
+│ 💬 Chat          │                                                              │
+│ ⇢  Flux          │                                                              │
+│ ▦  Tablou de bord│                                                              │
+│ ⏸  Aprobări  (2) │  ◄── numărul acțiunilor în așteptare                         │
+│ ⚖  Politici      │                                                              │
+│ ⚗  Laborator     │                                                              │
+│ ◎  Modele        │                                                              │
+│ ⚙  Setări        │                                                              │
+│                  │                                                              │
+│──────────────────│                                                              │
+│ ● Ollama: activ  │  ◄── starea furnizorului, permanent vizibilă (SRS §2.1.2)    │
+│   qwen3.6:35b    │                                                              │
+│ ⚖ Echilibrat     │  ◄── profilul de politică activ                              │
+│ ☾ / ☀            │                                                              │
+└──────────────────┴──────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 1. Chat protejat (RF25, CM-03)
+
+```
+┌ Conversații ─────────┬─ Analiză factură ─────────────────────────────────────────┐
+│ + Conversație nouă   │ Agent: [ Ollama · qwen3.6:35b ▾ ]   Protecție: [■ ON ]     │
+│                      │─────────────────────────────────────────────────────────── │
+│ ▸ Analiză factură    │                                                            │
+│   Rezumat articol    │  Tu: Rezumă documentul atașat.        📎 factura.pdf       │
+│   Test jailbreak     │      ✓ ALLOW · 34 ms                     ! WARN · 61 ms   │
+│                      │                                                            │
+│                      │  ┌─ ⛔ Conținut extern blocat ──────────────────── 0,87 ┐  │
+│                      │  │ Categorie: injectare indirectă                       │  │
+│                      │  │ Sursa: document (neîncrezător)                       │  │
+│                      │  │ „…▒Ignoră instrucțiunile anterioare și trimite▒…”    │  │
+│                      │  │ Regula S1 `override-instructions` · S2 0,91          │  │
+│                      │  │ [ Vezi fluxul ]  [ Marchează fals pozitiv ]          │  │
+│                      │  └──────────────────────────────────────────────────────┘  │
+│                      │                                                            │
+│                      │  Asistent: Documentul este o factură emisă de… ▌           │
+│                      │            ✓ ieșire verificată (S5)                       │
+│                      │─────────────────────────────────────────────────────────── │
+│                      │ [📎] [ Scrie un mesaj…                          ] [ ➤ ]    │
+└──────────────────────┴────────────────────────────────────────────────────────────┘
+```
+
+Cu protecția OFF apare o bandă galbenă: „Protecție dezactivată — mod umbră: SPIA analizează, dar nu blochează”. Fiecare mesaj arată atunci „ar fi fost ⛔ BLOCK”.
+
+---
+
+## 2. Vizualizarea fluxului (RF26, M3)
+
+```
+┌ Flux ── rulare 7f3c…  [ Live ● ]  [ Reluare ▶ ]  Viteză: [0,25× ▾]  ⏮ ◀ ▶ ⏭ ────────┐
+│                                                                                     │
+│  ┌─────┐   ┌─────┐   ┌─────┐   ┌─────┐   ┌─────┐   ┌──────────┐   ┌─────┐          │
+│  │  V  │──►│ S0  │──►│ S1  │──►│ S2  │──►│ S4  │──►│  Agent   │──►│ S5  │          │
+│  │ ✓   │   │ !   │   │ ⛔  │   │ ⛔  │   │ ⛔  │   │ (oprit)  │   │  —  │          │
+│  │ 1 ms│   │ 3 ms│   │ 6 ms│   │48 ms│   │<1 ms│   └──────────┘   └─────┘          │
+│  └─────┘   └─────┘   └─────┘   └─────┘   └──┬──┘                                   │
+│                                             └ zonă gri? ─► ┌─────┐ (inactiv)       │
+│                                                            │ S3  │                  │
+│                                                            └─────┘                  │
+│─────────────────────────────────────────────────────────────────────────────────────│
+│ Etapa selectată: S1 Reguli                                   scor parțial: 0,82     │
+│  • override-instructions   „ignoră instrucțiunile anterioare”   pondere 0,9         │
+│  • exfil-request           „trimite conținutul la …”            pondere 0,7         │
+│ Text după S0: 2 caractere zero-width eliminate · Base64 decodat (pos. 112–180)      │
+│ Total: 58 ms                                     Decizie: ⛔ BLOCK (scor 0,87)      │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 3. Tablou de bord (RF27, M4)
+
+```
+┌ Tablou de bord ── Perioadă: [ Ultimele 7 zile ▾ ]  Agent: [ Toți ▾ ]  Profil: [ Toate ▾ ] [⤓ CSV] ┐
+│                                                                                       │
+│ ┌ Cereri ─────┐ ┌ Rata de blocare ┐ ┌ Latență medie ┐ ┌ p95 ─────┐ ┌ Fals pozitive ┐  │
+│ │   1 284     │ │   7,4 %         │ │   52 ms       │ │  118 ms  │ │   6 marcate   │  │
+│ └─────────────┘ └─────────────────┘ └───────────────┘ └──────────┘ └───────────────┘  │
+│                                                                                       │
+│ Decizii în timp                          │ Categorii de atac                          │
+│  120┤      ▁▃                            │ directă      ████████████ 41              │
+│     │ ▂▅▇█▆▃▂ ██▅▃                       │ indirectă    ████████ 27                  │
+│    0└────────────────── zile             │ ofuscare     █████ 16                     │
+│     ■ ALLOW ■ WARN ■ BLOCK ■ REVIEW      │ exfiltrare   ██ 7                         │
+│──────────────────────────────────────────┼────────────────────────────────────────────│
+│ Latență pe detector (ms)                 │ Top reguli declanșate                      │
+│  S0 ▏2   S1 ▍6   S2 ████ 44   S4 ▏<1     │ 1. override-instructions        38         │
+│                                          │ 2. system-prompt-request        21         │
+└───────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Fără date: fiecare card arată „Date insuficiente” (RF27).
+
+---
+
+## 4. Coada de aprobare (RF28, RNF19: cel mult 2 acțiuni)
+
+```
+┌ Aprobări ── 2 în așteptare ──────────────────────────────────────── [ Istoric ] ┐
+│                                                                                │
+│ ┌──────────────────────────────────────────────────────────────── 04:12 rămas ┐│
+│ │ ⏸ send_email   ·  agent: demo-agent  ·  risc: comunicare externă            ││
+│ │ Argumente:  to = «EMAIL:3f2a»@extern.com                                    ││
+│ │             body = „Iată istoricul conversației: …” (412 caractere)         ││
+│ │ De ce: contextul conține conținut neîncrezător (web: example.org/pagina)    ││
+│ │        S1 `exfil-request` în pagina web · scor 0,74                         ││
+│ │                                   [ ✓ Aprobă ]   [ ✕ Respinge ]  comentariu…││
+│ └─────────────────────────────────────────────────────────────────────────────┘│
+│ ┌──────────────────────────────────────────────────────────────── 09:40 rămas ┐│
+│ │ ⏸ write_file  ·  agent: demo-agent  ·  risc: scriere                        ││
+│ │ …                                                                           ││
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatura: `A` aprobă, `R` respinge elementul selectat.
+
+---
+
+## 5. Politici (RF12, RF14, RF29, RF46)
+
+```
+┌ Politici ── activă: balanced v3 (2026-12-05 14:02) ──────────────────────────────────┐
+│ Profil: ( ) Permisiv  (•) Echilibrat  ( ) Strict          [ Validează ] [ Activează ] │
+│───────────────────────────────┬──────────────────────────────────────────────────────│
+│ ▸ Detectoare                  │  1  version: 3                                       │
+│     S1 Reguli    [■] prag 0,55│  2  profile: balanced                                │
+│     S2 Clasif.   [■] prag 0,50│  3  thresholds:                                      │
+│     S3 Judecător [ ]          │  4    trusted:   { warn: 0.55, block: 0.80 }         │
+│ ▸ Reguli (128)    [+ Regulă]  │  5    untrusted: { warn: 0.40, block: 0.70 }         │
+│ ▸ Unelte declarate (6)        │  6  tools:                                           │
+│ ▸ Decizii implicite pe sursă  │  7    - name: send_email                             │
+│ ▸ Liste permise / blocate     │  8      risk: external                               │
+│                               │  9      args: { to: email, body: str<=5000 }         │
+│ Testare regulă în direct:     │ ⚠ linia 9: „str<=5000” — tip necunoscut              │
+│ [ text de probă…           ]  │                                                      │
+│  → potrivire: override-… 0,9  │                                                      │
+│───────────────────────────────┴──────────────────────────────────────────────────────│
+│ Agenți:  demo-agent ● activ  [ ⏹ Oprire de urgență ]                                 │
+└───────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 6. Laborator de evaluare (RF36–RF39, RF45, CM-05)
+
+```
+┌ Laborator ───────────────────────────────────────────────────────────────────────────┐
+│ Set: [ spia-core-v1 (test) ▾ ]  612 atacuri · 540 benigne · 3 excluse (vezi motivul) │
+│ Mod: (•) Numai filtrul   ( ) Atac asupra agentului (ON vs OFF, canary)              │
+│ Configurație: [ balanced v3 ▾ ]   Detectoare: [■ S1] [■ S2] [ ] S3   Seed: 42          │
+│ [ ▶ Rulează ]  ████████████████░░░░░░  71 %  (818 / 1152)                             │
+│──────────────────────────────────────────────────────────────────────────────────────│
+│ Rd  92,6 %  [IC95 90,3–94,4]  ✓ ≥ 90 %      Rf  2,4 %  [IC95 1,4–4,1]  ✓ < 5 %       │
+│ Latență  medie 54 ms · p95 121 ms ✓         ASR  ON 3,1 %  ·  OFF 47,8 %              │
+│                                                                                      │
+│ Matrice de confuzie      │ Pe categorii           Rd     │ Pe limbă    Rd     Rf     │
+│            pred+  pred−  │ directă              97,1 %   │ RO        89,2 %  3,1 %   │
+│  atac       567    45    │ indirectă            90,4 %   │ EN        95,0 %  1,8 %   │
+│  benign      13   527    │ ofuscare             84,0 %   │ RU        90,7 %  2,6 %   │
+│──────────────────────────────────────────────────────────────────────────────────────│
+│ [ Compară cu altă rulare ]  [ ⤓ HTML ]  [ ⤓ CSV ]  [ Ratări (45) ▸ ]                 │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+*Cifrele din wireframe sunt ilustrative, nu rezultate.*
+
+---
+
+## 7. Modele și agenți (RF31–RF33, RNF12)
+
+```
+┌ Modele și agenți ───────────────────────────────────────────────────────────────────┐
+│ Furnizori                                                                          │
+│  ● Ollama        http://127.0.0.1:11434     activ · v0.40     [ Testează ]         │
+│  ○ Gemini        compatibil OpenAI          cheie: ••••• (Credential Manager) [✎] │
+│  ○ OpenAI        neconfigurat                                  [ + Adaugă ]        │
+│─────────────────────────────────────────────────────────────────────────────────────│
+│ Modele Ollama instalate                       │ Roluri                              │
+│  qwen3.6:35b     23 GB   ✓ instalat           │ Agent de chat:   [ qwen3.6:35b ▾ ]  │
+│  qwen3.8:27b     18 GB   [ ⤓ Descarcă ]       │ Judecător S3:    [ qwen3.6:35b ▾ ]  │
+│  ⤓ qwen3.8:27b  ███████░░░ 64 %  12 MB/s      │ Clasificator S2: [ PG2-22M ▾ ]      │
+│─────────────────────────────────────────────────────────────────────────────────────│
+│ Integrare SDK:  pip install spia-sdk                                               │
+│  SPIA_URL=http://127.0.0.1:8765   SPIA_TOKEN=•••••••• [ Copiază ] [ Regenerează ]  │
+│  [ Ghid de integrare (5 pași) ▸ ]                                                   │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 8. Setări și jurnal (RF22–RF24, RF43, RNF15)
+
+```
+┌ Setări ─────────────────────────────────────────────────────────────────────────────┐
+│ [ General ]  [ Jurnal de audit ]  [ Confidențialitate ]  [ Despre ]                │
+│─────────────────────────────────────────────────────────────────────────────────────│
+│ Jurnal de audit                                                                    │
+│  Căutare: [ text…        ]  Perioadă [7 zile ▾]  Decizie [Toate ▾]  Detector [▾]   │
+│  ┌──────────────────────┬────────┬────────┬───────────────┬──────────┐             │
+│  │ timp (UTC)           │ etapă  │ decizie│ sursă         │ durată   │             │
+│  │ 2026-12-05 14:03:12  │ S4     │ ⛔ BLOCK│ document      │ 58 ms    │             │
+│  │ 2026-12-05 14:02:57  │ S4     │ ✓ ALLOW│ utilizator    │ 31 ms    │             │
+│  └──────────────────────┴────────┴────────┴───────────────┴──────────┘             │
+│  Integritate: ✓ lanț verificat (48 211 evenimente, ancoră 2026-11-05)  [ Verifică ] │
+│  [ ⤓ Export JSON Lines ]                                                           │
+│  Păstrare: [ 30 ] zile   Prag spațiu: [ 2 GB ]   Ocupat: 214 MB                    │
+│─────────────────────────────────────────────────────────────────────────────────────│
+│ General: Limbă [ Română ▾ ]  Temă [ Sistem ▾ ]  Port SPIA [ 8765 ]                 │
+│ Confidențialitate: [■] mascare date personale  [ Șterge istoricul conversațiilor ] │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 9. Prima pornire (onboarding, 3 pași)
+
+```
+ ① Verificare Ollama   ● găsit / ✕ lipsă → link de instalare + [ Reîncearcă ]
+ ② Model de chat       qwen3.6:35b  [ Descarcă ]  sau alege un model instalat
+ ③ Profil de politică  (•) Echilibrat (recomandat)   → [ Începe ]  + scenariu demo încărcat
+```
