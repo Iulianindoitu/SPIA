@@ -5,11 +5,13 @@ from __future__ import annotations
 import ipaddress
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+_DEFAULT_POLICY_DIR = Path(__file__).resolve().parents[3] / "policies"
 
 
 def _default_data_dir() -> Path:
@@ -40,6 +42,14 @@ class Settings(BaseSettings):
     # laptop the Radeon 890M cannot load qwen3.6:35b (ROCm load times out) but loads
     # gemma4:12b-it-qat fine, so the override must apply per model, not globally.
     chat_num_gpu_by_model: dict[str, int] = Field(default_factory=dict)
+
+    # Protection (stage 3)
+    policy_dir: Path = _DEFAULT_POLICY_DIR
+    policy_profile: Literal["permissive", "balanced", "strict"] = "balanced"  # SRS §2.1.8
+
+    @property
+    def policy_file(self) -> Path:
+        return self.policy_dir / f"{self.policy_profile}.yaml"
 
     @field_validator("host")
     @classmethod

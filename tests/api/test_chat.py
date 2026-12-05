@@ -48,7 +48,7 @@ def test_message_is_streamed_and_stored(client: TestClient, auth: dict[str, str]
     events = send(client, auth, conv_id, "Salut, cine ești?")
 
     names = [name for name, _ in events]
-    assert names == ["user_message", "assistant", "token", "token", "token", "done"]
+    assert names == ["user_message", "analysis", "assistant", "token", "token", "token", "done"]
     assert "".join(str(data["delta"]) for name, data in events if name == "token") == "".join(
         CHAT_REPLY
     )

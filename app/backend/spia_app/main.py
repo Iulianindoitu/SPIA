@@ -14,11 +14,17 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
+from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
 from spia_app.config import Settings
 from spia_app.services.chat import ChatService
+from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
+from spia_app.storage.runs_repo import RunRepository
+from spia_core.masking import Masker
+from spia_core.pipeline import Pipeline
+from spia_core.policy import load_policy
 
 API_PREFIX = "/api/v1"
 
@@ -32,6 +38,11 @@ def create_app(
     ollama_client = ollama or OllamaClient(settings.ollama_url, settings.ollama_timeout_s)
     db = engine or make_engine(settings.database_url)
     chat_repo = ChatRepository(db)
+    # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
+    pipeline = Pipeline(load_policy(settings.policy_file))
+    masker = Masker(load_or_create_key(settings.data_dir))
+    audit_log = AuditLog(db, masker)
+    runs = RunRepository(db, masker)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -53,7 +64,12 @@ def create_app(
     app.state.ui_token = ui_token
     app.state.ollama = ollama_client
     app.state.chat_repo = chat_repo
-    app.state.chat_service = ChatService(chat_repo, ollama_client, settings)
+    app.state.pipeline = pipeline
+    app.state.audit = audit_log
+    app.state.runs = runs
+    app.state.chat_service = ChatService(
+        chat_repo, ollama_client, settings, lambda: app.state.pipeline, runs, audit_log
+    )
 
     # Reject requests whose Host header is not the loopback service (DNS-rebinding defence).
     app.add_middleware(
@@ -64,6 +80,7 @@ def create_app(
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(models.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
+    app.include_router(audit_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from spia_app.security import UiAuth
 from spia_app.services.chat import ChatService
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message
+from spia_app.storage.runs_repo import RunRepository, RunSummary
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -28,13 +29,18 @@ class ConversationPatch(BaseModel):
     model: ModelName | None = None
 
 
+class MessageWithAnalysis(Message):
+    analysis: RunSummary | None = None
+
+
 class ConversationDetail(BaseModel):
     conversation: Conversation
-    messages: list[Message]
+    messages: list[MessageWithAnalysis]
 
 
 class NewMessage(BaseModel):
     content: MessageText = Field(description="User message, 1 - 20 000 characters")
+    protect: bool = Field(default=True, description="Protection ON; OFF = shadow mode (CM-03)")
 
 
 def _repo(request: Request) -> ChatRepository:
@@ -69,7 +75,16 @@ def create_conversation(request: Request, body: NewConversation, _: UiAuth) -> C
 def get_conversation(request: Request, conversation_id: str, _: UiAuth) -> ConversationDetail:
     repo = _repo(request)
     conv = _get_or_404(repo, conversation_id)
-    return ConversationDetail(conversation=conv, messages=repo.messages(conversation_id))
+    messages = repo.messages(conversation_id)
+    runs: RunRepository = request.app.state.runs
+    analyses = runs.summaries(m.run_id for m in messages if m.run_id)
+    return ConversationDetail(
+        conversation=conv,
+        messages=[
+            MessageWithAnalysis(**m.model_dump(), analysis=analyses.get(m.run_id or ""))
+            for m in messages
+        ],
+    )
 
 
 @router.patch("/conversations/{conversation_id}")
@@ -101,7 +116,7 @@ async def send_message(
     if service.is_busy(conv.id):  # fast path; the stream re-checks atomically
         raise HTTPException(status.HTTP_409_CONFLICT, detail="chat.busy")
     return StreamingResponse(
-        service.answer(conv, body.content),
+        service.answer(conv, body.content, protect=body.protect),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

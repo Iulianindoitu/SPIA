@@ -6,8 +6,13 @@ from pathlib import Path
 
 from spia_app.config import Settings
 from spia_app.services.chat import ChatService
+from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
+from spia_app.storage.runs_repo import RunRepository
+from spia_core.masking import Masker
+from spia_core.pipeline import Pipeline
+from spia_core.policy import load_policy
 from tests.conftest import make_ollama, ollama_handler
 
 
@@ -15,11 +20,22 @@ async def test_closing_the_stream_marks_answer_interrupted(tmp_path: Path) -> No
     engine = make_engine(f"sqlite:///{(tmp_path / 's.sqlite').as_posix()}")
     migrate(engine)
     repo = ChatRepository(engine)
-    service = ChatService(repo, make_ollama(ollama_handler), Settings(data_dir=tmp_path))
+    settings = Settings(data_dir=tmp_path)
+    pipeline = Pipeline(load_policy(settings.policy_file))
+    masker = Masker(b"k" * 32)
+    service = ChatService(
+        repo,
+        make_ollama(ollama_handler),
+        settings,
+        lambda: pipeline,
+        RunRepository(engine, masker),
+        AuditLog(engine, masker),
+    )
     conv = repo.create_conversation("qwen3:0.6b")
 
     stream = service.answer(conv, "salut")
-    received = [await anext(stream) for _ in range(3)]  # user_message, assistant, first token
+    # user_message, analysis, assistant, first token
+    received = [await anext(stream) for _ in range(4)]
     assert received[-1].startswith("event: token")
     await stream.aclose()  # what Starlette does when the client disconnects
 

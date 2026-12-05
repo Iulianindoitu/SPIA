@@ -12,7 +12,7 @@ from sqlalchemy import Engine, delete, func, insert, select, update
 from spia_app.storage.schema import conversation, message
 
 Role = Literal["user", "assistant"]
-Status = Literal["complete", "streaming", "interrupted", "error"]
+Status = Literal["complete", "streaming", "interrupted", "error", "blocked"]
 TITLE_MAX = 60
 
 
@@ -48,6 +48,7 @@ class Message(BaseModel):
     tokens_out: int | None = None
     duration_ms: int | None = None
     error_key: str | None = None
+    run_id: str | None = None
 
 
 class ChatRepository:
@@ -180,6 +181,18 @@ class ChatRepository:
                     error_key=error_key,
                 )
             )
+
+    def attach_run(self, message_id: str, run_id: str, *, status: Status | None = None) -> None:
+        values: dict[str, str] = {"run_id": run_id}
+        if status is not None:
+            values["status"] = status
+        with self._engine.begin() as conn:
+            conn.execute(update(message).where(message.c.id == message_id).values(**values))
+
+    def get_message(self, message_id: str) -> Message | None:
+        with self._engine.connect() as conn:
+            row = conn.execute(select(message).where(message.c.id == message_id)).first()
+        return Message(**row._mapping) if row else None
 
     def mark_streaming_interrupted(self) -> int:
         """At startup: answers that were streaming when the app stopped become 'interrupted'."""

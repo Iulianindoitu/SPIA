@@ -7,8 +7,10 @@ as text and are readable when the database is inspected directly.
 from __future__ import annotations
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -58,7 +60,67 @@ message = Table(
     Column("tokens_out", Integer),
     Column("duration_ms", Integer),
     Column("error_key", String(100)),
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="SET NULL")),
     CheckConstraint("role IN ('user', 'assistant')", name="role"),
-    CheckConstraint("status IN ('complete', 'streaming', 'interrupted', 'error')", name="status"),
+    CheckConstraint(
+        "status IN ('complete', 'streaming', 'interrupted', 'error', 'blocked')", name="status"
+    ),
     Index("ix_message_conversation_seq", "conversation_id", "seq", unique=True),
+)
+
+# --- stage 3: analysis runs and the audit log (SRS §3.4, figure 3.1) ----------------------
+
+run = Table(
+    "run",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("conversation_id", String(36), ForeignKey("conversation.id", ondelete="SET NULL")),
+    Column("agent_id", String(100), nullable=False),
+    Column("source", String(30), nullable=False),
+    Column("trust", String(20), nullable=False),
+    Column("model", String(200)),
+    Column("policy_version", String(100), nullable=False),
+    Column("started_utc", String(30), nullable=False),
+    Column("verdict", String(10), nullable=False),
+    Column("score", Float, nullable=False),
+    Column("decided_by", String(100)),
+    Column("latency_ms", Float, nullable=False),
+    Column("protection_on", Boolean, nullable=False),
+    Column("shadow", Boolean, nullable=False),  # protection OFF and the verdict was ignored
+    Index("ix_run_started_utc", "started_utc"),
+)
+
+finding = Table(
+    "finding",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="CASCADE"), nullable=False),
+    Column("detector", String(50), nullable=False),
+    Column("stage", String(5), nullable=False),
+    Column("category", String(50), nullable=False),
+    Column("rule_id", String(100)),
+    Column("score", Float, nullable=False),
+    Column("span_start", Integer),
+    Column("span_end", Integer),
+    Column("view", String(20), nullable=False),
+    Column("fragment", Text),  # masked (RF23)
+    Column("message_key", String(100), nullable=False),
+    Index("ix_finding_run_id", "run_id"),
+)
+
+event = Table(
+    "event",
+    metadata,
+    Column("seq", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", String(36)),  # no FK: the log outlives runs until retention
+    Column("run_seq", Integer, nullable=False),
+    Column("stage", String(10), nullable=False),
+    Column("type", String(50), nullable=False),
+    Column("ts_utc", String(30), nullable=False),
+    Column("duration_us", Integer),
+    Column("payload_json", Text, nullable=False),
+    Column("prev_hash", String(64), nullable=False),
+    Column("hash", String(64), nullable=False, unique=True),
+    Index("ix_event_run_id", "run_id"),
+    sqlite_autoincrement=True,
 )

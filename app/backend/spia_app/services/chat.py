@@ -1,15 +1,21 @@
-"""Chat use case: store the user message, stream the model answer, persist the result.
+"""Protected chat: store the user message, run the SPIA pipeline, then (maybe) call the model.
 
-Stage 2 has no protection yet. In stage 3 the SPIA pipeline is inserted between
-``store user message`` and ``call the model`` (ARCHITECTURE §3.3).
+Flow (ARCHITECTURE §3.3)::
 
-The answer is streamed to the UI as Server-Sent Events:
+    user message ─► SPIA pipeline (V, S0, S1, S4) ─► decision
+                       │                               ├─ BLOCK / ERROR + protection ON ─► stop
+                       │                               └─ otherwise ─► model ─► streamed answer
+                       └─ every stage is written to the hash-chained audit log (RF21)
 
-    event: user_message   data: Message           (the stored user message)
-    event: assistant      data: Message           (placeholder, status "streaming")
-    event: token          data: {"delta": "..."}  (repeated)
-    event: done           data: Message           (final, status "complete")
-    event: error          data: {"key": "...", "message": Message}
+With protection OFF (CM-03, "shadow mode") the analysis still runs and is logged, but its
+verdict is not applied, so the same attack can be shown with and without SPIA.
+
+Server-Sent Events sent to the UI:
+
+    user_message  Message                 analysis  RunSummary
+    blocked       {message: Message}      assistant Message (status "streaming")
+    token         {delta: str}            done      Message
+    error         {key, message}
 """
 
 from __future__ import annotations
@@ -17,13 +23,21 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator, Callable
+import uuid
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 
 from pydantic import BaseModel
 
 from spia_app.adapters.ollama import ChatTurn, OllamaClient, ProviderError
 from spia_app.config import Settings
+from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import ChatRepository, Conversation, make_title
+from spia_app.storage.runs_repo import RunRepository, RunSummary
+from spia_core.contracts import AnalysisInput, Decision, Source, Verdict
+from spia_core.pipeline import Pipeline
+
+STOPPING = {Verdict.BLOCK, Verdict.ERROR}
+AGENT_ID = "chat"
 
 
 class ConversationBusy(Exception):
@@ -36,10 +50,21 @@ def sse(event: str, data: BaseModel | dict[str, object]) -> str:
 
 
 class ChatService:
-    def __init__(self, repo: ChatRepository, ollama: OllamaClient, settings: Settings) -> None:
+    def __init__(
+        self,
+        repo: ChatRepository,
+        ollama: OllamaClient,
+        settings: Settings,
+        pipeline: Callable[[], Pipeline],
+        runs: RunRepository,
+        audit: AuditLog,
+    ) -> None:
         self._repo = repo
         self._ollama = ollama
         self._settings = settings
+        self._pipeline = pipeline
+        self._runs = runs
+        self._audit = audit
         self._busy: set[str] = set()
 
     def is_busy(self, conversation_id: str) -> bool:
@@ -52,7 +77,70 @@ class ChatService:
         self._busy.add(conversation_id)
         return lambda: self._busy.discard(conversation_id)
 
-    async def answer(self, conv: Conversation, content: str) -> AsyncIterator[str]:
+    # ---- analysis ------------------------------------------------------------------------
+    async def _analyze(self, conv: Conversation, content: str, protect: bool) -> RunSummary:
+        run_id = uuid.uuid4()
+        audit, rid = self._audit, str(run_id)
+        audit.append(
+            run_id=rid,
+            stage="input",
+            type="received",
+            payload={
+                "source": Source.USER.value,
+                "agent_id": AGENT_ID,
+                "conversation_id": conv.id,
+                "chars": len(content),
+                "protection_on": protect,
+            },
+        )
+        inp = AnalysisInput(text=content, source=Source.USER, run_id=run_id, agent_id=AGENT_ID)
+        # Off the event loop: detectors may become CPU-heavy (S2 classifier, stage 5).
+        decision: Decision = await asyncio.to_thread(self._pipeline().analyze, inp)
+        for trace in decision.stages:
+            audit.append(
+                run_id=rid,
+                stage=trace.stage,
+                type="stage",
+                duration_us=trace.duration_us,
+                payload={"findings": trace.findings, "score": trace.score},
+            )
+        summary = self._runs.save(
+            decision,
+            conversation_id=conv.id,
+            agent_id=AGENT_ID,
+            model=conv.model,
+            protection_on=protect,
+        )
+        audit.append(
+            run_id=rid,
+            stage="S4",
+            type="decision",
+            duration_us=int(decision.latency_ms * 1000),
+            payload={
+                "verdict": decision.verdict.value,
+                "score": decision.score,
+                "decided_by": decision.decided_by,
+                "policy_version": decision.policy_version,
+                "latency_ms": decision.latency_ms,
+                "explanation": list(decision.explanation),
+                "findings": [
+                    {
+                        "detector": f.detector,
+                        "rule_id": f.rule_id,
+                        "category": f.category,
+                        "score": f.score,
+                        "fragment": f.fragment,
+                    }
+                    for f in summary.findings
+                ],
+            },
+        )
+        return summary
+
+    # ---- chat ----------------------------------------------------------------------------
+    async def answer(
+        self, conv: Conversation, content: str, *, protect: bool = True
+    ) -> AsyncIterator[str]:
         """Yield SSE frames for one user message.
 
         The conversation is reserved when the stream actually starts (not in the route), so a
@@ -63,7 +151,7 @@ class ChatService:
         except ConversationBusy:
             yield sse("error", {"key": "chat.busy", "message": None})
             return
-        repo = self._repo
+        repo, audit = self._repo, self._audit
         try:
             history = [
                 ChatTurn(role=m.role, content=m.content)
@@ -75,54 +163,104 @@ class ChatService:
                 repo.update_conversation(conv.id, title=make_title(content))
             yield sse("user_message", user_msg)
 
-            reply = repo.add_message(conv.id, "assistant", "", status="streaming", model=conv.model)
-            yield sse("assistant", reply)
+            analysis = await self._analyze(conv, content, protect)
+            verdict = Verdict(analysis.verdict)
+            blocked = protect and verdict in STOPPING
+            repo.attach_run(user_msg.id, analysis.id, status="blocked" if blocked else None)
+            yield sse("analysis", analysis)
 
-            parts: list[str] = []
-            started = time.perf_counter()
-            finished = False
+            if blocked:
+                audit.append(
+                    run_id=analysis.id,
+                    stage="action",
+                    type="blocked",
+                    payload={"verdict": verdict.value, "model_called": False},
+                )
+                stored = repo.get_message(user_msg.id)
+                yield sse("blocked", {"message": stored.model_dump() if stored else None})
+                return
+            if not protect and verdict in STOPPING:
+                audit.append(
+                    run_id=analysis.id,
+                    stage="action",
+                    type="shadow_pass",
+                    payload={"verdict": verdict.value, "model_called": True},
+                )
+
+            # Close the inner generator explicitly: when the client disconnects, only this
+            # (outer) generator is closed, and the inner one must still record the
+            # interruption.
+            inner = self._stream_answer(conv, history, content, analysis.id)
             try:
-                stream = self._ollama.chat_stream(
-                    conv.model,
-                    [*history, ChatTurn(role="user", content=content)],
-                    num_ctx=self._settings.chat_num_ctx,
-                    think=self._settings.chat_think,
-                    timeout_s=self._settings.chat_timeout_s,
-                    num_gpu=self._settings.chat_num_gpu_by_model.get(conv.model),
-                )
-                async for chunk in stream:
-                    if chunk.delta:
-                        parts.append(chunk.delta)
-                        yield sse("token", {"delta": chunk.delta})
-                    if chunk.done:
-                        repo.finish_message(
-                            reply.id,
-                            content="".join(parts),
-                            status="complete",
-                            tokens_in=chunk.prompt_tokens,
-                            tokens_out=chunk.output_tokens,
-                            duration_ms=int((time.perf_counter() - started) * 1000),
-                        )
-                        finished = True
-                if not finished:  # stream ended without a final chunk
-                    raise ProviderError("provider.bad_response", "stream ended early")
-                done = next(m for m in repo.messages(conv.id) if m.id == reply.id)
-                yield sse("done", done)
-            except ProviderError as err:
-                repo.finish_message(
-                    reply.id, content="".join(parts), status="error", error_key=err.key
-                )
-                failed = next(m for m in repo.messages(conv.id) if m.id == reply.id)
-                yield sse("error", {"key": err.key, "message": failed.model_dump()})
-            except (asyncio.CancelledError, GeneratorExit):
-                # The UI pressed "stop" or the window closed: keep what was generated.
-                # Synchronous DB call on purpose: an await here could itself be cancelled.
-                repo.finish_message(
-                    reply.id,
-                    content="".join(parts),
-                    status="interrupted",
-                    duration_ms=int((time.perf_counter() - started) * 1000),
-                )
-                raise
+                async for frame in inner:
+                    yield frame
+            finally:
+                await inner.aclose()
         finally:
             release()
+
+    async def _stream_answer(
+        self, conv: Conversation, history: list[ChatTurn], content: str, run_id: str
+    ) -> AsyncGenerator[str, None]:
+        repo, audit = self._repo, self._audit
+        reply = repo.add_message(conv.id, "assistant", "", status="streaming", model=conv.model)
+        yield sse("assistant", reply)
+        audit.append(run_id=run_id, stage="model", type="call", payload={"model": conv.model})
+
+        parts: list[str] = []
+        started = time.perf_counter()
+        finished = False
+        try:
+            stream = self._ollama.chat_stream(
+                conv.model,
+                [*history, ChatTurn(role="user", content=content)],
+                num_ctx=self._settings.chat_num_ctx,
+                think=self._settings.chat_think,
+                timeout_s=self._settings.chat_timeout_s,
+                num_gpu=self._settings.chat_num_gpu_by_model.get(conv.model),
+            )
+            async for chunk in stream:
+                if chunk.delta:
+                    parts.append(chunk.delta)
+                    yield sse("token", {"delta": chunk.delta})
+                if chunk.done:
+                    duration = int((time.perf_counter() - started) * 1000)
+                    repo.finish_message(
+                        reply.id,
+                        content="".join(parts),
+                        status="complete",
+                        tokens_in=chunk.prompt_tokens,
+                        tokens_out=chunk.output_tokens,
+                        duration_ms=duration,
+                    )
+                    audit.append(
+                        run_id=run_id,
+                        stage="model",
+                        type="done",
+                        duration_us=duration * 1000,
+                        payload={
+                            "tokens_in": chunk.prompt_tokens,
+                            "tokens_out": chunk.output_tokens,
+                        },
+                    )
+                    finished = True
+            if not finished:  # stream ended without a final chunk
+                raise ProviderError("provider.bad_response", "stream ended early")
+            done = repo.get_message(reply.id)
+            yield sse("done", done if done else reply)
+        except ProviderError as err:
+            repo.finish_message(reply.id, content="".join(parts), status="error", error_key=err.key)
+            audit.append(run_id=run_id, stage="model", type="error", payload={"key": err.key})
+            failed = repo.get_message(reply.id)
+            yield sse("error", {"key": err.key, "message": failed.model_dump() if failed else None})
+        except (asyncio.CancelledError, GeneratorExit):
+            # The UI pressed "stop" or the window closed: keep what was generated.
+            # Synchronous DB calls on purpose: an await here could itself be cancelled.
+            repo.finish_message(
+                reply.id,
+                content="".join(parts),
+                status="interrupted",
+                duration_ms=int((time.perf_counter() - started) * 1000),
+            )
+            audit.append(run_id=run_id, stage="model", type="interrupted", payload={})
+            raise
