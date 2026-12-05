@@ -477,12 +477,12 @@ Exportul e JSON Lines, câte un eveniment pe linie, cu mărci de timp RFC 3339 �
 
 | Rol | Model | Dimensiune | Motiv |
 |---|---|---|---|
-| Agentul de chat | `qwen3.6:35b` (MoE, ~3B parametri activi) | ~23 GB | cel mai bun model care încape în 31 GB; MoE ⇒ rapid pe procesor |
-| Judecătorul S3 [EXT] | același `qwen3.6:35b` | 0 GB suplimentar | Ollama îl încarcă o singură dată; promptul de clasificare e separat și strict |
+| Agentul de chat | **`gemma4:12b-it-qat`** (dens 12B, QAT, Q4_0) pe Radeon 890M | ~9,4 GB RAM | măsurat 05.12: 9,2 tok/s generare, ~88 tok/s prompt; lasă procesorul liber pentru S0–S2 și ~8 GB RAM liberi pentru alte aplicații |
+| Judecătorul S3 [EXT] | același `gemma4:12b-it-qat` | 0 GB suplimentar | Ollama îl încarcă o singură dată; promptul de clasificare e separat și strict |
 
 S-a analizat și **Qwen3.8-Flash-Next** (125B, 6B activi). A fost respins pentru că varianta locală cea mai mică are 72,5 GB, de peste două ori RAM-ul disponibil. Poate fi folosit ca **agent extern prin API** (Etapa 8).
 
-**Bugetul de memorie (31 GB).** Windows și aplicațiile ocupă ~6–8 GB, modelul ~23 GB plus cache-ul de context, SPIA cu clasificatorul sub 1 GB. Bugetul e strâns, deci contextul agentului se limitează (de exemplu la 16–32K tokeni) și se măsoară în E1. Varianta de rezervă: `qwen3.8:27b` (18 GB, dens, mai lent) sau un model mai mic.
+**Bugetul de memorie (31 GB) — măsurat 05.12.2026.** `qwen3.6:35b` (MoE, 23 GB) a fost prima alegere: pe GPU-ul integrat încărcarea expiră (ROCm), pe procesor merge la 21–23 tok/s, dar lasă doar ~3 GB RAM liberi. La cererea lui Iulian (să poată folosi alte aplicații în paralel) agentul implicit devine `gemma4:12b-it-qat`. `qwen3.6:35b` rămâne instalat ca „agent puternic” pentru comparații, cu `SPIA_CHAT_NUM_GPU_BY_MODEL={"qwen3.6:35b": 0}` (numai procesor). NPU-ul nu adaugă memorie (folosește același RAM) și nu e folosit de Ollama (vezi CM-12).
 
 ### 9.2 Clasificatorul S2
 

@@ -31,7 +31,7 @@
 | Procesor / RAM | AMD Ryzen AI 9 HX 370 (12 nuclee / 24 fire) / 31 GB |
 | Placă video | Radeon 890M integrată, fără placă dedicată ⇒ totul proiectat pentru procesor |
 | Unelte | Python 3.12.16 în `.venv` (prin `uv` 0.13; sistemul are și 3.14), Node 24, git 2.55 |
-| Ollama | 0.40.21 la `127.0.0.1:11434`. Instalate: `qwen3.6:35b` (22,6 GB, Q4_K_M, 35,5B) și `qwen3:0.6b` (0,5 GB, model de test) |
+| Ollama | 0.40.21 la `127.0.0.1:11434`. Instalate: **`gemma4:12b-it-qat`** (7,2 GB, implicit), `qwen3.6:35b` (22,6 GB, comparații, numai pe procesor), `qwen3:0.6b` (0,5 GB, teste) |
 | NPU | AMD XDNA 2 („NPU Compute Accelerator Device”, driver 32.0.20102.3930), funcțional. Ryzen AI Software, FastFlowLM și Lemonade **neinstalate** |
 | Locația proiectului | `C:\Users\IULIAN\SPIA_v1`, cu **depozit git propriu** (din Etapa 1). Fiecare etapă se face pe un branch `etapa-N`, unit în `main` după aprobare |
 
@@ -137,7 +137,17 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 | **Numai procesor (`num_gpu: 0`)** | încărcare 31 s; generare **13 → 21–23 tokeni/s** (rece → cald); procesarea promptului 12–52 tokeni/s (prompturi scurte); memorie 20,7–22,3 GB; **3,2 GB RAM liberi** rămași |
 | Prin SPIA (chat, cap-coadă) | 137 de tokeni în 6,6 s, răspuns corect și fluent în română |
 
-Concluzie: **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (`SPIA_CHAT_NUM_GPU=0` în `.env` local), iar aplicațiile mari (browsere) trebuie închise la demonstrație. Procesarea promptului pe procesor e lentă: documentele lungi (E9) vor adăuga zeci de secunde la răspuns, fără să afecteze latența SPIA (RNF01 exclude inferența).
+### Măsurători `gemma4:12b-it-qat` (2026-12-05, num_ctx 16384)
+
+| Configurație | Generare | Prompt | RAM ocupat |
+|---|---|---|---|
+| **GPU 890M (auto, ales)** | 9,2 tok/s | ~88 tok/s | ~9,4 GB (GPU-ul integrat folosește RAM-ul sistemului) |
+| Numai procesor | 9,3 tok/s | ~47 tok/s | ~8 GB |
+| Prin SPIA (chat) | 138 de tokeni în 16,4 s, răspuns corect în română, cu 2 mici greșeli de formulare | | |
+
+Cu modelul încărcat rămân ~8 GB RAM liberi (din 17,5 GB fără model).
+
+Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (`SPIA_CHAT_NUM_GPU=0` în `.env` local), iar aplicațiile mari (browsere) trebuie închise la demonstrație. Procesarea promptului pe procesor e lentă: documentele lungi (E9) vor adăuga zeci de secunde la răspuns, fără să afecteze latența SPIA (RNF01 exclude inferența).
 
 ## 7. Decizii luate
 
@@ -153,6 +163,7 @@ Concluzie: **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (
 | 2026-12-05 | Chat: SSE prin `fetch` (POST) în loc de EventSource; „thinking” Qwen dezactivat implicit (`SPIA_CHAT_THINK`); context 16K (`SPIA_CHAT_NUM_CTX`) | decizie tehnică E2 |
 | 2026-12-05 | Interfața nu încarcă niciodată imagini externe și nu urmează linkuri din răspunsurile modelului | securitate (canal de exfiltrare), E2 |
 | 2026-12-05 | `qwen3.6:35b` rulează numai pe procesor (setarea `SPIA_CHAT_NUM_GPU`), pentru că încărcarea prin ROCm pe 890M expiră | măsurători |
+| 2026-12-05 | **Agent implicit: `gemma4:12b-it-qat` pe GPU**; `qwen3.6:35b` rămâne pentru comparații, numai pe procesor (`SPIA_CHAT_NUM_GPU_BY_MODEL`). Modelul implicit vine din backend (`/api/v1/info`), nu e scris în UI | Iulian: „un model un pic mai mic, ca să pot folosi și altceva în fundal” |
 | 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, în așteptarea confirmării** | analiză, Iulian a cerut folosirea NPU |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
@@ -168,7 +179,7 @@ Concluzie: **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (
 
 ## 8. Probleme cunoscute și întrebări deschise
 
-1. Cu `qwen3.6:35b` încărcat rămân ~3 GB RAM liberi: la demonstrație trebuie închise browserele și alte aplicații mari.
+1. Cu `gemma4:12b-it-qat` încărcat rămân ~8 GB RAM liberi; cu `qwen3.6:35b` doar ~3 GB, deci pentru el trebuie închise aplicațiile mari.
 1b. `qwen3:0.6b` e doar model de test: răspunsurile în română sunt slabe ca sens. Nu se folosește la demonstrație.
 2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
 3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
