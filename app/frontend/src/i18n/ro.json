@@ -29,7 +29,8 @@
     "checking": "se verifică…",
     "unreachableHelp": "Serverul Ollama nu răspunde. Verificați că Ollama este instalat și pornit (ollama.com), apoi reîncercați.",
     "timeoutHelp": "Serverul Ollama nu a răspuns la timp.",
-    "badResponseHelp": "Serverul Ollama a trimis un răspuns neașteptat."
+    "badResponseHelp": "Serverul Ollama a trimis un răspuns neașteptat.",
+    "modelNotFoundHelp": "Modelul ales nu este instalat în Ollama."
   },
   "models": {
     "title": "Modele și agenți",
@@ -48,10 +49,33 @@
   "errors": {
     "unauthorized": "Acces refuzat: deschideți interfața din aplicația SPIA.",
     "network": "Serviciul local SPIA nu răspunde.",
-    "generic": "A apărut o eroare neașteptată."
+    "generic": "A apărut o eroare neașteptată.",
+    "busy": "Se generează deja un răspuns în această conversație.",
+    "invalidInput": "Intrare invalidă"
   },
   "placeholder": {
     "title": "În lucru",
     "body": "Ecranul „{{screen}}” este planificat în etapa {{stage}}."
+  },
+  "chat": {
+    "newConversation": "Conversație nouă",
+    "conversations": "Conversații",
+    "untitled": "Conversație nouă",
+    "empty": "Nicio conversație încă.",
+    "start": "Scrie un mesaj pentru a începe.",
+    "placeholder": "Scrie un mesaj… (Enter trimite, Shift+Enter rând nou)",
+    "send": "Trimite",
+    "stop": "Oprește",
+    "model": "Model",
+    "you": "Tu",
+    "assistant": "Asistent",
+    "delete": "Șterge conversația",
+    "confirmDelete": "Ștergi definitiv conversația „{{title}}”?",
+    "interrupted": "Răspuns întrerupt.",
+    "stats": "{{tokens}} tokeni · {{seconds}} s",
+    "tooLong": "{{count}} / 20 000 de caractere",
+    "blockedImage": "imagine externă neîncărcată",
+    "noModels": "Niciun model instalat",
+    "protectionNotice": "Etapa 2: chat fără protecție. Filtrul SPIA se adaugă în etapa 3."
   }
 }

@@ -29,7 +29,8 @@
     "checking": "checking…",
     "unreachableHelp": "The Ollama server is not responding. Check that Ollama is installed and running (ollama.com), then retry.",
     "timeoutHelp": "The Ollama server did not respond in time.",
-    "badResponseHelp": "The Ollama server sent an unexpected response."
+    "badResponseHelp": "The Ollama server sent an unexpected response.",
+    "modelNotFoundHelp": "The selected model is not installed in Ollama."
   },
   "models": {
     "title": "Models and agents",
@@ -48,10 +49,33 @@
   "errors": {
     "unauthorized": "Access denied: open the interface from the SPIA application.",
     "network": "The local SPIA service is not responding.",
-    "generic": "An unexpected error occurred."
+    "generic": "An unexpected error occurred.",
+    "busy": "An answer is already being generated in this conversation.",
+    "invalidInput": "Invalid input"
   },
   "placeholder": {
     "title": "In progress",
     "body": "The “{{screen}}” screen is planned for stage {{stage}}."
+  },
+  "chat": {
+    "newConversation": "New conversation",
+    "conversations": "Conversations",
+    "untitled": "New conversation",
+    "empty": "No conversations yet.",
+    "start": "Write a message to start.",
+    "placeholder": "Write a message… (Enter sends, Shift+Enter new line)",
+    "send": "Send",
+    "stop": "Stop",
+    "model": "Model",
+    "you": "You",
+    "assistant": "Assistant",
+    "delete": "Delete conversation",
+    "confirmDelete": "Permanently delete the conversation “{{title}}”?",
+    "interrupted": "Answer interrupted.",
+    "stats": "{{tokens}} tokens · {{seconds}} s",
+    "tooLong": "{{count}} / 20,000 characters",
+    "blockedImage": "external image not loaded",
+    "noModels": "No models installed",
+    "protectionNotice": "Stage 2: chat without protection. The SPIA filter is added in stage 3."
   }
 }

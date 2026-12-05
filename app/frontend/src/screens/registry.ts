@@ -41,5 +41,5 @@ export const SCREENS: readonly ScreenDef[] = [
 
 export function screenFromHash(hash: string): ScreenId {
   const id = hash.replace(/^#\/?/, '')
-  return SCREENS.some((s) => s.id === id) ? (id as ScreenId) : 'models'
+  return SCREENS.some((s) => s.id === id) ? (id as ScreenId) : 'chat'
 }

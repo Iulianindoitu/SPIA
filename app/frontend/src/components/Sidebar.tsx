@@ -25,7 +25,7 @@ export function Sidebar({ active, provider, theme, onToggleTheme }: Props) {
         </div>
       </div>
 
-      <nav aria-label="SPIA" className="flex-1 px-3">
+      <nav aria-label="SPIA" className="flex-1 overflow-y-auto px-3">
         <ul className="space-y-0.5">
           {SCREENS.map(({ id, icon: Icon }) => {
             const current = id === active

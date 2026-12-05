@@ -4,10 +4,13 @@ import { Sidebar } from './components/Sidebar'
 import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
 import { api } from './lib/api'
+import { ChatScreen } from './screens/ChatScreen'
 import { ModelsScreen } from './screens/ModelsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
 import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
 import { SettingsScreen } from './screens/SettingsScreen'
+
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'models', 'settings'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -28,12 +31,13 @@ export default function App() {
   const def = SCREENS.find((s) => s.id === screen)
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-screen overflow-hidden">
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
-      <main className="flex-1 overflow-y-auto">
+      <main className={`min-w-0 flex-1 ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        {screen === 'chat' && <ChatScreen />}
         {screen === 'models' && <ModelsScreen />}
         {screen === 'settings' && <SettingsScreen />}
-        {screen !== 'models' && screen !== 'settings' && def && <PlaceholderScreen screen={def} />}
+        {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
       </main>
     </div>
   )

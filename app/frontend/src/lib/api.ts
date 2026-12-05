@@ -1,3 +1,5 @@
+import { SseParser } from './sse'
+
 // Client for the local SPIA service (/api/v1).
 //
 // Token handling (ARCHITECTURE §6.4): inside the desktop window the UI token comes from the
@@ -67,24 +69,118 @@ function getToken(): Promise<string | null> {
   return tokenPromise
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
+async function request(method: string, path: string, body?: unknown, signal?: AbortSignal) {
   const token = await getToken()
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     })
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err
     throw new ApiError('network', 'network error')
   }
   if (response.status === 401) throw new ApiError('unauthorized', 'unauthorized')
-  if (!response.ok) throw new ApiError('generic', `HTTP ${response.status}`)
-  return (await response.json()) as T
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`
+    try {
+      const json = (await response.json()) as { detail?: unknown }
+      if (typeof json.detail === 'string') detail = json.detail
+    } catch {
+      /* body is not JSON */
+    }
+    throw new ApiError('generic', detail)
+  }
+  return response
+}
+
+export async function apiGet<T>(path: string): Promise<T> {
+  return (await (await request('GET', path)).json()) as T
+}
+
+async function apiJson<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await request(method, path, body)
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+// ---- chat (RF25) --------------------------------------------------------------------------
+
+export type MessageStatus = 'complete' | 'streaming' | 'interrupted' | 'error'
+
+export interface Conversation {
+  id: string
+  title: string
+  model: string
+  created_utc: string
+  updated_utc: string
+  message_count: number
+}
+
+export interface ChatMessage {
+  id: string
+  conversation_id: string
+  seq: number
+  role: 'user' | 'assistant'
+  content: string
+  status: MessageStatus
+  model: string | null
+  created_utc: string
+  tokens_in: number | null
+  tokens_out: number | null
+  duration_ms: number | null
+  error_key: string | null
+}
+
+export type ChatEvent =
+  | { type: 'user_message'; message: ChatMessage }
+  | { type: 'assistant'; message: ChatMessage }
+  | { type: 'token'; delta: string }
+  | { type: 'done'; message: ChatMessage }
+  | { type: 'error'; key: string; message: ChatMessage | null }
+
+/** POST a message and call `onEvent` for every SSE event until the stream ends. */
+export async function streamMessage(
+  conversationId: string,
+  content: string,
+  onEvent: (event: ChatEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await request(
+    'POST',
+    `/chat/conversations/${conversationId}/messages`,
+    { content },
+    signal,
+  )
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      const data = JSON.parse(ev.data) as Record<string, unknown>
+      onEvent({ type: ev.event, ...data } as ChatEvent)
+    }
+  }
 }
 
 export const api = {
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
   models: () => apiGet<ModelList>('/models'),
+  conversations: () => apiGet<Conversation[]>('/chat/conversations'),
+  createConversation: (model?: string) =>
+    apiJson<Conversation>('POST', '/chat/conversations', model ? { model } : {}),
+  conversation: (id: string) =>
+    apiGet<{ conversation: Conversation; messages: ChatMessage[] }>(`/chat/conversations/${id}`),
+  updateConversation: (id: string, patch: { title?: string; model?: string }) =>
+    apiJson<Conversation>('PATCH', `/chat/conversations/${id}`, patch),
+  deleteConversation: (id: string) => apiJson<void>('DELETE', `/chat/conversations/${id}`),
 }
 
 /** Test helper: forget the cached token. */
