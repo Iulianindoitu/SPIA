@@ -9,12 +9,16 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
-from spia_app.api import models, system
+from spia_app.api import chat, models, system
 from spia_app.config import Settings
+from spia_app.services.chat import ChatService
+from spia_app.storage.chat_repo import ChatRepository
+from spia_app.storage.db import make_engine, migrate
 
 API_PREFIX = "/api/v1"
 
@@ -23,13 +27,19 @@ def create_app(
     settings: Settings,
     ui_token: str,
     ollama: OllamaClient | None = None,
+    engine: Engine | None = None,
 ) -> FastAPI:
     ollama_client = ollama or OllamaClient(settings.ollama_url, settings.ollama_timeout_s)
+    db = engine or make_engine(settings.database_url)
+    chat_repo = ChatRepository(db)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        migrate(db)
+        chat_repo.mark_streaming_interrupted()
         yield
         await ollama_client.aclose()
+        db.dispose()
 
     app = FastAPI(
         title="SPIA local API",
@@ -42,6 +52,8 @@ def create_app(
     app.state.settings = settings
     app.state.ui_token = ui_token
     app.state.ollama = ollama_client
+    app.state.chat_repo = chat_repo
+    app.state.chat_service = ChatService(chat_repo, ollama_client, settings)
 
     # Reject requests whose Host header is not the loopback service (DNS-rebinding defence).
     app.add_middleware(
@@ -51,6 +63,7 @@ def create_app(
 
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(models.router, prefix=API_PREFIX)
+    app.include_router(chat.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app
@@ -70,4 +83,6 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
         candidate = (dist / path).resolve()
         if path and candidate.is_file() and candidate.is_relative_to(dist.resolve()):
             return FileResponse(candidate)
-        return FileResponse(index)
+        # index.html must be revalidated so an updated UI is never hidden by the WebView cache;
+        # the hashed files under /assets can be cached normally.
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})

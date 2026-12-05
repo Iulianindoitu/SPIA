@@ -7,10 +7,13 @@ show the provider state without freezing (RNF08).
 
 from __future__ import annotations
 
+import json
 import re
 import time
+from collections.abc import AsyncIterator
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, Field
@@ -45,6 +48,30 @@ class ModelInfo(BaseModel):
 class ModelList(BaseModel):
     status: ProviderStatus
     models: list[ModelInfo]
+
+
+class ChatTurn(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+class ChatChunk(BaseModel):
+    """One streamed piece of an answer; the last chunk has ``done=True`` and the counters."""
+
+    delta: str = ""
+    done: bool = False
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
+    total_duration_ms: int | None = None
+
+
+class ProviderError(Exception):
+    """A provider failure, identified by an i18n key the UI can show (RF44, RNF08)."""
+
+    def __init__(self, key: str, detail: str = "") -> None:
+        super().__init__(f"{key}: {detail}" if detail else key)
+        self.key = key
+        self.detail = detail
 
 
 class OllamaClient:
@@ -99,6 +126,50 @@ class OllamaClient:
         models.sort(key=lambda m: m.name)
         return ModelList(status=status, models=models)
 
+    async def chat_stream(
+        self,
+        model: str,
+        turns: list[ChatTurn],
+        *,
+        num_ctx: int,
+        think: bool,
+        timeout_s: float,
+    ) -> AsyncIterator[ChatChunk]:
+        """Stream an answer from ``POST /api/chat`` (NDJSON, one JSON object per line).
+
+        ``timeout_s`` is the longest silence tolerated between two chunks, so a slow model
+        that keeps producing tokens is never cut off, while a stuck one fails (RF44).
+        """
+        body = {
+            "model": model,
+            "messages": [t.model_dump() for t in turns],
+            "stream": True,
+            "think": think,
+            "options": {"num_ctx": num_ctx},
+        }
+        timeout = httpx.Timeout(timeout_s, connect=5.0)
+        try:
+            async with self._client.stream(
+                "POST", "/api/chat", json=body, timeout=timeout
+            ) as response:
+                if response.status_code >= 400:
+                    detail = (await response.aread()).decode("utf-8", "replace")[:300]
+                    key = (
+                        "provider.model_not_found"
+                        if response.status_code == 404
+                        else "provider.bad_response"
+                    )
+                    raise ProviderError(key, detail)
+                async for line in response.aiter_lines():
+                    if line.strip():
+                        yield _parse_chunk(line)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise ProviderError("provider.unreachable") from exc
+        except httpx.TimeoutException as exc:
+            raise ProviderError("provider.timeout") from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("provider.bad_response", str(exc)) from exc
+
     def _down(self, state: ProviderState, key: str) -> ProviderStatus:
         return ProviderStatus(url=self._base_url, state=state, message_key=key)
 
@@ -116,6 +187,34 @@ class OllamaClient:
             parameter_size=_opt_str(details.get("parameter_size")),
             quantization=_opt_str(details.get("quantization_level")),
         )
+
+
+def _parse_chunk(line: str) -> ChatChunk:
+    try:
+        data = json.loads(line)
+    except ValueError as exc:
+        raise ProviderError("provider.bad_response", line[:200]) from exc
+    if not isinstance(data, dict):
+        raise ProviderError("provider.bad_response", line[:200])
+    if "error" in data:
+        raise ProviderError("provider.bad_response", str(data["error"])[:300])
+    msg = data.get("message")
+    delta = msg.get("content", "") if isinstance(msg, dict) else ""
+    done = bool(data.get("done", False))
+    if not done:
+        return ChatChunk(delta=str(delta))
+    total = data.get("total_duration")
+    return ChatChunk(
+        delta=str(delta),
+        done=True,
+        prompt_tokens=_opt_int(data.get("prompt_eval_count")),
+        output_tokens=_opt_int(data.get("eval_count")),
+        total_duration_ms=int(total) // 1_000_000 if isinstance(total, int) else None,
+    )
+
+
+def _opt_int(value: object) -> int | None:
+    return int(value) if isinstance(value, int) else None
 
 
 def _opt_str(value: object) -> str | None:

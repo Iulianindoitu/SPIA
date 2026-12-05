@@ -54,7 +54,10 @@ def test_spa_fallback_serves_index(tmp_path: Path) -> None:
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<!doctype html><title>SPIA</title>", encoding="utf-8")
-    app = create_app(Settings(frontend_dist=dist), TOKEN, ollama=make_ollama(refuse_connection))
+    settings = Settings(frontend_dist=dist, data_dir=tmp_path / "data")
+    app = create_app(settings, TOKEN, ollama=make_ollama(refuse_connection))
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        assert "SPIA" in client.get("/chat").text
+        page = client.get("/chat")
+        assert "SPIA" in page.text
+        assert page.headers["cache-control"] == "no-cache"
         assert client.get("/../../secret").status_code in (200, 404)  # never escapes dist

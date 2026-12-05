@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -32,7 +33,38 @@ TAGS_PAYLOAD = {
 }
 
 
+CHAT_REPLY = ["Bună", "! Sunt ", "un model local."]
+CHAT_REQUESTS: list[dict[str, object]] = []
+
+
+def ndjson(*objs: object) -> bytes:
+    return "".join(json.dumps(o) + "\n" for o in objs).encode()
+
+
+def chat_stream_body(parts: list[str]) -> bytes:
+    chunks: list[object] = [
+        {"model": "m", "message": {"role": "assistant", "content": p}, "done": False} for p in parts
+    ]
+    chunks.append(
+        {
+            "model": "m",
+            "message": {"role": "assistant", "content": ""},
+            "done": True,
+            "prompt_eval_count": 12,
+            "eval_count": 7,
+            "total_duration": 1_500_000_000,
+        }
+    )
+    return ndjson(*chunks)
+
+
 def ollama_handler(request: httpx.Request) -> httpx.Response:
+    if request.url.path == "/api/chat":
+        body = json.loads(request.content)
+        CHAT_REQUESTS.append(body)
+        if body["model"] == "missing:1b":
+            return httpx.Response(404, json={"error": "model 'missing:1b' not found"})
+        return httpx.Response(200, content=chat_stream_body(CHAT_REPLY))
     if request.url.path == "/api/version":
         return httpx.Response(200, json={"version": "0.40.5"})
     if request.url.path == "/api/tags":
@@ -50,7 +82,8 @@ def make_ollama(handler: Handler) -> OllamaClient:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(frontend_dist=tmp_path / "no-dist")
+    CHAT_REQUESTS.clear()
+    return Settings(frontend_dist=tmp_path / "no-dist", data_dir=tmp_path / "data")
 
 
 @pytest.fixture
