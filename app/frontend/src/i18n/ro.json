@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "SPIA",
+    "tagline": "Protecția agenților AI"
+  },
+  "nav": {
+    "chat": "Chat",
+    "flow": "Flux",
+    "dashboard": "Tablou de bord",
+    "approvals": "Aprobări",
+    "policies": "Politici",
+    "lab": "Laborator",
+    "models": "Modele",
+    "settings": "Setări"
+  },
+  "theme": {
+    "toLight": "Temă deschisă",
+    "toDark": "Temă închisă"
+  },
+  "language": {
+    "label": "Limbă",
+    "ro": "Română",
+    "en": "English"
+  },
+  "provider": {
+    "online": "activ",
+    "unreachable": "indisponibil",
+    "error": "eroare",
+    "checking": "se verifică…",
+    "unreachableHelp": "Serverul Ollama nu răspunde. Verificați că Ollama este instalat și pornit (ollama.com), apoi reîncercați.",
+    "timeoutHelp": "Serverul Ollama nu a răspuns la timp.",
+    "badResponseHelp": "Serverul Ollama a trimis un răspuns neașteptat."
+  },
+  "models": {
+    "title": "Modele și agenți",
+    "providers": "Furnizori",
+    "installed": "Modele Ollama instalate",
+    "refresh": "Reîncarcă",
+    "name": "Model",
+    "size": "Dimensiune",
+    "params": "Parametri",
+    "quant": "Cuantizare",
+    "modified": "Actualizat",
+    "empty": "Niciun model instalat. Rulați în terminal: ollama pull qwen3.6:35b",
+    "version": "versiunea {{version}}",
+    "latency": "{{ms}} ms"
+  },
+  "errors": {
+    "unauthorized": "Acces refuzat: deschideți interfața din aplicația SPIA.",
+    "network": "Serviciul local SPIA nu răspunde.",
+    "generic": "A apărut o eroare neașteptată."
+  },
+  "placeholder": {
+    "title": "În lucru",
+    "body": "Ecranul „{{screen}}” este planificat în etapa {{stage}}."
+  }
+}

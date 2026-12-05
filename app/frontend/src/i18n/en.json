@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "SPIA",
+    "tagline": "AI agent protection"
+  },
+  "nav": {
+    "chat": "Chat",
+    "flow": "Flow",
+    "dashboard": "Dashboard",
+    "approvals": "Approvals",
+    "policies": "Policies",
+    "lab": "Lab",
+    "models": "Models",
+    "settings": "Settings"
+  },
+  "theme": {
+    "toLight": "Light theme",
+    "toDark": "Dark theme"
+  },
+  "language": {
+    "label": "Language",
+    "ro": "Română",
+    "en": "English"
+  },
+  "provider": {
+    "online": "online",
+    "unreachable": "unreachable",
+    "error": "error",
+    "checking": "checking…",
+    "unreachableHelp": "The Ollama server is not responding. Check that Ollama is installed and running (ollama.com), then retry.",
+    "timeoutHelp": "The Ollama server did not respond in time.",
+    "badResponseHelp": "The Ollama server sent an unexpected response."
+  },
+  "models": {
+    "title": "Models and agents",
+    "providers": "Providers",
+    "installed": "Installed Ollama models",
+    "refresh": "Refresh",
+    "name": "Model",
+    "size": "Size",
+    "params": "Parameters",
+    "quant": "Quantization",
+    "modified": "Updated",
+    "empty": "No models installed. Run in a terminal: ollama pull qwen3.6:35b",
+    "version": "version {{version}}",
+    "latency": "{{ms}} ms"
+  },
+  "errors": {
+    "unauthorized": "Access denied: open the interface from the SPIA application.",
+    "network": "The local SPIA service is not responding.",
+    "generic": "An unexpected error occurred."
+  },
+  "placeholder": {
+    "title": "In progress",
+    "body": "The “{{screen}}” screen is planned for stage {{stage}}."
+  }
+}

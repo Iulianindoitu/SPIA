@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react'
+
+import { Sidebar } from './components/Sidebar'
+import { usePolling } from './hooks/usePolling'
+import { useTheme } from './hooks/useTheme'
+import { api } from './lib/api'
+import { ModelsScreen } from './screens/ModelsScreen'
+import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
+import { SettingsScreen } from './screens/SettingsScreen'
+
+function useHashScreen(): ScreenId {
+  const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
+  useEffect(() => {
+    const onChange = () => setScreen(screenFromHash(window.location.hash))
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return screen
+}
+
+export default function App() {
+  const screen = useHashScreen()
+  const { theme, toggle } = useTheme()
+  // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
+  const providers = usePolling(api.providers, 5_000)
+  const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
+  const def = SCREENS.find((s) => s.id === screen)
+
+  return (
+    <div className="flex h-full">
+      <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
+      <main className="flex-1 overflow-y-auto">
+        {screen === 'models' && <ModelsScreen />}
+        {screen === 'settings' && <SettingsScreen />}
+        {screen !== 'models' && screen !== 'settings' && def && <PlaceholderScreen screen={def} />}
+      </main>
+    </div>
+  )
+}
