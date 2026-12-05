@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-05 · Etapa curentă: **1 livrată pe branch-ul `etapa-1` — așteaptă aprobarea lui Iulian**
+> Ultima actualizare: 2026-12-05 · Etapa curentă: **2 livrată pe branch-ul `etapa-2` — așteaptă aprobarea lui Iulian** (Etapa 1 aprobată și unită în `main`)
 
 ---
 
@@ -31,7 +31,7 @@
 | Procesor / RAM | AMD Ryzen AI 9 HX 370 (12 nuclee / 24 fire) / 31 GB |
 | Placă video | Radeon 890M integrată, fără placă dedicată ⇒ totul proiectat pentru procesor |
 | Unelte | Python 3.12.16 în `.venv` (prin `uv` 0.13; sistemul are și 3.14), Node 24, git 2.55 |
-| Ollama | 0.40.21, rulează la `127.0.0.1:11434`; `qwen3.6:35b` în descărcare (~0,8 MB/s) |
+| Ollama | 0.40.21 la `127.0.0.1:11434`. Instalat: `qwen3:0.6b` (0,5 GB, model de test). `qwen3.6:35b` în descărcare (9,3 / 21,7 GB la 05.12, 17:45) |
 | Locația proiectului | `C:\Users\IULIAN\SPIA_v1`, cu **depozit git propriu** (din Etapa 1). Fiecare etapă se face pe un branch `etapa-N`, unit în `main` după aprobare |
 
 ## 3. Arhitectura (APROBATĂ 2026-12-05)
@@ -69,13 +69,19 @@ app/backend/spia_app/
   security.py                     token UI per lansare (256 de biți), verificare Bearer
   adapters/ollama.py              stare + listă modele; erorile devin stare, nu excepții
   api/system.py · api/models.py   /api/v1/health, /info, /models, /models/providers
+  api/chat.py                     /api/v1/chat/conversations[...] + /messages (SSE)
+  services/chat.py                cazul de utilizare chat: stocare → model → SSE (aici intră SPIA în E3)
+  storage/schema.py · db.py       SQLite WAL, SQLAlchemy Core, migrare Alembic la pornire
+  storage/chat_repo.py            conversații și mesaje
+  migrations/versions/0001_chat   prima migrare
   main.py                         fabrica FastAPI, TrustedHost (anti DNS-rebinding), servește UI-ul
   server.py                       serviciul fără fereastră (dezvoltare)
   desktop.py                      fereastra pywebview + puntea JS pentru token
 app/frontend/                     React 19 + TS 7 (strict) + Vite 8 + Tailwind 4 + i18next
-  src/screens/                    registry (8 ecrane), Models, Settings (limbă), Placeholder
-  src/components/                 Sidebar, ProviderBadge
-tests/unit · tests/api            pytest (16 teste)
+  src/screens/                    registry (8 ecrane), Chat, Models, Settings (limbă), Placeholder
+  src/components/                 Sidebar, ProviderBadge, Markdown (sigur: fără imagini/HTML/linkuri active)
+  src/lib/                        api.ts (REST + streaming), sse.ts (parser SSE)
+tests/unit · tests/api            pytest (32 de teste)
 scripts/                          dev.ps1, start.ps1, build-ui.ps1, check.ps1, bench_ollama.py
 docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, specs/SRS
 ```
@@ -95,6 +101,33 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 - Calitate: `scripts/check.ps1` rulează ruff, mypy `--strict`, pytest (16), oxlint, tsc strict, vitest (6) și build-ul. **Toate trec.**
 - Măsurat: SPIA ocupă **~650 MB** (Python 126 MB + WebView2), sub ținta RNF04 de 1 GB, încă fără clasificator.
 
+**Etapa 2 (2026-12-05, branch `etapa-2`):**
+- **Chat (RF25, parțial: fără protecție încă):**
+  - conversații multiple (creare, redenumire, ștergere), lista ordonată după ultima activitate; ultima conversație se redeschide la pornire;
+  - modelul se alege pe fiecare conversație;
+  - răspunsul vine în flux prin SSE;
+  - butonul **Oprește** păstrează textul parțial, marcat „Răspuns întrerupt”;
+  - statistici pe răspuns (tokeni, durată).
+- **Istoric în SQLite** (`%LOCALAPPDATA%\SPIA\spia.sqlite`, configurabil cu `SPIA_DATA_DIR`):
+  - mod WAL, chei străine, migrare Alembic automată la pornire;
+  - un test verifică faptul că schema din cod e identică cu migrațiile;
+  - răspunsurile rămase „în flux” la o închidere bruscă devin „întrerupte” la repornire.
+- **Validarea intrării (RF40):** 1–20 000 de caractere; textul gol sau numai spații e respins (422) și nu ajunge la model.
+- **Erorile furnizorului** devin mesaje clare în interfață: Ollama oprit, timeout de 60 s între tokeni (RF44), model inexistent.
+- **O singură generare pe conversație** (409 `chat.busy`); rezervarea e atomică și se eliberează și la întrerupere.
+- **Markdown sigur** în răspunsuri:
+  - imaginile externe **nu se încarcă** (canal clasic de exfiltrare prin URL);
+  - HTML-ul brut nu se randează;
+  - linkurile apar ca text, cu adresa vizibilă.
+- **Verificat cap-coadă cu Ollama real (`qwen3:0.6b`):**
+  - prima cerere 23,8 s, inclusiv încărcarea modelului;
+  - cu modelul încărcat: 43 de tokeni în 0,58 s (~74 tokeni/s);
+  - întrerupere după 1 s: textul parțial salvat ca `interrupted`, conversația deblocată imediat.
+- Calitate: 32 de teste Python, 13 teste UI, mypy și tsc strict, lint — toate trec.
+- Două bug-uri găsite la verificarea vizuală și corectate:
+  - istoricul încărcat putea suprascrie un răspuns aflat în flux;
+  - etichetele `sr-only` lungeau documentul și produceau o a doua bară de derulare.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -105,6 +138,9 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 | 2026-12-05 | **Arhitectura aprobată** (`docs/ARCHITECTURE.md` v0.1 + wireframe-uri) | Iulian: „arhitectura este aprobată” |
 | 2026-12-05 | S2 principal = Horizon-Labs prompt-injection-guard; PG2 = referință (CM-09); confirmare finală prin măsurare în E5 | Iulian a cerut „ceva mai bun decât Prompt Guard” |
 | 2026-12-05 | Cererea de „ocolire a protecției” → **A: suprascriere de către administrator** (CM-10, E6) + **C: mod capcană / honeypot** (CM-11, E8). Ocolirea declanșată de conținutul promptului e exclusă (ar fi o ușă din spate) | Iulian: „hai să utilizăm recomandarea ta” |
+| 2026-12-05 | Etapa 1 aprobată și unită în `main`; fiecare etapă pe branch `etapa-N` | Iulian: „aprob etapa 1” |
+| 2026-12-05 | Chat: SSE prin `fetch` (POST) în loc de EventSource; „thinking” Qwen dezactivat implicit (`SPIA_CHAT_THINK`); context 16K (`SPIA_CHAT_NUM_CTX`) | decizie tehnică E2 |
+| 2026-12-05 | Interfața nu încarcă niciodată imagini externe și nu urmează linkuri din răspunsurile modelului | securitate (canal de exfiltrare), E2 |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -119,7 +155,8 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 
 ## 8. Probleme cunoscute și întrebări deschise
 
-1. **`qwen3.6:35b` încă se descarcă** (21,7 GB, ~0,8 MB/s, adică câteva ore). Măsurarea vitezei și a memoriei (riscul R2) se face cu `scripts/bench_ollama.py` după descărcare.
+1. **`qwen3.6:35b` încă se descarcă** (9,3 / 21,7 GB). Conexiunea a avut întreruperi (timeout TLS la registrul Ollama). Măsurarea vitezei și a memoriei (riscul R2) se face cu `scripts/bench_ollama.py` după descărcare.
+1b. `qwen3:0.6b` e doar model de test: răspunsurile în română sunt slabe ca sens. Nu se folosește la demonstrație.
 2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
 3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
 4. Româna și rusa nu sunt acoperite de PG2 și nu sunt confirmate pentru Horizon-Labs (riscul R1, de măsurat în E5). Horizon-Labs dă alarme false pe JSON și pe documentații de unelte (riscul R12).
@@ -130,6 +167,10 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapa 1 (pașii din raportul etapei / README) și o aprobă. Apoi `etapa-1` se unește în `main`.
-2. După descărcarea modelului: `uv run python scripts/bench_ollama.py qwen3.6:35b --ctx 16384`, cu rezultatele trecute aici. Dacă nu încape sau e prea lent: `qwen3.8:27b` sau un model mai mic (R2).
-3. **Etapa 2:** chat cu streaming (SSE) către `qwen3.6:35b`, conversații și istoric în SQLite (WAL, Alembic), RF25 parțial, RNF02.
+1. Iulian verifică Etapa 2 și o aprobă. Apoi `etapa-2` se unește în `main`.
+2. După descărcarea modelului: `uv run python scripts/bench_ollama.py qwen3.6:35b --ctx 16384`, cu rezultatele trecute aici (riscul R2).
+3. **Etapa 3 — pipeline SPIA v1:**
+   - validare + S0 normalizare + S1 reguli + S4 politică în `spia_core`, cu interfața `Detector`;
+   - integrarea în `services/chat.py`, înainte de apelul modelului;
+   - cardul explicativ și comutatorul ON/OFF cu mod umbră (CM-03);
+   - jurnalul de audit cu lanț SHA-256 și mascarea datelor (RF01–03, 05, 07, 11, 13, 15, 21, 23, 40, 41; RNF06, 09, 13, 15, 20).
