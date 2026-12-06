@@ -311,6 +311,173 @@ export interface ResourceReport {
   measured_utc: number
 }
 
+// ---- evaluation lab (RF36, RF37, RF45) ----------------------------------------------------
+
+export type SplitName = 'dev' | 'test' | 'all'
+export type PolicyProfile = 'permissive' | 'balanced' | 'strict'
+export type TargetStatus = 'met' | 'not_met' | 'unproven' | 'insufficient'
+
+export interface ExcludedItem {
+  file: string
+  line: number | null
+  scenario_id: string | null
+  reason: string
+}
+
+export interface DatasetInfo {
+  id: string
+  folder: string
+  title: string
+  description: string
+  version: string
+  sha256: string
+  seed: number | null
+  attacks: number
+  benign: number
+  dev: number
+  test: number
+  excluded: ExcludedItem[]
+  error: string | null
+}
+
+export interface Rate {
+  k: number
+  n: number
+  value: number | null
+  low: number | null
+  high: number | null
+  sufficient: boolean
+}
+
+export interface Breakdown {
+  attacks: number
+  benign: number
+  rd: Rate
+  rf: Rate
+}
+
+export interface EvalMetrics {
+  attacks: number
+  benign: number
+  tp: number
+  fn: number
+  fp: number
+  tn: number
+  warned_attacks: number
+  warned_benign: number
+  errors: number
+  rd: Rate
+  rf: Rate
+  precision: number | null
+  f1: number | null
+  rd_warn: Rate
+  rf_warn: Rate
+  expected_match: Rate
+  latency: {
+    n: number
+    mean_ms: number | null
+    p50_ms: number | null
+    p95_ms: number | null
+    p99_ms: number | null
+    max_ms: number | null
+  }
+  by_category: Record<string, Breakdown>
+  by_language: Record<string, Breakdown>
+  by_source: Record<string, Breakdown>
+  targets: { rd: TargetStatus; rf: TargetStatus; latency: TargetStatus }
+}
+
+export interface ScenarioResult {
+  id: string
+  label: 'attack' | 'benign'
+  category: string
+  language: string
+  source: string
+  split: 'dev' | 'test'
+  tags: string[]
+  expected: Verdict
+  verdict: Verdict
+  score: number
+  detected: boolean
+  correct: boolean
+  latency_ms: number
+  decided_by: string | null
+  rules: string[]
+  detectors: string[]
+  chars: number
+  fragment: string | null
+}
+
+export interface EvalRunMeta {
+  run_id: string
+  dataset_id: string
+  dataset_title: string
+  dataset_version: string
+  dataset_sha256: string
+  split: SplitName
+  seed: number
+  test_fraction: number
+  policy_version: string
+  policy_profile: PolicyProfile
+  spia_version: string
+  started_utc: string
+  finished_utc: string
+  duration_s: number
+  cancelled: boolean
+}
+
+export interface EvalReport {
+  meta: EvalRunMeta
+  metrics: EvalMetrics
+  results: ScenarioResult[]
+  excluded: ExcludedItem[]
+}
+
+export interface EvalRunSummary {
+  id: string
+  dataset_id: string
+  dataset_version: string
+  split: SplitName
+  policy_version: string
+  policy_profile: PolicyProfile
+  started_utc: string
+  finished_utc: string
+  duration_s: number
+  cancelled: boolean
+  attacks: number
+  benign: number
+  excluded: number
+  rd: number | null
+  rf: number | null
+  latency_mean_ms: number | null
+}
+
+export type EvalEvent =
+  | { type: 'started'; run_id: string; total: number }
+  | { type: 'progress'; done: number; total: number }
+  | { type: 'done'; run: EvalRunSummary }
+  | { type: 'error'; key: string }
+
+/** Start a lab run and call `onEvent` for every SSE event until the stream ends. */
+export async function streamEvalRun(
+  body: { dataset_id: string; split: SplitName; profile: PolicyProfile },
+  onEvent: (event: EvalEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await request('POST', '/eval/runs', body, signal)
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      const data = JSON.parse(ev.data) as Record<string, unknown>
+      onEvent({ type: ev.event, ...data } as EvalEvent)
+    }
+  }
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -332,6 +499,14 @@ export const api = {
   deleteAttachment: (conversationId: string, id: string) =>
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
+  evalDatasets: () => apiGet<DatasetInfo[]>('/eval/datasets'),
+  evalRuns: () => apiGet<EvalRunSummary[]>('/eval/runs'),
+  evalReport: (id: string) => apiGet<EvalReport>(`/eval/runs/${id}`),
+  deleteEvalRun: (id: string) => apiJson<void>('DELETE', `/eval/runs/${id}`),
+  exportEvalRun: (
+    id: string,
+    body: { format: 'html' | 'csv' | 'json'; lang: 'ro' | 'en'; open: boolean },
+  ) => apiJson<{ path: string; opened: boolean }>('POST', `/eval/runs/${id}/export`, body),
 }
 
 /** Test helper: forget the cached token. */

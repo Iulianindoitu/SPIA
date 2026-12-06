@@ -16,13 +16,16 @@ from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
 from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
+from spia_app.api import evaluation as evaluation_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
 from spia_app.services.chat import ChatService
+from spia_app.services.evaluation import EvalService
 from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
+from spia_app.storage.eval_repo import EvalRepository
 from spia_app.storage.runs_repo import RunRepository
 from spia_core.masking import Masker
 from spia_core.pipeline import Pipeline
@@ -73,6 +76,7 @@ def create_app(
     app.state.runs = runs
     app.state.attachments = attachments
     app.state.resources = plan
+    app.state.eval_service = EvalService(EvalRepository(db), settings)
     app.state.chat_service = ChatService(
         chat_repo,
         ollama_client,
@@ -94,6 +98,7 @@ def create_app(
     app.include_router(models.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(audit_api.router, prefix=API_PREFIX)
+    app.include_router(evaluation_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

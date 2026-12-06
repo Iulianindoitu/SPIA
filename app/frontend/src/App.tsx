@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Sidebar } from './components/Sidebar'
@@ -11,7 +11,10 @@ import { PlaceholderScreen } from './screens/PlaceholderScreen'
 import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
 import { SettingsScreen } from './screens/SettingsScreen'
 
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'models', 'settings'])
+// The lab is loaded on first use: it keeps the start-up bundle small.
+const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
+
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'lab', 'models', 'settings'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -38,6 +41,11 @@ export default function App() {
         <ErrorBoundary key={screen}>
           <div key={screen} className="animate-fade-in h-full">
           {screen === 'chat' && <ChatScreen />}
+          {screen === 'lab' && (
+            <Suspense fallback={null}>
+              <LabScreen />
+            </Suspense>
+          )}
           {screen === 'models' && <ModelsScreen />}
           {screen === 'settings' && <SettingsScreen />}
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}

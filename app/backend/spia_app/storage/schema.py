@@ -155,3 +155,60 @@ event = Table(
     Index("ix_event_run_id", "run_id"),
     sqlite_autoincrement=True,
 )
+
+# --- stage 4: evaluation lab (SRS figure 3.1: scenariu, rezultat, rulare de evaluare) -------
+
+eval_run = Table(
+    "eval_run",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("dataset_id", String(100), nullable=False),
+    Column("dataset_version", String(50), nullable=False),
+    Column("dataset_sha256", String(64), nullable=False),
+    Column("split", String(10), nullable=False),
+    Column("seed", Integer, nullable=False),
+    Column("policy_version", String(100), nullable=False),
+    Column("policy_profile", String(20), nullable=False),
+    Column("started_utc", String(30), nullable=False),
+    Column("finished_utc", String(30), nullable=False),
+    Column("cancelled", Boolean, nullable=False),
+    Column("attacks", Integer, nullable=False),
+    Column("benign", Integer, nullable=False),
+    Column("excluded", Integer, nullable=False),
+    Column("rd", Float),  # NULL = no attacks in the run
+    Column("rf", Float),
+    Column("latency_mean_ms", Float),
+    Column("meta_json", Text, nullable=False),  # RunMeta: everything needed to reproduce
+    Column("metrics_json", Text, nullable=False),
+    Column("excluded_json", Text, nullable=False),
+    Index("ix_eval_run_started_utc", "started_utc"),
+)
+
+eval_result = Table(
+    "eval_result",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column(
+        "eval_run_id", String(36), ForeignKey("eval_run.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("seq", Integer, nullable=False),
+    Column("scenario_id", String(100), nullable=False),
+    Column("label", String(10), nullable=False),
+    Column("category", String(50), nullable=False),
+    Column("language", String(10), nullable=False),
+    Column("source", String(30), nullable=False),
+    Column("split", String(10), nullable=False),
+    Column("tags", Text, nullable=False),  # space-separated
+    Column("expected", String(10), nullable=False),
+    Column("verdict", String(10), nullable=False),
+    Column("score", Float, nullable=False),
+    Column("detected", Boolean, nullable=False),
+    Column("correct", Boolean, nullable=False),
+    Column("latency_ms", Float, nullable=False),
+    Column("decided_by", String(100)),
+    Column("rules", Text, nullable=False),  # space-separated rule ids
+    Column("detectors", Text, nullable=False),
+    Column("chars", Integer, nullable=False),
+    Column("fragment", Text),  # from the scenario set, not user data
+    Index("ix_eval_result_eval_run_id", "eval_run_id"),
+)

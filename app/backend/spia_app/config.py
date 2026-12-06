@@ -12,6 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 _DEFAULT_POLICY_DIR = Path(__file__).resolve().parents[3] / "policies"
+_DEFAULT_DATASETS_DIR = Path(__file__).resolve().parents[3] / "datasets"
 
 
 def _default_data_dir() -> Path:
@@ -76,6 +77,9 @@ class Settings(BaseSettings):
     # Protection (stage 3)
     policy_dir: Path = _DEFAULT_POLICY_DIR
     policy_profile: Literal["permissive", "balanced", "strict"] = "balanced"  # SRS §2.1.8
+
+    # Evaluation lab (stage 4): one folder per scenario set (datasets/README.md)
+    datasets_dir: Path = _DEFAULT_DATASETS_DIR
 
     @property
     def policy_file(self) -> Path:

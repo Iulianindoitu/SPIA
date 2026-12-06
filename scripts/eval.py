@@ -15,21 +15,13 @@ import json
 import sys
 from pathlib import Path
 
-from spia_app.adapters.documents import DocumentError, extract
+from spia_app.services.evaluation import load_document
 from spia_core.eval import evaluate, load_dataset, render_csv, render_html
 from spia_core.eval.metrics import Rate
 from spia_core.pipeline import Pipeline
 from spia_core.policy import load_policy
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def load_document(path: Path) -> str:
-    """Extract a scenario file exactly as the chat extracts an attached document."""
-    try:
-        return extract(path.name, path.read_bytes()).text
-    except DocumentError as exc:
-        raise ValueError(exc.key) from exc
 
 
 def fmt(r: Rate) -> str:
