@@ -19,11 +19,12 @@ or, around a tool function:
 
 from spia_sdk.client import (
     Content,
+    OutputCheck,
     Spia,
     SpiaError,
     ToolBlocked,
     ToolCheck,
 )
 
-__all__ = ["Content", "Spia", "SpiaError", "ToolBlocked", "ToolCheck"]
+__all__ = ["Content", "OutputCheck", "Spia", "SpiaError", "ToolBlocked", "ToolCheck"]
 __version__ = "0.1.0"

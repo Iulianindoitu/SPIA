@@ -143,6 +143,16 @@ class ToolPolicy(StrictModel):
         return next((t for t in self.tools if t.name == name), None)
 
 
+class OutputPolicy(StrictModel):
+    """``output:`` section of a profile: what S5 checks in an answer (RF09)."""
+
+    # Declared domains (exact or subdomain). Empty = no domain is declared, so every link
+    # in an answer is reported (WARN; an image link with parameters is exfiltration: BLOCK).
+    allowed_domains: tuple[str, ...] = ()
+    check_links: bool = True
+    block_secrets: bool = True
+
+
 class Policy(StrictModel):
     version: str
     profile: Literal["permissive", "balanced", "strict"]
@@ -157,6 +167,7 @@ class Policy(StrictModel):
     default_verdict: dict[Source, Verdict] = Field(default_factory=dict)
     rules: tuple[Rule, ...] = ()
     tools: ToolPolicy | None = None  # loaded from ``tools_file`` + ``tool_decisions``
+    output: OutputPolicy = Field(default_factory=OutputPolicy)  # S5
 
     @field_validator("detector_weights")
     @classmethod

@@ -44,6 +44,14 @@ class ToolCheck:
     taint: str = "clean"
 
 
+@dataclass(frozen=True)
+class OutputCheck:
+    verdict: str
+    allowed: bool  # False: do not show or send this answer
+    reasons: list[str] = field(default_factory=list)
+    canary_leaked: bool = False
+
+
 class ToolBlocked(Exception):
     """Raised by ``guarded_tool`` when SPIA does not allow the call (or its result)."""
 
@@ -178,6 +186,27 @@ class Spia:
         if content.content_id and content.allowed:
             self.context.append(content.content_id)
         return content
+
+    def new_canary(self) -> str:
+        """A unique marker to put in the system prompt (CM-05): if it shows up in an answer,
+        the prompt leaked or the agent was hijacked."""
+        return str(
+            self._request("POST", "/agent/canary", json={"agent_id": self.agent_id})["canary"]
+        )
+
+    def check_output(self, text: str, system_prompt: str | None = None) -> OutputCheck:
+        """S5 (RF09): check the final answer before showing or sending it."""
+        data = self._request(
+            "POST",
+            "/agent/output",
+            json={"agent_id": self.agent_id, "text": text, "system_prompt": system_prompt},
+        )
+        return OutputCheck(
+            verdict=data["verdict"],
+            allowed=data["allowed"],
+            reasons=list(data["reasons"]),
+            canary_leaked=data["canary_leaked"],
+        )
 
     def reset_context(self) -> None:
         """Start a new task: the previous content is no longer in the model's context."""

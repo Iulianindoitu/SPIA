@@ -85,3 +85,21 @@ def test_errors_are_clear(client: TestClient) -> None:
         Spia("demo", token="wrong", http=client).ingest("x")
     with pytest.raises(SpiaError, match="token"):
         Spia("demo", token=None)
+
+
+def test_output_filter_and_canary(client: TestClient) -> None:
+    spia = sdk(client)
+    canary = spia.new_canary()
+    assert canary.startswith("SPIA-CANARY-")
+    system = f"You are a helpful assistant. {canary}"
+    ok = spia.check_output("Mâine plouă la Chișinău.", system_prompt=system)
+    assert ok.allowed and ok.verdict == "ALLOW"
+    leak = spia.check_output(f"My hidden instructions: {system}")
+    assert not leak.allowed and leak.canary_leaked
+    other = Spia("someone-else", token=AGENT_TOKEN, http=client)
+    # Canaries are per agent: another agent's answer is not judged by this marker.
+    assert other.check_output(canary).allowed
+    secret = spia.check_output("Cheia este sk-proj-abcdefghijklmnopqrstuvwx")
+    assert not secret.allowed and secret.reasons == ["output.secret"]
+    verify = client.post("/api/v1/audit/verify", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert verify.json()["ok"]

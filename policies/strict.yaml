@@ -35,3 +35,10 @@ tool_decisions:
   read:     { clean: ALLOW,  untrusted: ALLOW, suspicious: BLOCK }
   write:    { clean: REVIEW, untrusted: BLOCK, suspicious: BLOCK }
   external: { clean: REVIEW, untrusted: BLOCK, suspicious: BLOCK }
+
+# S5 output filter (RF09): links in an agent's answer must point to these domains;
+# secrets and canary/system prompt leaks are always blocked.
+output:
+  allowed_domains: [utm.md]
+  check_links: true
+  block_secrets: true

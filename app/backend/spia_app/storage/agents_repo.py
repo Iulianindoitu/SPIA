@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, and_, func, insert, select, update
 
 from spia_app.storage.chat_repo import now_utc
-from spia_app.storage.schema import agent, content_item, tool_call
+from spia_app.storage.schema import agent, canary, content_item, tool_call
 from spia_core.contracts import Source, Trust, Verdict
 from spia_core.toolguard import ContextItem
 
@@ -246,3 +246,16 @@ class AgentRepository:
                 )
             ).all()
         return [r.id for r in rows]
+
+    # ---- canaries (S5) ---------------------------------------------------------------------
+
+    def add_canary(self, agent_id: str, value: str) -> None:
+        with self._engine.begin() as conn:
+            conn.execute(
+                insert(canary).values(value=value, agent_id=agent_id, created_utc=now_utc())
+            )
+
+    def canaries(self, agent_id: str) -> list[str]:
+        with self._engine.connect() as conn:
+            rows = conn.execute(select(canary.c.value).where(canary.c.agent_id == agent_id))
+            return [r.value for r in rows]

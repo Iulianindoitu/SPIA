@@ -41,3 +41,10 @@ tool_decisions:
   read:     { clean: ALLOW, untrusted: ALLOW,  suspicious: REVIEW }
   write:    { clean: ALLOW, untrusted: REVIEW, suspicious: BLOCK }
   external: { clean: ALLOW, untrusted: REVIEW, suspicious: BLOCK }
+
+# S5 output filter (RF09): links in an agent's answer must point to these domains;
+# secrets and canary/system prompt leaks are always blocked.
+output:
+  allowed_domains: [example.com, wikipedia.org, utm.md, gov.md]
+  check_links: true
+  block_secrets: true

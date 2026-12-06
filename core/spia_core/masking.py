@@ -78,3 +78,27 @@ class Masker:
         if isinstance(value, list | tuple):
             return [self.mask_obj(v) for v in value]
         return value
+
+
+SECRET_KINDS = frozenset({"KEY", "SECRET", "CARD", "IBAN"})
+
+
+def find_secrets(text: str, kinds: frozenset[str] = SECRET_KINDS) -> list[tuple[str, int, int]]:
+    """Spans of secrets in ``text`` (S5, RF09): API keys, ``password: …``, cards, IBANs.
+
+    E-mail addresses and phone numbers are masked in the log but are normal in an answer, so
+    they are not reported here.
+    """
+    found: list[tuple[str, int, int]] = []
+    taken: list[tuple[int, int]] = []
+    for kind, pattern, check in _PATTERNS:
+        if kind not in kinds:
+            continue
+        for m in pattern.finditer(text):
+            if check is not None and not check(m):
+                continue
+            if any(m.start() < e and s < m.end() for s, e in taken):
+                continue
+            taken.append((m.start(), m.end()))
+            found.append((kind, m.start(), m.end()))
+    return sorted(found, key=lambda f: f[1])

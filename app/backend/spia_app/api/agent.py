@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, StringConstraints
 
 from spia_app.security import AgentAuth
-from spia_app.services.agents import AgentService, CallNotFound, IngestResult
+from spia_app.services.agents import AgentService, CallNotFound, IngestResult, OutputResult
 from spia_app.storage.agents_repo import ToolCallView
 from spia_core.contracts import Source
 
@@ -86,3 +86,30 @@ async def tool_result(request: Request, body: ToolResultRequest, _: AgentAuth) -
         # A result for a call that was never allowed means the agent ran it anyway.
         raise HTTPException(status.HTTP_409_CONFLICT, detail="tool_call.not_allowed")
     return await service.ingest(body.agent_id, body.text, Source.TOOL_RESULT, body.call_id)
+
+
+class CanaryRequest(BaseModel):
+    agent_id: AgentId
+
+
+class CanaryResult(BaseModel):
+    canary: str
+
+
+class OutputRequest(BaseModel):
+    agent_id: AgentId
+    text: str = Field(min_length=1, max_length=MAX_CONTENT)
+    # Used only for the comparison, never stored (the log keeps the answer's hash).
+    system_prompt: str | None = Field(default=None, max_length=200_000)
+
+
+@router.post("/canary")
+def canary(request: Request, body: CanaryRequest, _: AgentAuth) -> CanaryResult:
+    """CM-05: put the returned marker in the agent's system prompt."""
+    return CanaryResult(canary=_service(request).new_canary(body.agent_id))
+
+
+@router.post("/output")
+def output(request: Request, body: OutputRequest, _: AgentAuth) -> OutputResult:
+    """S5 (RF09): check the agent's answer before it is shown or sent."""
+    return _service(request).check_output(body.agent_id, body.text, body.system_prompt)

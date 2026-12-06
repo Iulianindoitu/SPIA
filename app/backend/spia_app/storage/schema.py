@@ -273,3 +273,14 @@ tool_call = Table(
     Index("ix_tool_call_state", "state"),
     Index("ix_tool_call_agent_id", "agent_id"),
 )
+
+# --- stage 8: canary values (S5, CM-05) ---------------------------------------------------
+
+canary = Table(
+    "canary",
+    metadata,
+    Column("value", String(64), primary_key=True),  # a random marker, not a user secret
+    Column("agent_id", String(100), ForeignKey("agent.id", ondelete="CASCADE"), nullable=False),
+    Column("created_utc", String(30), nullable=False),
+    Index("ix_canary_agent_id", "agent_id"),
+)

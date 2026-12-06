@@ -27,6 +27,7 @@ from spia_app.storage.chat_repo import now_utc
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 from spia_core.contracts import AnalysisInput, Source, Verdict, default_trust
 from spia_core.masking import Masker
+from spia_core.output import CANARY_PREFIX, check_output
 from spia_core.toolguard import ToolCall, ToolDecision
 
 MAX_WAIT_S = 60.0
@@ -43,6 +44,17 @@ class CallNotFound(Exception):
 
 class CallNotPending(Exception):
     pass
+
+
+class OutputResult(BaseModel):
+    """S5: may the agent show this answer? (RF09)"""
+
+    verdict: Verdict
+    allowed: bool
+    reasons: list[str]
+    canary_leaked: bool
+    findings: list[dict[str, Any]]
+    latency_ms: float
 
 
 class IngestResult(BaseModel):
@@ -288,6 +300,70 @@ class AgentService:
         decided = self.repo.call(call_id)
         assert decided is not None  # noqa: S101
         return decided
+
+    # ---- output filter (S5, RF09, CM-05) ---------------------------------------------------
+
+    def new_canary(self, agent_id: str) -> str:
+        """A random marker for the agent's system prompt; seeing it in an answer proves a leak."""
+        self.repo.touch(agent_id)
+        value = CANARY_PREFIX + uuid.uuid4().hex[:20]
+        self.repo.add_canary(agent_id, value)
+        self._audit.append(
+            run_id=None, stage="S5", type="canary_issued", payload={"agent_id": agent_id}
+        )
+        return value
+
+    def check_output(self, agent_id: str, text: str, system_prompt: str | None) -> OutputResult:
+        agent = self.repo.touch(agent_id)
+        if agent.killed:
+            return OutputResult(
+                verdict=Verdict.BLOCK,
+                allowed=False,
+                reasons=["agent.killed"],
+                canary_leaked=False,
+                findings=[],
+                latency_ms=0.0,
+            )
+        d = check_output(
+            text,
+            self.protection.policy.output,
+            canaries=self.repo.canaries(agent_id),
+            system_prompt=system_prompt,
+        )
+        findings = [
+            {
+                "detector": f.detector,
+                "rule_id": f.rule_id,
+                "category": f.category,
+                "score": f.score,
+                "fragment": f.fragment,
+                "message_key": f.message_key,
+            }
+            for f in d.findings
+        ]
+        self._audit.append(
+            run_id=str(uuid.uuid4()),
+            stage="S5",
+            type="output_check",
+            duration_us=int(d.latency_ms * 1000),
+            payload={
+                "agent_id": agent_id,
+                "verdict": d.verdict.value,
+                "reasons": list(d.reasons),
+                "canary_leaked": d.canary_leaked,
+                "chars": len(text),
+                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "findings": findings,
+            },
+        )
+        return OutputResult(
+            verdict=d.verdict,
+            allowed=d.verdict in (Verdict.ALLOW, Verdict.WARN),
+            reasons=list(d.reasons),
+            canary_leaked=d.canary_leaked,
+            findings=findings,
+            latency_ms=d.latency_ms,
+        )
 
     # ---- emergency stop (RF46) -------------------------------------------------------------
 
