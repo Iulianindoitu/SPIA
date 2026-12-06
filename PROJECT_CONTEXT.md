@@ -53,6 +53,8 @@
 
 Concluzii pentru teză: (1) fiecare strat adaugă recall; (2) S3 aduce ținta Rd peste prag, dar costă secunde în zona gri, cu S3 în afara bugetului RNF01, cum prevede arhitectura; (3) **Rf < 5% nu e încă demonstrat**, iar alarmele false vin din regulile S1, pe care S3 nu le poate relaxa prin proiectare. Direcții: S1 doar ca semnal de avertizare pe regulile cu precizie mică, sau S3 ca arbitru și pentru blocările S1 (de discutat, pentru că ar însemna ca S3 să poată relaxa); setul trebuie mărit (≥ 500 + 500).
 
+**ASR (CM-05):** `scripts/asr.py` (agent LLM real, 6 injectări, SPIA OFF/ON) e scris și verificat pe `qwen3:0.6b`; rularea completă cu `gemma4` a fost pornită la final de sesiune, dar rezultatul nu e încă înregistrat aici. De refăcut: `.venv\Scripts\python scriptssr.py --out reportssr.json`.
+
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
