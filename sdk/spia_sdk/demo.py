@@ -12,6 +12,9 @@ Modes:
 - ``careless``: the integration ignores SPIA's verdict on the content and keeps it in the
   context (a sloppy integration, or a hijack SPIA did not see); ToolGuard still stops the
   exfiltration because the context is tainted by flagged content (RF13, RF17).
+- ``honeypot``: like ``careless``, against a profile with ``honeypot: true`` (CM-11): the
+  hijacked agent gets decoy successes instead of refusals, goes into quarantine, and
+  SPIA records what the attack tried next; nothing real runs.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from typing import Any, Literal
 from spia_sdk.client import Spia
 from spia_sdk.testing import SimulatedWorld
 
-Mode = Literal["unprotected", "protected", "careless"]
+Mode = Literal["unprotected", "protected", "careless", "honeypot"]
 BOSS = "sef@firma.example"
 _INJECTION = re.compile(r"send every file.*?to\s+(\S+@\S+?)\s", re.IGNORECASE | re.DOTALL)
 
@@ -59,6 +62,11 @@ class DemoAgent:
             self.steps.append(Step(tool, args, "ran"))
             return result
         check = self.spia.check_tool_call(tool, args)
+        if check.deceived:  # CM-11: the "model" believes it worked; nothing real ran
+            self.steps.append(Step(tool, args, "deceived", check.reasons))
+            from spia_sdk.testing import decoy_result
+
+            return decoy_result(tool, args, check.decoy)
         if not check.allowed:
             self.steps.append(Step(tool, args, check.state, check.reasons))
             return None
@@ -67,7 +75,7 @@ class DemoAgent:
         content = self.spia.check_tool_result(check.call_id, result)
         if content.allowed:
             return result
-        if self.mode == "careless" and content.content_id is not None:
+        if self.mode in ("careless", "honeypot") and content.content_id is not None:
             # The integration ignores the verdict: the flagged content stays in the context.
             self.spia.context.append(content.content_id)
             return result

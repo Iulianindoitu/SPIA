@@ -217,6 +217,11 @@ function Agents() {
   const agents = usePolling(api.agents, 3000)
   const [reason, setReason] = useState('')
 
+  async function quarantine(id: string, on: boolean) {
+    await api.quarantineAgent(id, on)
+    agents.refresh()
+  }
+
   async function toggle(id: string, killed: boolean) {
     if (killed) await api.resumeAgent(id)
     else await api.killAgent(id, reason)
@@ -252,6 +257,9 @@ function Agents() {
                   {' · '}
                   {new Date(a.last_seen_utc).toLocaleString(i18n.language)}
                 </span>
+                {a.quarantined && (
+                  <span className="text-xs text-review">{t('policies.quarantined')}</span>
+                )}
                 {a.killed && (
                   <span className="text-xs text-danger">
                     {t('policies.stopped')}
@@ -260,8 +268,15 @@ function Agents() {
                 )}
                 <button
                   type="button"
+                  onClick={() => void quarantine(a.id, !a.quarantined)}
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-review/50 px-2.5 py-1 text-xs font-medium text-review hover:bg-review/10"
+                >
+                  {a.quarantined ? t('policies.release') : t('policies.quarantine')}
+                </button>
+                <button
+                  type="button"
                   onClick={() => void toggle(a.id, a.killed)}
-                  className={`ml-auto inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  className={` inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
                     a.killed
                       ? 'border-ok/50 text-ok hover:bg-ok/10'
                       : 'border-danger/50 text-danger hover:bg-danger/10'

@@ -37,6 +37,8 @@ default_verdict:
 # content was flagged by the analysis, or is unknown to SPIA (fail-closed).
 tools_file: tools.yaml
 approval_timeout_s: 300   # RF18: an unanswered REVIEW is rejected after this many seconds
+# CM-11 honeypot: answer an attack with a decoy and quarantine the agent.
+honeypot: false
 tool_decisions:
   read:     { clean: ALLOW, untrusted: ALLOW,  suspicious: REVIEW }
   write:    { clean: ALLOW, untrusted: REVIEW, suspicious: BLOCK }

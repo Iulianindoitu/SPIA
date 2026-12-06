@@ -31,6 +31,8 @@ default_verdict:
 # ToolGuard (stage 6): risk x taint of the agent's context (see balanced.yaml).
 tools_file: tools.yaml
 approval_timeout_s: 180
+# CM-11 honeypot: answer an attack with a decoy and quarantine the agent.
+honeypot: true
 tool_decisions:
   read:     { clean: ALLOW,  untrusted: ALLOW, suspicious: BLOCK }
   write:    { clean: REVIEW, untrusted: BLOCK, suspicious: BLOCK }

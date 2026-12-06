@@ -24,6 +24,7 @@ class AgentView(BaseModel):
     killed: bool
     killed_utc: str | None
     kill_reason: str | None
+    quarantined: bool = False
     calls: int = 0
     blocked: int = 0
     pending: int = 0
@@ -50,6 +51,8 @@ class ToolCallView(BaseModel):
     decided_utc: str | None
     decided_by: str | None
     comment: str | None
+    deceived: bool = False  # CM-11: blocked, the agent was given a decoy result
+    decoy: str | None = None
 
 
 def _view(row: Any) -> ToolCallView:
@@ -75,6 +78,8 @@ def _view(row: Any) -> ToolCallView:
         decided_utc=r["decided_utc"],
         decided_by=r["decided_by"],
         comment=r["comment"],
+        deceived=bool(r["deceived"]),
+        decoy=r["decoy"],
     )
 
 
@@ -138,6 +143,16 @@ class AgentRepository:
                     killed_utc=now_utc() if killed else None,
                     kill_reason=reason if killed else None,
                 )
+            )
+        view = self.get(agent_id)
+        assert view is not None  # noqa: S101
+        return view
+
+    def set_quarantined(self, agent_id: str, quarantined: bool) -> AgentView:
+        self.touch(agent_id)
+        with self._engine.begin() as conn:
+            conn.execute(
+                update(agent).where(agent.c.id == agent_id).values(quarantined=quarantined)
             )
         view = self.get(agent_id)
         assert view is not None  # noqa: S101

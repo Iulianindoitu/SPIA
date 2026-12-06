@@ -546,6 +546,8 @@ export interface ToolCallView {
   decided_utc: string | null
   decided_by: string | null
   comment: string | null
+  deceived: boolean
+  decoy: string | null
 }
 
 export interface AgentView {
@@ -555,6 +557,7 @@ export interface AgentView {
   killed: boolean
   killed_utc: string | null
   kill_reason: string | null
+  quarantined: boolean
   calls: number
   blocked: number
   pending: number
@@ -701,6 +704,8 @@ export const api = {
   agents: () => apiGet<AgentView[]>('/agents'),
   killAgent: (id: string, reason?: string) =>
     apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/kill`, { reason: reason || null }),
+  quarantineAgent: (id: string, on: boolean) =>
+    apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/${on ? 'quarantine' : 'release'}`),
   resumeAgent: (id: string) => apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/resume`),
   agentConnection: () => apiGet<{ url: string; token: string }>('/agent-connection'),
   policies: () => apiGet<PolicyView>('/policies'),

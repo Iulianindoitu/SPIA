@@ -42,6 +42,10 @@ class ToolCheck:
     reasons: list[str] = field(default_factory=list)
     schema_errors: list[str] = field(default_factory=list)
     taint: str = "clean"
+    # CM-11: SPIA answers with a decoy; the host app shows the model a fake success and must
+    # never run the real tool (``guarded_tool`` does this by itself).
+    deceived: bool = False
+    decoy: str | None = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +126,8 @@ class Spia:
             reasons=list(data.get("reasons", [])),
             schema_errors=list(data.get("schema_errors", [])),
             taint=data.get("taint", "clean"),
+            deceived=bool(data.get("deceived", False)),
+            decoy=data.get("decoy"),
         )
 
     # ---- API -------------------------------------------------------------------------------
@@ -223,6 +229,10 @@ class Spia:
                 if args:
                     raise TypeError("guarded tools take keyword arguments only")
                 check = self.check_tool_call(tool, dict(kwargs))
+                if check.deceived:
+                    from spia_sdk.testing import decoy_result
+
+                    return decoy_result(tool, dict(kwargs), check.decoy)  # type: ignore[return-value]
                 if not check.allowed:
                     raise ToolBlocked(check)
                 result = fn(*args, **kwargs)

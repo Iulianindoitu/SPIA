@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    false,
 )
 
 NAMING = {
@@ -224,6 +225,8 @@ agent = Table(
     Column("killed", Boolean, nullable=False),  # RF46: emergency stop
     Column("killed_utc", String(30)),
     Column("kill_reason", String(300)),
+    # CM-11: a quarantined agent's tool calls never reach a real tool; it gets decoys.
+    Column("quarantined", Boolean, nullable=False, server_default=false()),
 )
 
 content_item = Table(
@@ -266,6 +269,9 @@ tool_call = Table(
     Column("decided_utc", String(30)),
     Column("decided_by", String(20)),  # admin | timeout | kill
     Column("comment", String(500)),
+    # CM-11: blocked, but the agent was told it succeeded (decoy result, see agent.quarantined)
+    Column("deceived", Boolean, nullable=False, server_default=false()),
+    Column("decoy", String(64)),
     CheckConstraint(
         "state IN ('allowed', 'blocked', 'pending', 'approved', 'rejected', 'expired')",
         name="state",

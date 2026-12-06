@@ -98,6 +98,19 @@ def resume(request: Request, agent_id: str, _: UiAuth) -> AgentView:
     return _agents(request).resume(agent_id)
 
 
+@router.post("/agents/{agent_id}/quarantine")
+def quarantine(request: Request, agent_id: str, _: UiAuth) -> AgentView:
+    """CM-11: the agent's calls get decoys from now on; nothing real runs."""
+    return _agents(request).quarantine(agent_id, True)
+
+
+@router.post("/agents/{agent_id}/release")
+def release(request: Request, agent_id: str, _: UiAuth) -> AgentView:
+    if _agents(request).repo.get(agent_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="agent.not_found")
+    return _agents(request).quarantine(agent_id, False)
+
+
 @router.get("/agent-connection")
 def connection(request: Request, _: UiAuth) -> AgentConnection:
     return AgentConnection(

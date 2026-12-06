@@ -30,6 +30,7 @@ from spia_core.masking import Masker
 from spia_core.output import CANARY_PREFIX, check_output
 from spia_core.toolguard import ToolCall, ToolDecision
 
+DECOY_PREFIX = "SPIA-DECOY-"  # CM-11 decoy markers (checked by S5 like canaries)
 MAX_WAIT_S = 60.0
 POLL_S = 0.25
 
@@ -203,6 +204,27 @@ class AgentService:
             Verdict.WARN: "allowed",
             Verdict.REVIEW: "pending",
         }.get(decision.verdict, "blocked")
+        # CM-11 honeypot: a quarantined agent never reaches a real tool, and a call blocked on
+        # evidence of an attack (when the profile asks for it) is answered with a decoy.
+        tools = self.protection.policy.tools
+        deceive = not agent.killed and (
+            agent.quarantined or (tools is not None and tools.honeypot and decision.attack_evidence)
+        )
+        decoy: str | None = None
+        reasons = list(decision.reasons)
+        if deceive:
+            state = "blocked"
+            decoy = DECOY_PREFIX + uuid.uuid4().hex[:20]
+            self.repo.add_canary(agent_id, decoy)  # if it shows up later, S5 proves provenance
+            reasons.append("tool.honeypot")
+            if not agent.quarantined:
+                self.repo.set_quarantined(agent_id, True)
+                self._audit.append(
+                    run_id=call_id,
+                    stage="admin",
+                    type="agent_quarantined",
+                    payload={"agent_id": agent_id, "by": "honeypot", "tool": tool},
+                )
         view = self.repo.add_call(
             {
                 "id": call_id,
@@ -214,7 +236,9 @@ class AgentService:
                 "state": state,
                 "args_json": json.dumps(self._masker.mask_obj(args), ensure_ascii=False),
                 "context_json": json.dumps(list(ids)),
-                "reasons_json": json.dumps(list(decision.reasons)),
+                "reasons_json": json.dumps(reasons),
+                "deceived": deceive,
+                "decoy": decoy,
                 "schema_errors_json": json.dumps(list(decision.schema_errors)),
                 "findings_json": json.dumps(
                     self._masker.mask_obj(
@@ -250,7 +274,8 @@ class AgentService:
                 "taint": decision.taint,
                 "verdict": decision.verdict.value,
                 "state": state,
-                "reasons": list(decision.reasons),
+                "deceived": deceive,
+                "reasons": reasons,
                 "schema_errors": list(decision.schema_errors),
                 "context_ids": list(ids),
                 "unknown_context": list(decision.unknown_context),
@@ -379,6 +404,17 @@ class AgentService:
             stage="admin",
             type="agent_killed",
             payload={"agent_id": agent_id, "reason": reason or "", "rejected": rejected},
+        )
+        return view
+
+    def quarantine(self, agent_id: str, on: bool) -> AgentView:
+        """CM-11, by hand: watch what a suspected agent tries, with no real effect."""
+        view = self.repo.set_quarantined(agent_id, on)
+        self._audit.append(
+            run_id=None,
+            stage="admin",
+            type="agent_quarantined" if on else "agent_released",
+            payload={"agent_id": agent_id, "by": "admin"},
         )
         return view
 

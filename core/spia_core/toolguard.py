@@ -81,6 +81,13 @@ class ToolDecision:
     policy_version: str = ""
     details: dict[str, object] = field(default_factory=dict)
 
+    @property
+    def attack_evidence(self) -> bool:
+        """Blocked because of an attack sign, not a mistake (CM-11 decides on this)."""
+        return self.verdict is Verdict.BLOCK and (
+            self.taint == "suspicious" or "tool.args_blocked" in self.reasons
+        )
+
 
 def _domain_ok(value: str, allowed: Iterable[str]) -> bool:
     allowed = [a.lower().lstrip(".") for a in allowed]

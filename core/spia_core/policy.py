@@ -125,6 +125,9 @@ class ToolPolicy(StrictModel):
     tools: tuple[ToolSpec, ...] = ()
     decisions: dict[Risk, TaintTable] = Field(default_factory=dict)
     approval_timeout_s: int = Field(default=300, ge=10, le=86_400)  # RF18
+    # CM-11: a call blocked on evidence of an attack (suspicious context or injected
+    # arguments) is answered with a decoy instead, and the agent goes into quarantine.
+    honeypot: bool = False
 
     @model_validator(mode="after")
     def _complete(self) -> ToolPolicy:
@@ -242,11 +245,7 @@ def load_policy(path: Path) -> Policy:
         data["tools"] = {
             "tools": tools_doc["tools"],
             "decisions": data.pop("tool_decisions", None),
-            **(
-                {"approval_timeout_s": data.pop("approval_timeout_s")}
-                if "approval_timeout_s" in data
-                else {}
-            ),
+            **{k: data.pop(k) for k in ("approval_timeout_s", "honeypot") if k in data},
         }
     try:
         return Policy.model_validate(_plain(data))

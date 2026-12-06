@@ -27,6 +27,11 @@ export function ToolCallCard({ call, children }: { call: ToolCallView; children?
           </span>
         )}
         <VerdictBadge verdict={call.verdict} compact />
+        {call.deceived && (
+          <span className="rounded-full border border-review/50 bg-review/10 px-2 py-0.5 text-xs text-review">
+            {t('approvals.deceived')}
+          </span>
+        )}
         <span className="text-xs text-muted">
           {t('approvals.agent')}: <code>{call.agent_id}</code> · {t(`tg.taint.${call.taint}`)}
         </span>

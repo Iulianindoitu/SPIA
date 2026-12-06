@@ -360,7 +360,8 @@
       "tool_require_approval": "The policy requires a human approval for this tool.",
       "tool_args_blocked": "The arguments contain a prompt injection.",
       "tool_args_warn": "The arguments contain a suspicious fragment.",
-      "agent_killed": "The agent was stopped by the administrator (emergency stop)."
+      "agent_killed": "The agent was stopped by the administrator (emergency stop).",
+      "tool_honeypot": "Honeypot: the agent got a fake result and the real tool did not run; the agent is in quarantine."
     }
   },
   "approvals": {
@@ -388,7 +389,8 @@
       "tool_call_not_pending": "The call was already decided or has expired.",
       "agent_killed": "The agent is stopped: the call cannot be approved.",
       "tool_call_not_found": "The call no longer exists."
-    }
+    },
+    "deceived": "honeypot"
   },
   "policies": {
     "title": "Policies",
@@ -426,7 +428,10 @@
     "show": "Show the token",
     "hide": "Hide the token",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "quarantined": "in quarantine (gets fake results only)",
+    "quarantine": "Quarantine",
+    "release": "Release"
   },
   "dashboard": {
     "title": "Dashboard",

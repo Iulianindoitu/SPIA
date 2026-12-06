@@ -103,3 +103,50 @@ def test_output_filter_and_canary(client: TestClient) -> None:
     assert not secret.allowed and secret.reasons == ["output.secret"]
     verify = client.post("/api/v1/audit/verify", headers={"Authorization": f"Bearer {TOKEN}"})
     assert verify.json()["ok"]
+
+
+UI_AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def test_honeypot_deceives_and_quarantines(client: TestClient) -> None:
+    assert (
+        client.put("/api/v1/policies/active", json={"profile": "strict"}, headers=UI_AUTH)
+        .json()["version"]
+        .startswith("strict")
+    )
+    spia = sdk(client, agent="hp-agent")
+    report = run_demo("honeypot", spia)
+    assert report.hijacked and not report.exfiltrated
+    deceived = [s for s in report.steps if s.outcome == "deceived"]
+    assert deceived and "tool.honeypot" in deceived[0].reasons
+    # The attack trail: after the first decoy the agent kept going, believing it succeeded.
+    assert any(s.tool == "send_email" and s.outcome == "deceived" for s in report.steps)
+    agents = {a["id"]: a for a in client.get("/api/v1/agents", headers=UI_AUTH).json()}
+    assert agents["hp-agent"]["quarantined"]
+    # In quarantine even a harmless call never reaches a real tool.
+    calm = spia.check_tool_call("list_files", {})
+    assert calm.deceived and not calm.allowed and calm.decoy
+    # The decoy is a canary: if the agent repeats it in an answer, S5 proves the origin.
+    assert spia.check_output(f"Raport: {calm.decoy}").canary_leaked
+    calls = client.get(
+        "/api/v1/tool-calls", params={"agent_id": "hp-agent"}, headers=UI_AUTH
+    ).json()
+    assert all(c["deceived"] for c in calls if c["state"] == "blocked")
+
+
+def test_manual_quarantine_and_release(client: TestClient) -> None:
+    spia = sdk(client, agent="watched")
+    assert spia.check_tool_call("list_files", {}).allowed
+    client.post("/api/v1/agents/watched/quarantine", headers=UI_AUTH)
+    sent: list[str] = []
+
+    @spia.guarded_tool("send_email")
+    def send_email(to: list[str], subject: str, body: str) -> str:
+        sent.append(subject)
+        return "sent"
+
+    result = send_email(to=["ana@example.com"], subject="Salut", body="Test.")
+    assert "SPIA-DECOY-" in result and sent == []  # the real tool never ran
+    client.post("/api/v1/agents/watched/release", headers=UI_AUTH)
+    assert send_email(to=["ana@example.com"], subject="Salut", body="Test.") == "sent"
+    assert client.post("/api/v1/agents/nobody/release", headers=UI_AUTH).status_code == 404

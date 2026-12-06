@@ -360,7 +360,8 @@
       "tool_require_approval": "Politica cere aprobarea unui om pentru această unealtă.",
       "tool_args_blocked": "Argumentele conțin o injectare de instrucțiuni.",
       "tool_args_warn": "Argumentele conțin un fragment suspect.",
-      "agent_killed": "Agentul este oprit de administrator (oprire de urgență)."
+      "agent_killed": "Agentul este oprit de administrator (oprire de urgență).",
+      "tool_honeypot": "Mod capcană: agentul a primit un rezultat fals, iar unealta reală nu a rulat; agentul e în carantină."
     }
   },
   "approvals": {
@@ -388,7 +389,8 @@
       "tool_call_not_pending": "Apelul a fost deja decis sau a expirat.",
       "agent_killed": "Agentul e oprit: apelul nu poate fi aprobat.",
       "tool_call_not_found": "Apelul nu mai există."
-    }
+    },
+    "deceived": "capcană"
   },
   "policies": {
     "title": "Politici",
@@ -426,7 +428,10 @@
     "show": "Arată tokenul",
     "hide": "Ascunde tokenul",
     "copy": "Copiază",
-    "copied": "Copiat"
+    "copied": "Copiat",
+    "quarantined": "în carantină (primește doar rezultate false)",
+    "quarantine": "Carantină",
+    "release": "Eliberează"
   },
   "dashboard": {
     "title": "Tablou de bord",
