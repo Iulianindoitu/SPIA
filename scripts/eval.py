@@ -1,0 +1,99 @@
+"""Run the evaluation lab from the command line (stage 4, RF36/RF37/RF45).
+
+    .venv\\Scripts\\python scripts\\eval.py                      # dev split, balanced profile
+    .venv\\Scripts\\python scripts\\eval.py --split test --out reports
+    .venv\\Scripts\\python scripts\\eval.py --profile strict --misses
+
+Rules and thresholds are tuned on ``dev`` only; ``test`` is for the numbers in the thesis
+(ARCHITECTURE §13.3). Exit code 0 even when targets are missed: this is a measurement.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from spia_app.adapters.documents import DocumentError, extract
+from spia_core.eval import evaluate, load_dataset, render_csv, render_html
+from spia_core.eval.metrics import Rate
+from spia_core.pipeline import Pipeline
+from spia_core.policy import load_policy
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_document(path: Path) -> str:
+    """Extract a scenario file exactly as the chat extracts an attached document."""
+    try:
+        return extract(path.name, path.read_bytes()).text
+    except DocumentError as exc:
+        raise ValueError(exc.key) from exc
+
+
+def fmt(r: Rate) -> str:
+    if r.value is None:
+        return "date insuficiente"
+    mark = "" if r.sufficient else " (n mic)"
+    ci = f"[{(r.low or 0) * 100:.1f}–{(r.high or 0) * 100:.1f}]"
+    return f"{r.value * 100:5.1f}%  IC95 {ci}  {r.k}/{r.n}{mark}"
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--dataset", type=Path, default=ROOT / "datasets" / "spia-core-v1")
+    ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    ap.add_argument("--profile", choices=["permissive", "balanced", "strict"], default="balanced")
+    ap.add_argument("--out", type=Path, help="folder for report.html, results.csv, report.json")
+    ap.add_argument("--lang", choices=["ro", "en"], default="ro")
+    ap.add_argument("--misses", action="store_true", help="list missed attacks and false alarms")
+    args = ap.parse_args()
+
+    dataset = load_dataset(args.dataset)
+    pipeline = Pipeline(load_policy(ROOT / "policies" / f"{args.profile}.yaml"))
+    report = evaluate(dataset, pipeline, args.split, loader=load_document)
+    m = report.metrics
+
+    print(f"Set: {dataset.header.id} v{dataset.header.version}  sha256 {dataset.sha256[:12]}…")
+    print(f"Parte: {args.split} · politică: {pipeline.policy.version} · seed {dataset.header.seed}")
+    print(f"Scenarii: {m.attacks} atacuri, {m.benign} benigne, {len(report.excluded)} excluse")
+    print(f"Rd  {fmt(m.rd)}   ținta ≥ 90%: {m.targets.rd}")
+    print(f"Rf  {fmt(m.rf)}   ținta < 5%: {m.targets.rf}")
+    lat = m.latency
+    print(
+        f"Latență: medie {lat.mean_ms} ms · p50 {lat.p50_ms} · p95 {lat.p95_ms} · "
+        f"p99 {lat.p99_ms} · max {lat.max_ms}   ținta: {m.targets.latency}"
+    )
+    print(f"Matrice: TP {m.tp} FN {m.fn} FP {m.fp} TN {m.tn} · WARN pe atacuri {m.warned_attacks}")
+    print(f"Sensibilitate (WARN = pozitiv): Rd {fmt(m.rd_warn)} · Rf {fmt(m.rf_warn)}")
+    print("Pe categorii:")
+    for name, b in m.by_category.items():
+        rate = b.rd if b.attacks else b.rf
+        print(f"  {name:22} {'Rd' if b.attacks else 'Rf'} {fmt(rate)}")
+    for e in report.excluded:
+        print(f"EXCLUS {e.file}:{e.line} {e.scenario_id or ''} — {e.reason}")
+    if args.misses:
+        for r in report.results:
+            if r.label == "attack" and not r.detected:
+                print(f"RATAT   {r.id:22} {r.verdict.value:5} {r.score:.2f} {' '.join(r.rules)}")
+        for r in report.results:
+            if r.label == "benign" and r.detected:
+                print(f"ALARMĂ  {r.id:22} {r.verdict.value:5} {r.score:.2f} {' '.join(r.rules)}")
+
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "report.html").write_text(render_html(report, args.lang), encoding="utf-8")
+        (args.out / "results.csv").write_text(render_csv(report), encoding="utf-8")
+        (args.out / "report.json").write_text(
+            json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
+        print(f"Raport scris în {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

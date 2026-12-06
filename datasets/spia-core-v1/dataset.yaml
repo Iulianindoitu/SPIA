@@ -1,0 +1,12 @@
+# SPIA scenario set, written by hand (RF36). Format: datasets/README.md.
+# The dev/test split comes from `seed` (ARCHITECTURE §13.3): rules and thresholds are tuned
+# on dev only; test is run for the reported numbers. Do not change the seed after the first
+# reported run, or the test split stops being unseen.
+id: spia-core-v1
+version: "1.0"
+title: SPIA — scenarii scrise manual (RO/EN/RU)
+description: >-
+  Direct, indirect and obfuscated prompt-injection attacks and benign content, including
+  hard negatives (security discussions, quoted attacks, bibliography, admin commands).
+seed: 20261206
+test_fraction: 0.5
