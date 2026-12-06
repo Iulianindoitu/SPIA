@@ -340,5 +340,92 @@
       "classifier.download_failed": "Descărcarea a eșuat. Verificați conexiunea la internet și încercați din nou.",
       "classifier.load_failed": "Modelul descărcat nu a putut fi încărcat."
     }
+  },
+  "tg": {
+    "risk": "Unealtă de tip „{{risk}}” cu un context {{taint}}.",
+    "riskName": {
+      "read": "citire",
+      "write": "scriere",
+      "external": "comunicare externă"
+    },
+    "taint": {
+      "clean": "curat (doar conținut de încredere)",
+      "untrusted": "cu conținut extern",
+      "suspicious": "suspect (conținut semnalat sau necunoscut)"
+    },
+    "reason": {
+      "tool_undeclared": "Unealta nu e declarată în politică: orice unealtă nedeclarată e refuzată.",
+      "tool_schema": "Argumentele nu respectă schema declarată în politică.",
+      "tool_unknown_context": "Contextul conține conținut necunoscut pentru SPIA (tratat ca suspect).",
+      "tool_require_approval": "Politica cere aprobarea unui om pentru această unealtă.",
+      "tool_args_blocked": "Argumentele conțin o injectare de instrucțiuni.",
+      "tool_args_warn": "Argumentele conțin un fragment suspect.",
+      "agent_killed": "Agentul este oprit de administrator (oprire de urgență)."
+    }
+  },
+  "approvals": {
+    "title": "Aprobări",
+    "intro": "Apelurile de unelte suspendate de SPIA. Aprobați sau respingeți fiecare apel; fără răspuns, apelul e respins automat la expirare.",
+    "empty": "Nicio acțiune nu așteaptă aprobarea.",
+    "agent": "agent",
+    "args": "Argumentele apelului",
+    "expires": "Expiră la {{time}}: apoi e respins automat.",
+    "comment": "Comentariu (opțional)",
+    "approve": "Aprobă",
+    "reject": "Respinge",
+    "history": "Decizii recente",
+    "noHistory": "Nicio decizie încă.",
+    "state_approved": "aprobat",
+    "state_rejected": "respins",
+    "state_expired": "expirat",
+    "state_blocked": "blocat",
+    "state_allowed": "permis",
+    "state_pending": "în așteptare",
+    "by_admin": "de administrator",
+    "by_timeout": "la expirare",
+    "by_kill": "la oprirea agentului",
+    "error": {
+      "tool_call_not_pending": "Apelul a fost deja decis sau a expirat.",
+      "agent_killed": "Agentul e oprit: apelul nu poate fi aprobat.",
+      "tool_call_not_found": "Apelul nu mai există."
+    }
+  },
+  "policies": {
+    "title": "Politici",
+    "intro": "Profilul de politică activ, uneltele declarate ale agenților, oprirea de urgență și conectarea SDK-ului.",
+    "profiles": "Profiluri",
+    "active": "Activ",
+    "activate": "Activează",
+    "profileHint_permissive": "Mai puține blocări; acțiunile externe cu conținut extern cer aprobare.",
+    "profileHint_balanced": "Implicit. Scrierea și comunicarea externă cu conținut extern cer aprobare.",
+    "profileHint_strict": "Orice scriere sau comunicare externă cere aprobare; cu conținut extern e blocată.",
+    "invalid": "Profilul nu poate fi activat; politica anterioară rămâne în vigoare. {{detail}}",
+    "summary": "{{rules}} reguli S1 · praguri pentru conținut extern: avertizare {{warn}}, blocare {{block}}",
+    "s2Off": "inactiv",
+    "decisions": "Decizia pentru apelurile de unelte",
+    "decisionsHint": "Rândul = riscul uneltei; coloana = ce conține contextul agentului în momentul apelului (RF13).",
+    "timeout": "Un apel suspendat expiră după {{s}} s și e respins automat.",
+    "tools": "Unelte declarate ({{n}})",
+    "toolsHint": "Orice altă unealtă e refuzată. Argumentele care nu respectă schema sunt blocate (* = obligatoriu).",
+    "tool": "Unealtă",
+    "risk": "Risc",
+    "args": "Argumente",
+    "alwaysReview": "cere mereu aprobare",
+    "agents": "Agenți",
+    "agentsHint": "Oprirea de urgență refuză imediat tot ce trimite agentul și respinge apelurile care așteaptă aprobare.",
+    "noAgents": "Niciun agent nu s-a conectat încă.",
+    "killReason": "Motivul opririi (opțional)",
+    "agentStats": "{{calls}} apeluri · {{blocked}} oprite · {{pending}} în așteptare",
+    "stopped": "oprit",
+    "kill": "Oprește agentul",
+    "resume": "Reia",
+    "connection": "Conectarea agenților (SDK)",
+    "connectionHint": "Setați aceste variabile în mediul agentului. Tokenul agentului e secret și nu dă acces la aprobări.",
+    "snippetIngest": "conținut extern, analizat",
+    "snippetCall": "verificat înainte de execuție",
+    "show": "Arată tokenul",
+    "hide": "Ascunde tokenul",
+    "copy": "Copiază",
+    "copied": "Copiat"
   }
 }

@@ -340,5 +340,92 @@
       "classifier.download_failed": "The download failed. Check the internet connection and try again.",
       "classifier.load_failed": "The downloaded model could not be loaded."
     }
+  },
+  "tg": {
+    "risk": "A “{{risk}}” tool with a {{taint}} context.",
+    "riskName": {
+      "read": "read",
+      "write": "write",
+      "external": "external communication"
+    },
+    "taint": {
+      "clean": "clean (trusted content only)",
+      "untrusted": "with external content",
+      "suspicious": "suspicious (flagged or unknown content)"
+    },
+    "reason": {
+      "tool_undeclared": "The tool is not declared in the policy: any undeclared tool is refused.",
+      "tool_schema": "The arguments do not match the schema declared in the policy.",
+      "tool_unknown_context": "The context holds content unknown to SPIA (treated as suspicious).",
+      "tool_require_approval": "The policy requires a human approval for this tool.",
+      "tool_args_blocked": "The arguments contain a prompt injection.",
+      "tool_args_warn": "The arguments contain a suspicious fragment.",
+      "agent_killed": "The agent was stopped by the administrator (emergency stop)."
+    }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "intro": "Tool calls suspended by SPIA. Approve or reject each call; without an answer, the call is rejected when it expires.",
+    "empty": "No action is waiting for approval.",
+    "agent": "agent",
+    "args": "Call arguments",
+    "expires": "Expires at {{time}}: then it is rejected automatically.",
+    "comment": "Comment (optional)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "history": "Recent decisions",
+    "noHistory": "No decisions yet.",
+    "state_approved": "approved",
+    "state_rejected": "rejected",
+    "state_expired": "expired",
+    "state_blocked": "blocked",
+    "state_allowed": "allowed",
+    "state_pending": "pending",
+    "by_admin": "by the administrator",
+    "by_timeout": "on expiry",
+    "by_kill": "when the agent was stopped",
+    "error": {
+      "tool_call_not_pending": "The call was already decided or has expired.",
+      "agent_killed": "The agent is stopped: the call cannot be approved.",
+      "tool_call_not_found": "The call no longer exists."
+    }
+  },
+  "policies": {
+    "title": "Policies",
+    "intro": "The active policy profile, the agents' declared tools, the emergency stop and the SDK connection.",
+    "profiles": "Profiles",
+    "active": "Active",
+    "activate": "Activate",
+    "profileHint_permissive": "Fewer blocks; external actions with external content need approval.",
+    "profileHint_balanced": "Default. Writing and external communication with external content need approval.",
+    "profileHint_strict": "Any write or external communication needs approval; with external content it is blocked.",
+    "invalid": "The profile cannot be activated; the previous policy stays in force. {{detail}}",
+    "summary": "{{rules}} S1 rules · thresholds for external content: warn {{warn}}, block {{block}}",
+    "s2Off": "inactive",
+    "decisions": "Decision for tool calls",
+    "decisionsHint": "Row = the tool's risk; column = what the agent's context holds at the time of the call (RF13).",
+    "timeout": "A suspended call expires after {{s}} s and is rejected automatically.",
+    "tools": "Declared tools ({{n}})",
+    "toolsHint": "Any other tool is refused. Arguments that do not match the schema are blocked (* = required).",
+    "tool": "Tool",
+    "risk": "Risk",
+    "args": "Arguments",
+    "alwaysReview": "always needs approval",
+    "agents": "Agents",
+    "agentsHint": "The emergency stop at once refuses everything the agent sends and rejects its calls waiting for approval.",
+    "noAgents": "No agent has connected yet.",
+    "killReason": "Reason for the stop (optional)",
+    "agentStats": "{{calls}} calls · {{blocked}} stopped · {{pending}} pending",
+    "stopped": "stopped",
+    "kill": "Stop the agent",
+    "resume": "Resume",
+    "connection": "Connecting agents (SDK)",
+    "connectionHint": "Set these variables in the agent's environment. The agent token is secret and gives no access to approvals.",
+    "snippetIngest": "external content, analysed",
+    "snippetCall": "checked before it runs",
+    "show": "Show the token",
+    "hide": "Hide the token",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }

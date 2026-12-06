@@ -521,6 +521,79 @@ export async function streamClassifierInstall(
   }
 }
 
+// ---- agents, approvals, policies (stage 6) --------------------------------------------------
+
+export type CallState = 'allowed' | 'blocked' | 'pending' | 'approved' | 'rejected' | 'expired'
+
+export interface ToolCallView {
+  id: string
+  agent_id: string
+  tool: string
+  risk: 'read' | 'write' | 'external' | null
+  taint: 'clean' | 'untrusted' | 'suspicious'
+  verdict: Verdict
+  state: CallState
+  allowed: boolean
+  args: Record<string, unknown>
+  context_ids: string[]
+  reasons: string[]
+  schema_errors: string[]
+  findings: { detector: string; rule_id: string | null; category: string; score: number; fragment: string | null; message_key: string }[]
+  policy_version: string
+  latency_ms: number
+  created_utc: string
+  expires_utc: string | null
+  decided_utc: string | null
+  decided_by: string | null
+  comment: string | null
+}
+
+export interface AgentView {
+  id: string
+  created_utc: string
+  last_seen_utc: string
+  killed: boolean
+  killed_utc: string | null
+  kill_reason: string | null
+  calls: number
+  blocked: number
+  pending: number
+}
+
+export interface ArgSpec {
+  type: string
+  required: boolean
+  enum: unknown[] | null
+  pattern: string | null
+  format: string | null
+  max_length: number | null
+  minimum: number | null
+  maximum: number | null
+  items: string | null
+  allowed_domains: string[]
+}
+
+export interface ToolSpec {
+  name: string
+  risk: 'read' | 'write' | 'external'
+  description: string
+  args: Record<string, ArgSpec>
+  require_approval: boolean
+}
+
+export interface PolicyView {
+  active: PolicyProfile
+  version: string
+  profiles: { name: PolicyProfile; version: string | null; ok: boolean; error: string | null }[]
+  thresholds: Record<string, { warn: number; block: number }>
+  detector_weights: Record<string, number>
+  rules: number
+  tools: ToolSpec[]
+  tool_decisions: Record<string, Record<string, Verdict>>
+  approval_timeout_s: number | null
+  s2_active: boolean
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -543,6 +616,19 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
+  approvals: () => apiGet<ToolCallView[]>('/approvals'),
+  toolCalls: (state?: CallState) =>
+    apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),
+  decide: (id: string, approve: boolean, comment?: string) =>
+    apiJson<ToolCallView>('POST', `/approvals/${id}/decision`, { approve, comment: comment || null }),
+  agents: () => apiGet<AgentView[]>('/agents'),
+  killAgent: (id: string, reason?: string) =>
+    apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/kill`, { reason: reason || null }),
+  resumeAgent: (id: string) => apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/resume`),
+  agentConnection: () => apiGet<{ url: string; token: string }>('/agent-connection'),
+  policies: () => apiGet<PolicyView>('/policies'),
+  activatePolicy: (profile: PolicyProfile) =>
+    apiJson<PolicyView>('PUT', '/policies/active', { profile }),
   evalDatasets: () => apiGet<DatasetInfo[]>('/eval/datasets'),
   evalRuns: () => apiGet<EvalRunSummary[]>('/eval/runs'),
   evalReport: (id: string) => apiGet<EvalReport>(`/eval/runs/${id}`),

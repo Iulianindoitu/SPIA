@@ -5,16 +5,18 @@ import { Sidebar } from './components/Sidebar'
 import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
 import { api } from './lib/api'
+import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { ModelsScreen } from './screens/ModelsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { PoliciesScreen } from './screens/PoliciesScreen'
 import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
 import { SettingsScreen } from './screens/SettingsScreen'
 
 // The lab is loaded on first use: it keeps the start-up bundle small.
 const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
 
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'lab', 'models', 'settings'])
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'approvals', 'policies', 'lab', 'models', 'settings'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -46,6 +48,8 @@ export default function App() {
               <LabScreen />
             </Suspense>
           )}
+          {screen === 'approvals' && <ApprovalsScreen />}
+          {screen === 'policies' && <PoliciesScreen />}
           {screen === 'models' && <ModelsScreen />}
           {screen === 'settings' && <SettingsScreen />}
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
