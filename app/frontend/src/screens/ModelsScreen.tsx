@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { ClassifierPanel } from '../components/ClassifierPanel'
 import { ProviderBadge } from '../components/ProviderBadge'
 import { usePolling } from '../hooks/usePolling'
 import { api } from '../lib/api'
@@ -86,6 +87,7 @@ export function ModelsScreen() {
           </table>
         )}
       </div>
+      <ClassifierPanel />
     </section>
   )
 }

@@ -37,6 +37,7 @@ const SUMMARY = {
   split: 'dev',
   policy_version: 'balanced-1',
   policy_profile: 'balanced',
+  detectors: 's1+s2',
   started_utc: '2026-12-06T20:00:00.000Z',
   finished_utc: '2026-12-06T20:00:01.000Z',
   duration_s: 0.4,
@@ -63,6 +64,8 @@ const REPORT = {
     test_fraction: 0.5,
     policy_version: 'balanced-1',
     policy_profile: 'balanced',
+    detectors: 's1+s2',
+    models: ['hl-pig-small-v2.7.1-q'],
     spia_version: '0.1.0',
     started_utc: '2026-12-06T20:00:00.000Z',
     finished_utc: '2026-12-06T20:00:01.000Z',
@@ -117,6 +120,18 @@ const REPORT = {
   excluded: [],
 }
 
+const S2_READY = {
+  state: 'ready',
+  model: 'hl-pig-small-v2.7.1-q',
+  repo: 'Horizon-Labs/prompt-injection-guard-small',
+  revision: 'b8913c48ad49cc55f5bd021410ea9af57583d937',
+  license: 'Apache-2.0',
+  size_bytes: 302_799_360,
+  threads: 12,
+  load_ms: 2400,
+  error: null,
+}
+
 function json(body: unknown) {
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
 }
@@ -145,6 +160,7 @@ describe('LabScreen', () => {
       const url = String(input)
       const method = init?.method ?? 'GET'
       if (url.endsWith('/eval/datasets')) return json([DATASET])
+      if (url.endsWith('/classifier')) return json(S2_READY)
       if (url.endsWith('/eval/runs') && method === 'GET') return json(history)
       if (url.endsWith('/eval/runs') && method === 'POST') {
         history = [SUMMARY]
@@ -176,6 +192,7 @@ describe('LabScreen', () => {
       dataset_id: 'spia-core-v1',
       split: 'dev',
       profile: 'balanced',
+      detectors: 's1+s2',
     })
   })
 
@@ -183,6 +200,7 @@ describe('LabScreen', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.endsWith('/eval/datasets')) return json([DATASET])
+      if (url.endsWith('/classifier')) return json({ ...S2_READY, state: 'not_installed' })
       if (url.endsWith('/eval/runs') && init?.method === 'POST')
         return new Response(JSON.stringify({ detail: 'eval.busy' }), { status: 409 })
       return json([])
@@ -192,5 +210,8 @@ describe('LabScreen', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('O evaluare rulează deja.'),
     )
+    // Without the model only S1 can be chosen (S2 numbers are never computed without it).
+    expect(screen.getByText(/S2 nu e instalat/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'S1 + S2' })).toBeDisabled()
   })
 })

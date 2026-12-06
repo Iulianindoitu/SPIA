@@ -419,6 +419,8 @@ export interface EvalRunMeta {
   test_fraction: number
   policy_version: string
   policy_profile: PolicyProfile
+  detectors: DetectorSet
+  models: string[]
   spia_version: string
   started_utc: string
   finished_utc: string
@@ -433,6 +435,8 @@ export interface EvalReport {
   excluded: ExcludedItem[]
 }
 
+export type DetectorSet = 's1' | 's2' | 's1+s2'
+
 export interface EvalRunSummary {
   id: string
   dataset_id: string
@@ -440,6 +444,7 @@ export interface EvalRunSummary {
   split: SplitName
   policy_version: string
   policy_profile: PolicyProfile
+  detectors: DetectorSet
   started_utc: string
   finished_utc: string
   duration_s: number
@@ -460,7 +465,7 @@ export type EvalEvent =
 
 /** Start a lab run and call `onEvent` for every SSE event until the stream ends. */
 export async function streamEvalRun(
-  body: { dataset_id: string; split: SplitName; profile: PolicyProfile },
+  body: { dataset_id: string; split: SplitName; profile: PolicyProfile; detectors: DetectorSet },
   onEvent: (event: EvalEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -474,6 +479,44 @@ export async function streamEvalRun(
     for (const ev of parser.feed(value)) {
       const data = JSON.parse(ev.data) as Record<string, unknown>
       onEvent({ type: ev.event, ...data } as EvalEvent)
+    }
+  }
+}
+
+// ---- S2 classifier ------------------------------------------------------------------------
+
+export interface ClassifierStatus {
+  state: 'disabled' | 'not_installed' | 'downloading' | 'loading' | 'ready' | 'error'
+  model: string
+  repo: string
+  revision: string
+  license: string
+  size_bytes: number
+  threads: number
+  load_ms: number | null
+  error: string | null
+}
+
+export type InstallEvent =
+  | { type: 'progress'; done: number; total: number }
+  | ({ type: 'done' } & ClassifierStatus)
+  | { type: 'error'; key: string; detail?: string | null }
+
+/** Download, verify and load the S2 model, reporting progress. */
+export async function streamClassifierInstall(
+  onEvent: (event: InstallEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await request('POST', '/classifier/install', undefined, signal)
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      const data = JSON.parse(ev.data) as Record<string, unknown>
+      onEvent({ type: ev.event, ...data } as InstallEvent)
     }
   }
 }
@@ -499,6 +542,7 @@ export const api = {
   deleteAttachment: (conversationId: string, id: string) =>
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
+  classifier: () => apiGet<ClassifierStatus>('/classifier'),
   evalDatasets: () => apiGet<DatasetInfo[]>('/eval/datasets'),
   evalRuns: () => apiGet<EvalRunSummary[]>('/eval/runs'),
   evalReport: (id: string) => apiGet<EvalReport>(`/eval/runs/${id}`),

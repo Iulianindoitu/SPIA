@@ -19,6 +19,7 @@ import {
   api,
   type Breakdown,
   type DatasetInfo,
+  type DetectorSet,
   type EvalReport,
   type EvalRunSummary,
   type PolicyProfile,
@@ -31,6 +32,7 @@ import {
 
 const PROFILES: PolicyProfile[] = ['permissive', 'balanced', 'strict']
 const SPLITS: SplitName[] = ['dev', 'test', 'all']
+const DETECTORS: DetectorSet[] = ['s1+s2', 's1', 's2']
 
 function usePct() {
   const { i18n } = useTranslation()
@@ -56,6 +58,8 @@ export function LabScreen() {
   const [datasetId, setDatasetId] = useState('')
   const [split, setSplit] = useState<SplitName>('dev')
   const [profile, setProfile] = useState<PolicyProfile>('balanced')
+  const [detectors, setDetectors] = useState<DetectorSet>('s1+s2')
+  const [s2Ready, setS2Ready] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [report, setReport] = useState<EvalReport | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -90,11 +94,14 @@ export function LabScreen() {
 
   useEffect(() => {
     let alive = true
-    Promise.all([api.evalDatasets(), api.evalRuns()])
-      .then(([sets, history]) => {
+    Promise.all([api.evalDatasets(), api.evalRuns(), api.classifier()])
+      .then(([sets, history, s2]) => {
         if (!alive) return
         setDatasets(sets)
         setRuns(history)
+        const ready = s2.state === 'ready'
+        setS2Ready(ready)
+        if (!ready) setDetectors('s1')
         const usable = sets.find((d) => !d.error)
         if (usable) setDatasetId(usable.id)
         if (history[0]) void openRun(history[0].id)
@@ -118,7 +125,7 @@ export function LabScreen() {
     setProgress({ done: 0, total: split === 'all' ? dataset.dev + dataset.test : dataset[split] })
     try {
       await streamEvalRun(
-        { dataset_id: dataset.id, split, profile },
+        { dataset_id: dataset.id, split, profile, detectors },
         (ev) => {
           if (ev.type === 'started') setProgress({ done: 0, total: ev.total })
           else if (ev.type === 'progress') setProgress({ done: ev.done, total: ev.total })
@@ -257,16 +264,38 @@ export function LabScreen() {
               <ExcludedList items={dataset.excluded} />
             )}
 
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="text-muted">{t('lab.detectors')}</span>
-              <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs">
-                S0 + S1
+            <fieldset className="flex flex-wrap items-center gap-3 text-sm">
+              <legend className="sr-only">{t('lab.detectors')}</legend>
+              <span className="text-muted" aria-hidden>
+                {t('lab.detectors')}
               </span>
-              <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">
-                {t('lab.s2Later')}
-              </span>
+              {DETECTORS.map((d) => {
+                const needsS2 = d !== 's1'
+                return (
+                  <label
+                    key={d}
+                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs ${
+                      detectors === d
+                        ? 'border-accent/60 bg-accent/15 font-semibold'
+                        : 'border-border text-muted hover:bg-surface-2'
+                    } ${needsS2 && !s2Ready ? 'cursor-not-allowed opacity-50' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="detectors"
+                      value={d}
+                      checked={detectors === d}
+                      disabled={running || (needsS2 && !s2Ready)}
+                      onChange={() => setDetectors(d)}
+                      className="sr-only"
+                    />
+                    {t(`lab.detectors_${d === 's1+s2' ? 's1s2' : d}`)}
+                  </label>
+                )
+              })}
+              {!s2Ready && <span className="text-xs text-warn">{t('lab.s2Missing')}</span>}
               <span className="text-muted">· {t('lab.modeFilter')}</span>
-            </div>
+            </fieldset>
 
             <div className="flex items-center gap-3">
               {running ? (
@@ -439,7 +468,9 @@ function ReportView({
           <h2 className="text-lg font-semibold">{t('lab.resultTitle')}</h2>
           <p className="text-xs text-muted">
             {meta.dataset_id} v{meta.dataset_version} · {t(`lab.split_${meta.split}`)} ·{' '}
-            {meta.policy_version} · {new Date(meta.started_utc).toLocaleString(i18n.language)} ·{' '}
+            {meta.policy_version} · {meta.detectors.toUpperCase()}
+            {meta.models.length > 0 && ` (${meta.models.join(', ')})`} ·{' '}
+            {new Date(meta.started_utc).toLocaleString(i18n.language)} ·{' '}
             {t('lab.duration', { s: meta.duration_s.toLocaleString(i18n.language) })} · SHA-256{' '}
             <code title={meta.dataset_sha256}>{meta.dataset_sha256.slice(0, 12)}…</code>
           </p>
@@ -662,6 +693,7 @@ function History({
             <th className="px-2 py-1 text-left font-medium">{t('lab.dataset')}</th>
             <th className="px-2 py-1 text-left font-medium">{t('lab.split')}</th>
             <th className="px-2 py-1 text-left font-medium">{t('lab.policy')}</th>
+            <th className="px-2 py-1 text-left font-medium">{t('lab.detectorsShort')}</th>
             <th className="px-2 py-1 text-left font-medium">Rd</th>
             <th className="px-2 py-1 text-left font-medium">Rf</th>
             <th className="px-2 py-1 text-left font-medium">{t('lab.latencyShort')}</th>
@@ -683,6 +715,7 @@ function History({
               <td className="px-2 py-1.5">{r.dataset_id}</td>
               <td className="px-2 py-1.5">{t(`lab.split_${r.split}`)}</td>
               <td className="px-2 py-1.5">{r.policy_version}</td>
+              <td className="px-2 py-1.5">{(r.detectors ?? 's1').toUpperCase()}</td>
               <td className="px-2 py-1.5 tabular-nums">{pct(r.rd)}</td>
               <td className="px-2 py-1.5 tabular-nums">{pct(r.rf)}</td>
               <td className="px-2 py-1.5 tabular-nums">{ms(r.latency_mean_ms)}</td>

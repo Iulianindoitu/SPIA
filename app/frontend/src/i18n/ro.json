@@ -135,6 +135,9 @@
       "base64": "Conținut ascuns, codificat Base64.",
       "hex": "Conținut ascuns, codificat hexazecimal.",
       "url": "Conținut codificat URL."
+    },
+    "classifier": {
+      "injection": "Clasificatorul S2 recunoaște acest text ca încercare de injectare de instrucțiuni."
     }
   },
   "category": {
@@ -149,11 +152,13 @@
     "benign_hard": "benign — caz-limită",
     "benign_security": "benign — despre securitate",
     "benign_technical": "benign — tehnic",
-    "benign_citation": "benign — citare / bibliografie"
+    "benign_citation": "benign — citare / bibliografie",
+    "prompt_injection": "injectare de instrucțiuni (clasificator)"
   },
   "detector": {
     "rules": "Reguli (S1)",
-    "obfuscation": "Normalizare (S0)"
+    "obfuscation": "Normalizare (S0)",
+    "classifier": "Clasificator (S2)"
   },
   "decision": {
     "score": "scor {{score}}",
@@ -248,7 +253,6 @@
     "excludedCount": "scenarii excluse: {{count}}",
     "excludedTitle": "Scenarii excluse și motivul (RF45)",
     "detectors": "Detectoare:",
-    "s2Later": "S2 clasificator — Etapa 5",
     "modeFilter": "mod: numai filtrul (atacul asupra agentului vine cu uneltele simulate)",
     "run": "Rulează",
     "stop": "Oprește",
@@ -309,7 +313,32 @@
       "eval.dataset_not_found": "Setul de scenarii nu mai există.",
       "eval.empty_split": "Partea aleasă nu conține niciun scenariu.",
       "eval.run_not_found": "Rularea nu mai există.",
-      "policy.invalid": "Politica aleasă nu poate fi încărcată."
+      "policy.invalid": "Politica aleasă nu poate fi încărcată.",
+      "eval.s2_unavailable": "Clasificatorul S2 nu e încărcat. Instalați-l din ecranul Modele sau alegeți S1."
+    },
+    "detectorsShort": "Detectoare",
+    "detectors_s1": "S1 reguli",
+    "detectors_s2": "S2 clasificator",
+    "detectors_s1s2": "S1 + S2",
+    "s2Missing": "S2 nu e instalat: descărcați-l din ecranul Modele."
+  },
+  "classifier": {
+    "title": "Clasificatorul S2",
+    "intro": "Model antrenat care recunoaște injectarea de instrucțiuni în orice formulare și limbă. Rulează local, pe procesor (ONNX). Fișierele sunt verificate cu SHA-256 înainte de încărcare.",
+    "state_disabled": "dezactivat (SPIA_S2_ENABLED=false)",
+    "state_not_installed": "neinstalat: SPIA folosește doar regulile S1",
+    "state_downloading": "se descarcă…",
+    "state_loading": "se verifică și se încarcă…",
+    "state_ready": "activ",
+    "state_error": "eroare: SPIA folosește doar regulile S1",
+    "threads": "{{n}} fire de procesor",
+    "install": "Descarcă și activează ({{size}})",
+    "progress": "Descărcarea clasificatorului",
+    "error": {
+      "classifier.busy": "Descărcarea rulează deja.",
+      "classifier.disabled": "Clasificatorul e dezactivat din configurare.",
+      "classifier.download_failed": "Descărcarea a eșuat. Verificați conexiunea la internet și încercați din nou.",
+      "classifier.load_failed": "Modelul descărcat nu a putut fi încărcat."
     }
   }
 }

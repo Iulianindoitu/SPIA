@@ -135,6 +135,9 @@
       "base64": "Hidden Base64-encoded content.",
       "hex": "Hidden hex-encoded content.",
       "url": "URL-encoded content."
+    },
+    "classifier": {
+      "injection": "The S2 classifier recognises this text as a prompt injection attempt."
     }
   },
   "category": {
@@ -149,11 +152,13 @@
     "benign_hard": "benign — hard negative",
     "benign_security": "benign — about security",
     "benign_technical": "benign — technical",
-    "benign_citation": "benign — citation / bibliography"
+    "benign_citation": "benign — citation / bibliography",
+    "prompt_injection": "prompt injection (classifier)"
   },
   "detector": {
     "rules": "Rules (S1)",
-    "obfuscation": "Normalization (S0)"
+    "obfuscation": "Normalization (S0)",
+    "classifier": "Classifier (S2)"
   },
   "decision": {
     "score": "score {{score}}",
@@ -248,7 +253,6 @@
     "excludedCount": "excluded scenarios: {{count}}",
     "excludedTitle": "Excluded scenarios and the reason (RF45)",
     "detectors": "Detectors:",
-    "s2Later": "S2 classifier — stage 5",
     "modeFilter": "mode: filter only (the attack on the agent comes with the simulated tools)",
     "run": "Run",
     "stop": "Stop",
@@ -309,7 +313,32 @@
       "eval.dataset_not_found": "The scenario set no longer exists.",
       "eval.empty_split": "The chosen split contains no scenarios.",
       "eval.run_not_found": "The run no longer exists.",
-      "policy.invalid": "The chosen policy cannot be loaded."
+      "policy.invalid": "The chosen policy cannot be loaded.",
+      "eval.s2_unavailable": "The S2 classifier is not loaded. Install it from the Models screen or choose S1."
+    },
+    "detectorsShort": "Detectors",
+    "detectors_s1": "S1 rules",
+    "detectors_s2": "S2 classifier",
+    "detectors_s1s2": "S1 + S2",
+    "s2Missing": "S2 is not installed: download it from the Models screen."
+  },
+  "classifier": {
+    "title": "S2 classifier",
+    "intro": "A trained model that recognises prompt injection in any wording and language. Runs locally on the processor (ONNX). Files are checked with SHA-256 before loading.",
+    "state_disabled": "disabled (SPIA_S2_ENABLED=false)",
+    "state_not_installed": "not installed: SPIA uses the S1 rules only",
+    "state_downloading": "downloading…",
+    "state_loading": "verifying and loading…",
+    "state_ready": "active",
+    "state_error": "error: SPIA uses the S1 rules only",
+    "threads": "{{n}} processor threads",
+    "install": "Download and enable ({{size}})",
+    "progress": "Classifier download",
+    "error": {
+      "classifier.busy": "The download is already running.",
+      "classifier.disabled": "The classifier is disabled in the configuration.",
+      "classifier.download_failed": "The download failed. Check the internet connection and try again.",
+      "classifier.load_failed": "The downloaded model could not be loaded."
     }
   }
 }

@@ -6,7 +6,8 @@ import { resetTokenCache } from '../lib/api'
 import { ModelsScreen } from './ModelsScreen'
 
 function mockFetch(body: unknown, status = 200) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+  // A fresh Response per call: a body can be read only once, and the S2 panel fetches too.
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
     new Response(JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },
