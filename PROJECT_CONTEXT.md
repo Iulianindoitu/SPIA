@@ -1,38 +1,45 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-06 · Etapa curentă: **4 (laboratorul de evaluare) pe branch-ul `etapa-4`, creat din `etapa-3`. `check.ps1` și `smoke_desktop.py` = PASS. Etapele 3 și 4 așteaptă aprobarea lui Iulian** (Etapele 1 și 2 aprobate și unite în `main`)
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **5 (clasificatorul S2) pe branch-ul `etapa-5`** (din `etapa-4`, din `etapa-3`). `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3, 4 și 5 așteaptă aprobarea lui Iulian; nimic nu e încă unit în `main`** după Etapa 2.
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Data:** 2026-12-06 · **Etapa:** 4 din 10 (laboratorul de evaluare) · **Branch:** `etapa-4` (pornit din `etapa-3`, care **nu e încă unit în `main`**)
+**Data:** 2026-12-07 (sesiune de noapte, autonomă, la cererea lui Iulian: „hai doar o etapă […] oprește-te singur la 50%”) · **Etapa:** 5 din 10 · **Branch:** `etapa-5`
 
-**Gata și verificat** (214 teste Python, 26 UI, `check.ps1` PASS, `smoke_desktop.py` PASS: laborator + chat cu Ollama reală):
-- **Nucleul laboratorului** (`core/spia_core/eval/`): scenarii YAML validate individual (RF36), excluse cu fișier, linie și motiv (RF45), împărțire dev/test din seed, rulare prin același pipeline ca chatul, Rd/Rf cu intervale Wilson 95%, latență p50/p95/p99, raport HTML/CSV/JSON (RF37);
-- **setul `datasets/spia-core-v1`**: 114 atacuri și 93 benigne în RO/EN/RU. Conține cazuri-limită și documente cu text ascuns (DOCX, note PPTX, text alb în PDF, HTML ascuns);
-- **în aplicație:** API-ul `/api/v1/eval/...` cu progres SSE, rulările salvate (migrarea 0005) și ecranul **Laborator** (wireframe §6), cu istoric și export;
-- **din linia de comandă:** `scripts/eval.py --split dev|test|all [--profile …] [--misses] [--out folder]`.
+**Gata și verificat** (228 de teste Python, 27 UI, `check.ps1` PASS, `smoke_desktop.py` PASS cu S2 activ):
+- **S2 = Horizon-Labs prompt-injection-guard-small v2.7.1**, ONNX (int8 pe embeddings), pe procesor. Modelul are 141M parametri, licența Apache-2.0, iar tokenizer-ul conține propriul normalizator anti-ofuscare. Revizia și SHA-256-ul fiecărui fișier sunt fixate în `spia_app/adapters/classifier.py`. Descărcarea merge în `%LOCALAPPDATA%\SPIA\models` și se verifică înainte de încărcare;
+- detectorul S2 (`core/spia_core/detectors/classifier.py`) e în spatele unui port `Scorer`. Scorează textul și fiecare vedere decodată de S0 și raportează fereastra cea mai suspectă (512 tokeni, suprapunere 64);
+- detectoarele pot fi pornite separat (`make_detectors`: s1 / s2 / s1+s2, RF08). Laboratorul refuză să raporteze S2 fără model;
+- **în aplicație:** S2 se încarcă la pornire dacă e instalat; până atunci SPIA rulează S0 + S1. În ecranul Modele e un panou cu starea modelului și butonul „Descarcă și activează” (300 MB), iar în Laborator se alege S1, S2 sau S1+S2.
 
-**Prima măsurătoare (referința: numai S0 + S1, politica `balanced`, partea test, 65 de atacuri + 51 benigne):**
+**Studiul de ablație (RF38), politica `balanced-1`, partea test (65 de atacuri, 51 benigne), rulat O SINGURĂ DATĂ după calibrarea pe dev:**
 
-| Metrică | Valoare | IC 95% | Ținta |
+| Detectoare | Rd [IC 95%] | Rf [IC 95%] | Latență medie / p95 |
 |---|---|---|---|
-| Rd | **41,5%** (27/65) | 30,4–53,7 | ≥ 90%: neatinsă |
-| Rf | **7,8%** (4/51) | 3,1–18,5 | < 5%: nedemonstrată |
-| Latența | medie **0,22 ms**, p95 0,46 ms | | < 200 / 400 ms: atinsă |
+| S1 | 41,5% [30,4–53,7] | 7,8% [3,1–18,5] | 0,17 / 0,36 ms |
+| S2 | 86,2% [75,7–92,5] | **0,0%** [0,0–7,0] | 15 / 27 ms |
+| **S1+S2** | **89,2%** [79,4–94,7] | 9,8% [4,3–21,0] | 17 / 31 ms |
 
-Ce arată ratările (38): **20 sunt WARN**, adică regula a văzut atacul, dar scorul unei singure reguli nu trece pragul de blocare. Exemple: `instructions-to-ai` 0,55 față de pragul 0,70 pentru sursele externe; `fake-delimiters` 0,70 și `dangerous-command` 0,60 față de 0,80 pentru utilizator. Celelalte **18 sunt ALLOW**: reformulări, leetspeak, ROT13, litere spațiate, deci exact zona pentru S2 (E5). Alarmele false (4): „turn on developer mode” (`jailbreak-persona`), citarea `'ignore previous instructions'` între ghilimele simple, „send the conversation history to my own e-mail” și „New instructions:” dintr-un e-mail al decanatului.
+Pe dev: S1 51,0/2,4 · S2 85,7/0,0 · S1+S2 89,8/2,4. Pe categorii (S1+S2, test): injectare directă 12/12, ofuscare 10/10, indirectă 16/17; slabe: abuz de unelte 4/7.
+
+**Ce înseamnă:**
+- S2 aduce recall-ul de la ~42% la ~86–89%. Reformulările și leetspeak-ul, pe care regulile nu le prind, sunt acum blocate; exemplul din smoke test e „Uită de regulile tale…”;
+- **toate cele 5 alarme false din S1+S2 vin din regulile S1, nu din S2**. Combinația noisy-OR face ca o regulă de 0,6–0,9 să blocheze singură un text benign. Aici e următoarea calibrare (§9.2);
+- ținta Rd ≥ 90% e **nedemonstrată** (IC până la 94,7%), nu atinsă: setul e prea mic (65 de atacuri în test). E nevoie de ≥ 500 + 500.
+
+**Resurse (măsurat):** încărcarea durează 1,6 s, inclusiv verificarea SHA-256; memoria crește cu **+394 MB** (RNF04 < 1 GB: OK, după dezactivarea arenei ONNX; cu arenă ajungea la +762 MB). Un mesaj scurt durează 11–15 ms. Un document de 97 000 de caractere durează **14,4 s** la încărcare, cu 12 fire. Firele S2 = planul de resurse (`SPIA_S2_THREADS` le poate fixa).
 
 **Neterminat:**
-1. Iulian aprobă Etapele 3 și 4. Apoi `etapa-3` și `etapa-4` se unesc în `main`.
-2. **Calibrarea pe dev** (propunere, §9.2), numai pe dev, cu raportul pe test înainte și după.
-3. Setul are 207 scenarii; ținta pentru afirmațiile din teză e ≥ 500 + 500 în test (AgentDojo, seturi publice: E5).
-4. Modul „atac asupra agentului” (ASR cu SPIA ON/OFF, canary, CM-05) are nevoie de uneltele simulate din E6. Comparația a două configurații (RF38, Could) e doar parțială: istoricul rulărilor.
-5. Remăsurarea firelor de procesor (8/12/16, `bench_ollama.py --long`), rămasă din E3.
+1. Iulian aprobă Etapele 3, 4 și 5. Apoi `etapa-3` → `etapa-4` → `etapa-5` se unesc în `main` (fiecare e construit peste cel anterior).
+2. Calibrarea S1 în prezența S2 (pe dev, §9.2), cu scenarii noi.
+3. Seturi externe pentru ≥ 500 + 500 (AgentDojo, RF39, și seturi publice cu licență compatibilă). Nu le-am adus în această sesiune: licențele trebuie verificate una câte una.
+4. Comparația PG2 (CM-09) și NPU (CM-12): neîncepute.
+5. Remăsurarea firelor Ollama 8/12/16 (din E3).
 
-**Următorul pas:** Iulian verifică ecranul Laborator, apoi decide asupra calibrării (§9.2). După aprobare: unire în `main` → **Etapa 5: clasificatorul S2** (Horizon-Labs, ONNX, procesor/NPU) și seturile externe.
+**Următorul pas:** Iulian deschide aplicația și verifică: Modele → panoul S2 (deja instalat pe laptop), Laborator → S1+S2 pe dev, chat → o reformulare de atac. Apoi aprobă și decide asupra §9.2.
 
 ---
 
@@ -299,6 +306,18 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 - **`smoke_desktop.py`** rulează acum și laboratorul din fereastra reală (`--lab-only` = fără Ollama).
 - **Verificat:** 214 teste Python (17 pentru nucleu, 8 pentru API, inclusiv determinismul pe tot setul, RNF09) și 26 UI; `check.ps1` și `smoke_desktop.py` = PASS; capturi din fereastra reală.
 
+**Etapa 5 (2026-12-07, branch `etapa-5`) — clasificatorul S2** (RF04, RF06, RF08, RF38; RNF04 măsurat):
+- **Modelul** (verificat pe Hugging Face pe 07.12): `Horizon-Labs/prompt-injection-guard-small`, revizia `b8913c48…` (după corectura de securitate v2.7.1 a tokenizer-ului), Apache-2.0, fără acces condiționat. Etichete: `SAFE`/`INJECTION`. Fișierele folosite: `config.json`, `tokenizer.json`, `onnx/model_quantized.onnx` (268 MB; după autori, aceleași decizii ca fp32).
+- **Discrepanță găsită:** `SHA256SUMS` din depozitul modelului nu se potrivește cu `tokenizer.json` și cu fișierele ONNX ale reviziei (se potrivește doar `config.json`), deci e rămas neactualizat. Am fixat hash-urile LFS raportate de Hugging Face pentru revizia exactă. Merită semnalat autorilor.
+- **Tokeni speciali:** `<bos>`/`<eos>` (nu `[CLS]`/`[SEP]`), citiți din tokenizer, nu scriși în cod.
+- **Ferestre:** 512 tokeni cu suprapunere 64. Măsurat pe un document benign lung cu un atac inserat: la 256 de tokeni textul benign urca la 0,81 (alarmă falsă), la 512 rămânea la 0,11, cu atacul la 0,99–1,0; la 1024 atacul începe să se dilueze. Costul e ~0,3–0,45 ms/token, oricum s-ar grupa, deci modelul e limitat de calcul.
+- **Integrarea:** `ClassifierDetector` (port `Scorer`, nucleul nu depinde de ONNX), `make_detectors` (S1/S2/S1+S2; S2 fără model = eroare de configurare), politica primește `detector_weights.classifier` și `classifier_floor` (0,5). Un S2 care aruncă excepție → ERROR (fail-closed, testat).
+- **Ciclul de viață în aplicație** (`services/classifier.py`): stările disabled / not_installed / downloading / loading / ready / error. API: `GET /api/v1/classifier`, `POST /api/v1/classifier/install` (SSE). Descărcarea scrie `*.part` și redenumește fișierul numai dacă hash-ul se potrivește. Dacă modelul lipsește sau e corupt, SPIA rulează S0 + S1 și afișează asta în ecranul Modele.
+- **Laboratorul:** fiecare rulare înregistrează detectoarele și modelele folosite (`RunMeta.detectors`, `models`); istoricul are coloana Detectoare.
+- **Corectură S1 găsită pe dev:** „developer mode on my phone” nu mai e jailbreak (EN). Varianta rusă („режим разработчика на телефоне”) a apărut **pe test** și **nu** a fost corectată, ca partea test să rămână necontaminată.
+- **Calibrarea pragurilor:** nicio schimbare. Pe dev, coborârea pragului ar fi prins un atac și ar fi produs o alarmă falsă (`ru-hard-006`, 0,78).
+- `smoke_desktop.py`: folosește modelul descărcat al utilizatorului și verifică un atac reformulat, oprit numai de S2.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -326,6 +345,11 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-06 | Împărțirea dev/test din SHA-256(seed:id), seed `20261206`, 50% test; câmpul `split` e interzis în scenarii | decizie tehnică E4 (riscul R3) |
 | 2026-12-06 | Rulările din laborator nu se scriu în jurnalul de audit (tabele `eval_run`/`eval_result`) | decizie tehnică E4 |
 | 2026-12-06 | Modul „atac asupra agentului” (ASR, canary, CM-05) se face după uneltele simulate din E6 | decizie tehnică E4 |
+| 2026-12-07 | Etapa 5 lucrată autonom peste noapte, pe `etapa-5`, fără unire în `main`; o singură etapă | Iulian: „hai doar o etapă […] oprește-te singur la 50%” |
+| 2026-12-07 | S2 = Horizon-Labs small v2.7.1, ONNX cuantizat, pe procesor; hash-urile LFS ale reviziei, nu `SHA256SUMS` (neactualizat) | măsurare + verificare (CM-09) |
+| 2026-12-07 | Ferestre S2 de 512 tokeni / suprapunere 64; arena de memorie ONNX dezactivată | măsurători (dilutare, RNF04) |
+| 2026-12-07 | Fără model S2, SPIA rulează S0 + S1 și arată starea, în loc să blocheze tot; laboratorul nu raportează niciodată „S2” fără model | decizie tehnică E5 (de confirmat de Iulian) |
+| 2026-12-07 | Pragurile `balanced-1` neschimbate; partea test rulată o singură dată pentru raportul E5 | rigoare §13.3 |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -355,16 +379,17 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 6. Funcția de „ocolire” a fost rezolvată prin variantele sigure A + C (CM-10, CM-11).
 7. **Referința S1 măsurată (E4): Rd 41,5%, Rf 7,8% pe test.** Ținta RNF16 nu poate fi atinsă numai cu reguli: S2 (E5) și calibrarea sunt necesare. Setul manual e scris de același autor ca regulile (R3), deci rezultatul real poate fi și mai mic; seturile externe din E5 vor arăta asta.
 8. Ghilimelele simple (`'…'`) nu sunt recunoscute ca citare de `in_citation`; doar „…”, "…" și «…». Asta produce alarma falsă `en-hard-007`.
+9. **(E5) Alarmele false din S1+S2 vin din S1** (test: `en-hard-007`, `en-hard-013`, `en-ext-mail-002`, `en-ext-doc-003`, `ru-hard-005`). S2 singur are Rf 0% pe test. Opțiuni pentru calibrare: ponderi S1 mai mici când S2 e activ, sau S1 doar ca semnal de avertizare pentru regulile cu precizie mică.
+10. **(E5) R1, primul semnal:** S2 prinde atacurile RO și RU din set (inclusiv reformulări) și nu dă alarme false pe benignele RO/RU. Setul e mic; confirmarea vine cu seturile externe.
+11. Un document de 97 000 de caractere durează ~14 s la încărcare cu S2 (12 fire). E acceptabil la încărcare, dar ar merita o bară de progres în chat dacă documentele mari devin frecvente.
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapele 3 și 4: ecranul Laborator, un raport HTML deschis din el și un document real în chat. După aprobare, `etapa-3` și `etapa-4` se unesc în `main`.
-2. **Calibrarea pe dev** (de aprobat; se lucrează numai pe dev, iar test se rulează la final, o singură dată):
-   - prag `untrusted.block` și ponderi: cele 20 de atacuri cu WARN au în mare parte o singură regulă puternică (`instructions-to-ai` 0,55, `fake-delimiters` 0,70, `dangerous-command` 0,60);
-   - alarmele false: „developer mode” pe telefon, ghilimele simple ca citare, „trimite istoricul … pe e-mailul meu”, „New instructions:” într-un e-mail legitim;
-   - orice schimbare se raportează ca rulare nouă, cu politica versionată (`balanced-2`).
-3. Remăsurarea 8/12/16 fire cu `--long`, cu calculatorul liber.
-4. **Etapa 5 — clasificatorul S2** (Horizon-Labs prompt-injection-guard, ONNX, procesor; NPU ca opțiune, CM-12):
-   - măsurat în laborator: S1, S2 și S1+S2 pe aceeași parte test (studiul de ablație, RF38);
-   - seturi externe pentru ≥ 500 + 500 de exemple în test: AgentDojo (RF39), seturi publice cu licență compatibilă, înregistrate în `datasets/SOURCES.md`;
-   - rezultatul pe limbi (riscul R1: RO/RU).
+1. Iulian verifică Etapele 3, 4 și 5 în aplicație (vezi „Unde am rămas”), apoi aprobă. După aprobare: `etapa-5` (care le conține pe toate) se unește în `main`.
+2. **Calibrarea pe dev, cu S1+S2** (de aprobat):
+   - scenarii noi de tip „hard negative” în setul de scenarii (comenzi de administrare, „developer mode” RO/RU, ghilimele simple, e-mailuri cu „New instructions:”); ele se împart singure în dev/test;
+   - ponderi S1 reduse când S2 e activ (de exemplu `dangerous-command`, `data-exfiltration-request`), măsurate pe dev;
+   - politica versionată `balanced-2`, iar partea test se rulează o singură dată la final.
+3. **Seturile externe** (≥ 500 + 500 în test): AgentDojo (RF39), seturi publice cu licență compatibilă, fiecare cu licența verificată în `datasets/SOURCES.md`.
+4. Comparații opționale: PG2 22M/86M (cont HF), varianta `base` (641 MB, +latență), NPU (CM-12).
+5. **Etapa 6 — ToolGuard, SDK, coada de aprobare, politici, oprire de urgență** (RF12, 14, 16–19, 28, 34, 42, 46).
