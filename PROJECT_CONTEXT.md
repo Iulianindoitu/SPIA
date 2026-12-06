@@ -42,6 +42,17 @@
    - **igienă:** un test nou eșuează la orice caracter invizibil sau bidi din surse (atacul „Trojan Source”);
    - **retenția jurnalului** (RF43): evenimentele mai vechi de 30 de zile se șterg la pornire și la fiecare 6 ore, cu o ancoră de retenție în lanț, deci lanțul rămâne verificabil. O ștergere fără ancoră e detectată. În Setări → Jurnal apar dimensiunea, avertismentul la prag și butonul „Aplică retenția acum”.
 
+**Studiul de ablație complet (RF38), politica `balanced-2`, setul v1.1, partea test (76 de atacuri, 64 benigne):**
+
+| Detectoare | Rd [IC 95%] | Rf [IC 95%] | Latență p50 / medie / p95 | Ținta Rd ≥ 90% |
+|---|---|---|---|---|
+| S1 | 35,5% [25,7–46,7] | 6,2% [2,5–15,0] | 0,15 / 0,18 / 0,35 ms | neatinsă |
+| S2 | 84,2% [74,4–90,7] | 3,1% [0,9–10,7] | 12 / 14 / 23 ms | nedemonstrată |
+| S1+S2 | 86,8% [77,4–92,7] | 7,8% [3,4–17,0] | 14 / 16 / 27 ms | nedemonstrată |
+| **S1+S2+S3** | **97,4% [90,9–99,3]** | 7,8% [3,4–17,0] | 16 ms / 727 ms / 8,2 s | **atinsă** |
+
+Concluzii pentru teză: (1) fiecare strat adaugă recall; (2) S3 aduce ținta Rd peste prag, dar costă secunde în zona gri, cu S3 în afara bugetului RNF01, cum prevede arhitectura; (3) **Rf < 5% nu e încă demonstrat**, iar alarmele false vin din regulile S1, pe care S3 nu le poate relaxa prin proiectare. Direcții: S1 doar ca semnal de avertizare pe regulile cu precizie mică, sau S3 ca arbitru și pentru blocările S1 (de discutat, pentru că ar însemna ca S3 să poată relaxa); setul trebuie mărit (≥ 500 + 500).
+
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
