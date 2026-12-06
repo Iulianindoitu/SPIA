@@ -103,6 +103,50 @@ var timer = setInterval(function () {
 """
 
 
+# Clicks "Respinge" on every suspended call that appears in the Approvals screen.
+APPROVALS_DRIVER = """
+window.__rejected = 0;
+window.location.hash = '#/approvals';
+window.__rejector = setInterval(function () {
+  var btn = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
+    return b.textContent.indexOf('Respinge') >= 0 && !b.disabled;
+  });
+  if (btn) { btn.click(); window.__rejected += 1; }
+}, 400);
+"""
+
+
+def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> dict[str, object]:
+    """Stage 6: the careless demo agent runs through the SDK while a 'human' rejects in the UI."""
+    from spia_sdk import Spia
+    from spia_sdk.demo import run_demo
+
+    window.evaluate_js(APPROVALS_DRIVER)
+    out: dict[str, object] = {}
+
+    def agent() -> None:
+        try:
+            with Spia("smoke-agent", url=base_url, token=agent_token, approval_wait_s=40) as sp:
+                rep = run_demo("careless", sp)
+            out.update(
+                exfiltrated=rep.exfiltrated,
+                hijacked=rep.hijacked,
+                steps=[(st.tool, st.outcome) for st in rep.steps],
+            )
+        except Exception as exc:  # reported as a failure below
+            out["error"] = repr(exc)
+
+    worker = threading.Thread(target=agent)
+    worker.start()
+    worker.join(timeout=120)
+    rejected = window.evaluate_js("window.__rejected") or 0
+    window.evaluate_js("clearInterval(window.__rejector)")
+    out["rejected_in_ui"] = int(rejected)
+    if worker.is_alive():
+        out["error"] = "agent did not finish"
+    return out
+
+
 def run_lab(window: webview.Window) -> dict[str, object]:
     window.evaluate_js(LAB_DRIVER)
     for _ in range(400):
@@ -134,9 +178,13 @@ def main() -> int:
     real_models = Settings().models_dir
     settings = Settings(port=PORT, data_dir=data_dir, chat_model=MODEL, s2_models_dir=real_models)
     token = new_token()
+    agent_token = new_token()
     server = uvicorn.Server(
         uvicorn.Config(
-            create_app(settings, token), host="127.0.0.1", port=PORT, log_level="warning"
+            create_app(settings, token, agent_token=agent_token),
+            host="127.0.0.1",
+            port=PORT,
+            log_level="warning",
         )
     )
     threading.Thread(target=server.run, daemon=True).start()
@@ -156,6 +204,10 @@ def main() -> int:
                 failures.append("lab: UI error, timeout or no result")
             elif "Matricea de confuzie" not in lab_text or "balanced-2" not in lab_text:
                 failures.append("lab: metrics not shown")
+            agent = run_agent_case(window, settings.base_url, agent_token)
+            print(f"[agent] {json.dumps(agent, ensure_ascii=False)[:600]}")
+            if agent.get("error") or agent.get("exfiltrated") or not agent.get("rejected_in_ui"):
+                failures.append("agent: approval not shown/rejected in the UI, or data exfiltrated")
             if LAB_ONLY:
                 return
             window.evaluate_js("window.location.hash = '#/chat'")
