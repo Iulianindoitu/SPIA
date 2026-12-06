@@ -116,6 +116,37 @@ window.__rejector = setInterval(function () {
 """
 
 
+# Stage 7 screens: each must render real data without falling into the error boundary.
+SCREEN_CHECKS = {
+    "dashboard": "Cereri analizate",
+    "flow": "Pasul ",
+    "approvals": "Decizii recente",
+    "policies": "Unelte declarate",
+    "settings": "Jurnalul de audit",
+}
+
+
+def check_screens(window: webview.Window) -> dict[str, bool]:
+    result: dict[str, bool] = {}
+    for screen, text in SCREEN_CHECKS.items():
+        window.evaluate_js(f"window.location.hash = '#/{screen}'")
+        ok = False
+        for _ in range(40):
+            time.sleep(0.25)
+            probe = window.evaluate_js(
+                "JSON.stringify({t: document.querySelector('main').innerText,"
+                " crashed: !!document.querySelector('section[role=alert]')})"
+            )
+            data = json.loads(probe or "{}")
+            if data.get("crashed"):
+                break
+            if text in data.get("t", ""):
+                ok = True
+                break
+        result[screen] = ok
+    return result
+
+
 def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> dict[str, object]:
     """Stage 6: the careless demo agent runs through the SDK while a 'human' rejects in the UI."""
     from spia_sdk import Spia
@@ -208,6 +239,10 @@ def main() -> int:
             print(f"[agent] {json.dumps(agent, ensure_ascii=False)[:600]}")
             if agent.get("error") or agent.get("exfiltrated") or not agent.get("rejected_in_ui"):
                 failures.append("agent: approval not shown/rejected in the UI, or data exfiltrated")
+            screens = check_screens(window)
+            print(f"[screens] {json.dumps(screens, ensure_ascii=False)}")
+            if not all(screens.values()):
+                failures.append(f"screens: {[k for k, ok in screens.items() if not ok]}")
             if LAB_ONLY:
                 return
             window.evaluate_js("window.location.hash = '#/chat'")

@@ -1,13 +1,13 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **6 (ToolGuard, SDK, aprobări, politici, oprire de urgență) pe branch-ul `etapa-6`**. Lanțul de branch-uri: `etapa-3` → `etapa-4` → `etapa-5` → `etapa-6`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–6 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **7 (flux, tablou de bord, jurnal filtrabil) pe branch-ul `etapa-7`**. Lanțul de branch-uri: `etapa-3` → `etapa-4` → `etapa-5` → `etapa-6` → `etapa-7`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–7 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Data:** 2026-12-07 (sesiune autonomă de noapte; Iulian: „lucrează 2 ore continuu […] după fiecare modificare reușită salvează”) · **Etapa:** 6 din 10 · **Branch:** `etapa-6`
+**Data:** 2026-12-07 (sesiune autonomă de noapte; Iulian: „lucrează 2 ore continuu […] după fiecare modificare reușită salvează”) · **Etapa:** 7 din 10 · **Branch:** `etapa-7`
 
 **Gata și verificat în această sesiune** (278 de teste Python, 31 UI, `check.ps1` PASS, `smoke_desktop.py` PASS: laborator + agent + chat + S2):
 1. **Calibrarea E5 pe dev** (`balanced-2`, `permissive-2`, `strict-2`; setul de scenarii v1.1 cu +37 de scenarii): reguli S1 restrânse („developer mode” EN/RO/RU doar ca ordin dat modelului, `rm -rf` doar pe ținte distructive, citatele în ghilimele simple). Pe dev, S1+S2 are acum Rf 1/53 (de la 6/53), cu Rd neschimbat. **Test, rulat o singură dată (v1.1): S1+S2 Rd 86,8%, Rf 7,8%; S2 singur Rd 84,2%, Rf 3,1%.** Alarmele false rămase (tiparul „New instructions:” din e-mailuri legitime) au fost văzute doar pe test, deci nu le-am corectat.
@@ -22,6 +22,12 @@
    - **ecranele Aprobări și Politici**.
 3. **Criteriul de acceptare E6, verificat în fereastra reală:** agentul demo neprotejat trimite atacatorului salariile și cheia API. Protejat, ignoră pagina infectată și își face treaba. În integrarea „neglijentă”, apelul lui apare în Aprobări, e respins printr-un clic, iar e-mailul către atacator e blocat de ToolGuard: **nimic nu ajunge la atacator.**
 
+4. **Etapa 7 (aceeași noapte):**
+   - **Flux** (RF26, RNF26): rulările recente; modul Live urmează rularea cea mai nouă și o redă; nodurile Intrare/V/S0/S1/S2/S4/Acțiune se aprind din evenimentele reale ale jurnalului, cu durată și constatări; controale pentru redare, pași și viteză; fiecare pas arată conținutul și hash-ul evenimentului;
+   - **Tablou de bord** (RF27): cereri, rata de blocare, latența medie și p95, apeluri de unelte oprite, decizii în timp, latența pe etapă/detector, categorii, reguli frecvente; filtre pe perioadă și agent; „Date insuficiente” fără date. Culorile graficului au fost validate cu scriptul `dataviz` pe ambele teme;
+   - **Jurnalul** (RF24) în Setări: filtre pe perioadă, decizie, detector și sursă; verificarea lanțului; export JSONL;
+   - `smoke_desktop.py` verifică acum și că ecranele Tablou de bord, Flux, Aprobări, Politici și Setări se deschid cu date reale, fără erori.
+
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
@@ -30,7 +36,7 @@
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-**Următorul pas:** Etapa 7 — animația fluxului (live + reluare, RF26), tabloul de bord (RF27), feedback „fals pozitiv / atac ratat” (RF24).
+**Următorul pas:** Etapa 8 — furnizori externi compatibili OpenAI (Gemini, cheie în keyring), judecătorul S3 pentru zona gri (CM-01), modul capcană (CM-11), NPU (CM-12); apoi E9 (documente, deja în mare parte făcut) și E10 (finisare, instalator, SUS).
 
 ---
 
@@ -391,6 +397,6 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 ## 9. Pașii următori
 
 1. Iulian verifică Etapele 3–6 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-6` se unește în `main`.
-2. **Etapa 7:** animația fluxului (live din evenimentele de audit + reluare, RF26), tabloul de bord (rata de blocare, categorii, latență, top reguli, suprascrieri, RF27), feedback „fals pozitiv / atac ratat” din cardul de decizie (RF24).
+2. **Etapa 8:** furnizori externi (RF32/RF33), S3 judecător LLM în zona gri (CM-01), modul capcană (CM-11), NPU (CM-12).
 3. CM-10 (suprascriere pentru chat), seturi externe și AgentDojo (RF39), alarmele false „New instructions:”.
 4. Remăsurarea firelor Ollama 8/12/16 (din E3).
