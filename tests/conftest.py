@@ -94,7 +94,9 @@ def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     CHAT_REQUESTS.clear()
-    return Settings(frontend_dist=tmp_path / "no-dist", data_dir=tmp_path / "data")
+    return Settings(
+        frontend_dist=tmp_path / "no-dist", data_dir=tmp_path / "data", secrets="memory"
+    )
 
 
 @pytest.fixture

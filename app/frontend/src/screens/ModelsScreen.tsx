@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ClassifierPanel } from '../components/ClassifierPanel'
+import { ExternalProvidersPanel } from '../components/ExternalProvidersPanel'
 import { ProviderBadge } from '../components/ProviderBadge'
 import { usePolling } from '../hooks/usePolling'
 import { api } from '../lib/api'
@@ -88,6 +89,7 @@ export function ModelsScreen() {
         )}
       </div>
       <ClassifierPanel />
+      <ExternalProvidersPanel />
     </section>
   )
 }

@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
+from spia_app.adapters.openai_compat import KeyringStore, MemoryKeyStore, ModelRouter
 from spia_app.api import admin as admin_api
 from spia_app.api import agent as agent_api
 from spia_app.api import audit as audit_api
@@ -22,6 +23,7 @@ from spia_app.api import chat, models, system
 from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
 from spia_app.api import insights as insights_api
+from spia_app.api import providers as providers_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
 from spia_app.security import new_token
@@ -31,6 +33,7 @@ from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
 from spia_app.services.insights import InsightsService
 from spia_app.services.protection import Protection
+from spia_app.services.providers import ProviderRegistry
 from spia_app.storage.agents_repo import AgentRepository
 from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
@@ -53,6 +56,12 @@ def create_app(
     ollama_client = ollama or OllamaClient(settings.ollama_url, settings.ollama_timeout_s)
     db = engine or make_engine(settings.database_url)
     chat_repo = ChatRepository(db)
+    model_router = ModelRouter(ollama_client)
+    providers = ProviderRegistry(
+        settings.data_dir,
+        model_router,
+        KeyringStore() if settings.secrets == "keyring" else MemoryKeyStore(),
+    )
     # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
     # S0 + S1 until the S2 model is verified and loaded (lifespan), then S0 + S1 + S2.
     protection = Protection(settings)
@@ -84,6 +93,7 @@ def create_app(
         yield
         expiry.cancel()
         await ollama_client.aclose()
+        await providers.aclose()
         db.dispose()
 
     app = FastAPI(
@@ -100,6 +110,7 @@ def create_app(
     # without it a fresh token is made for this run.
     app.state.agent_token = agent_token or new_token()
     app.state.ollama = ollama_client
+    app.state.providers = providers
     app.state.chat_repo = chat_repo
     app.state.protection = protection
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
@@ -115,7 +126,7 @@ def create_app(
     )
     app.state.chat_service = ChatService(
         chat_repo,
-        ollama_client,
+        model_router,
         settings,
         lambda: app.state.pipeline,
         runs,
@@ -139,6 +150,7 @@ def create_app(
     app.include_router(agent_api.router, prefix=API_PREFIX)
     app.include_router(admin_api.router, prefix=API_PREFIX)
     app.include_router(insights_api.router, prefix=API_PREFIX)
+    app.include_router(providers_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

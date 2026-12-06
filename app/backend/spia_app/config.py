@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     def models_dir(self) -> Path:
         return self.s2_models_dir or self.data_dir / "models"
 
+    # Where API keys of external providers live (RNF12). "memory" is for tests only.
+    secrets: Literal["keyring", "memory"] = "keyring"
+
     # Evaluation lab (stage 4): one folder per scenario set (datasets/README.md)
     datasets_dir: Path = _DEFAULT_DATASETS_DIR
 

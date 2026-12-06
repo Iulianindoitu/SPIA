@@ -40,6 +40,7 @@ from pydantic import BaseModel
 
 from spia_app.adapters.documents import extract
 from spia_app.adapters.ollama import ChatTurn, OllamaClient, ProviderError
+from spia_app.adapters.openai_compat import ModelRouter
 from spia_app.config import Settings
 from spia_app.resources import ResourcePlan, make_plan
 from spia_app.services import retrieval
@@ -201,7 +202,7 @@ class ChatService:
     def __init__(
         self,
         repo: ChatRepository,
-        ollama: OllamaClient,
+        ollama: OllamaClient | ModelRouter,
         settings: Settings,
         pipeline: Callable[[], Pipeline],
         runs: RunRepository,

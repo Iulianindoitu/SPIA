@@ -30,7 +30,9 @@
     "unreachableHelp": "The Ollama server is not responding. Check that Ollama is installed and running (ollama.com), then retry.",
     "timeoutHelp": "The Ollama server did not respond in time.",
     "badResponseHelp": "The Ollama server sent an unexpected response.",
-    "modelNotFoundHelp": "The selected model is not installed in Ollama."
+    "modelNotFoundHelp": "The selected model is not installed in Ollama.",
+    "bad_key": "The provider rejects the API key.",
+    "rate_limited": "The provider is rate-limiting requests; try later."
   },
   "models": {
     "title": "Models and agents",
@@ -520,5 +522,26 @@
     "stage": "Stage",
     "type": "Type",
     "details": "Details"
+  },
+  "external": {
+    "title": "External providers (OpenAI-compatible)",
+    "intro": "Add Gemini, OpenAI or a compatible local server. Their models appear in the chat as “name:model” and SPIA protects them like local models.",
+    "privacy": "Note: with external models, messages that pass SPIA leave the computer for the provider. The API key is kept in the Windows Credential Manager, never in a file.",
+    "name": "Provider",
+    "url": "API address",
+    "key": "API key",
+    "add": "Add",
+    "test": "Test",
+    "remove": "Remove",
+    "keySaved": "key saved",
+    "noKey": "no key",
+    "models": "{{n}} models",
+    "online": "“{{name}}” responds.",
+    "failed": "The provider does not respond.",
+    "provider": {
+      "bad_key": "The provider rejects the API key.",
+      "unreachable": "The provider cannot be reached.",
+      "bad_response": "The provider answered with an error."
+    }
   }
 }

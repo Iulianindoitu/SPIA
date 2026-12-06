@@ -662,6 +662,13 @@ function query(params: object): string {
   return text ? `?${text}` : ''
 }
 
+export interface ExternalProvider {
+  name: string
+  base_url: string
+  models: string[]
+  has_key: boolean
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -684,6 +691,13 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
+  externalProviders: () => apiGet<ExternalProvider[]>('/providers/external'),
+  addExternalProvider: (body: { name: string; base_url: string; api_key: string | null }) =>
+    apiJson<ProviderStatus>('POST', '/providers/external', body),
+  testExternalProvider: (name: string) =>
+    apiJson<ProviderStatus>('POST', `/providers/external/${encodeURIComponent(name)}/test`),
+  removeExternalProvider: (name: string) =>
+    apiJson<void>('DELETE', `/providers/external/${encodeURIComponent(name)}`),
   dashboard: (period: DashboardPeriod, agentId?: string) =>
     apiGet<DashboardData>(`/dashboard${query({ period, agent_id: agentId })}`),
   runs: (limit = 50, verdict?: Verdict) => apiGet<RunItem[]>(`/runs${query({ limit, verdict })}`),

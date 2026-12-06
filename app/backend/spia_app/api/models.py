@@ -22,4 +22,7 @@ async def providers(request: Request, _: UiAuth) -> list[ProviderStatus]:
 
 @router.get("")
 async def models(request: Request, _: UiAuth) -> ModelList:
-    return await _ollama(request).list_models()
+    """Local Ollama models, then the models of external providers (``name:model``, RF32)."""
+    local = await _ollama(request).list_models()
+    external = request.app.state.providers.router.models()
+    return local.model_copy(update={"models": [*local.models, *external]})

@@ -30,7 +30,9 @@
     "unreachableHelp": "Serverul Ollama nu răspunde. Verificați că Ollama este instalat și pornit (ollama.com), apoi reîncercați.",
     "timeoutHelp": "Serverul Ollama nu a răspuns la timp.",
     "badResponseHelp": "Serverul Ollama a trimis un răspuns neașteptat.",
-    "modelNotFoundHelp": "Modelul ales nu este instalat în Ollama."
+    "modelNotFoundHelp": "Modelul ales nu este instalat în Ollama.",
+    "bad_key": "Cheia API e respinsă de furnizor.",
+    "rate_limited": "Furnizorul limitează cererile; încercați mai târziu."
   },
   "models": {
     "title": "Modele și agenți",
@@ -520,5 +522,26 @@
     "stage": "Etapă",
     "type": "Tip",
     "details": "Detalii"
+  },
+  "external": {
+    "title": "Furnizori externi (compatibili OpenAI)",
+    "intro": "Adăugați Gemini, OpenAI sau un server local compatibil. Modelele apar în chat ca „nume:model” și sunt protejate de SPIA la fel ca modelele locale.",
+    "privacy": "Atenție: pentru modelele externe, mesajele care trec de SPIA pleacă de pe calculator către furnizor. Cheia API se păstrează în Windows Credential Manager, nu într-un fișier.",
+    "name": "Furnizor",
+    "url": "Adresa API",
+    "key": "Cheia API",
+    "add": "Adaugă",
+    "test": "Testează",
+    "remove": "Elimină",
+    "keySaved": "cheie salvată",
+    "noKey": "fără cheie",
+    "models": "{{n}} modele",
+    "online": "„{{name}}” răspunde.",
+    "failed": "Furnizorul nu răspunde.",
+    "provider": {
+      "bad_key": "Cheia API e respinsă de furnizor.",
+      "unreachable": "Furnizorul nu poate fi contactat.",
+      "bad_response": "Furnizorul a răspuns cu o eroare."
+    }
   }
 }
