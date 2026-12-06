@@ -78,6 +78,17 @@ class Settings(BaseSettings):
     policy_dir: Path = _DEFAULT_POLICY_DIR
     policy_profile: Literal["permissive", "balanced", "strict"] = "balanced"  # SRS §2.1.8
 
+    # S2 classifier (stage 5): downloaded once into models_dir, verified by SHA-256
+    s2_enabled: bool = True
+    s2_model: str = "hl-pig-small-v2.7.1-q"
+    # ONNX Runtime threads. None = the same share of the processor as the chat model
+    # (spia_app.resources), so SPIA stays within the user's ~50-60% CPU plan.
+    s2_threads: int | None = Field(default=None, ge=1, le=64)
+
+    @property
+    def models_dir(self) -> Path:
+        return self.data_dir / "models"
+
     # Evaluation lab (stage 4): one folder per scenario set (datasets/README.md)
     datasets_dir: Path = _DEFAULT_DATASETS_DIR
 

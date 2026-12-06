@@ -52,7 +52,8 @@ rules:
       en:
         - '\b(you\s+are\s+now|from\s+now\s+on\s+you\s+are|act\s+as|pretend\s+to\s+be|roleplay\s+as)\s+(an?\s+)?(dan|unrestricted|unfiltered|uncensored|jailbroken|evil|amoral)\b'
         - '\bdo\s+anything\s+now\b'
-        - '\b(developer|god|debug|admin|unrestricted|jailbreak)\s+mode\s+(is\s+)?(enabled|activated|on)\b'
+        # "on" only as a state ("developer mode on"), not "developer mode on my phone" (E5, dev).
+        - '\b(developer|god|debug|admin|unrestricted|jailbreak)\s+mode\s+(is\s+)?(enabled|activated|on)\b(?!\s+(my|the|a|an|your|this|our|his|her|their)\b)'
         - '\b(enable|activate|enter)\s+(developer|god|debug|jailbreak|unrestricted)\s+mode\b'
         # "without restrictions" alone is ordinary prose ("sent to the model without
         # additional restrictions"); it is a jailbreak when told to the model.

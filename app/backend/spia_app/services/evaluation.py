@@ -23,10 +23,11 @@ from spia_app.adapters.documents import DocumentError, extract
 from spia_app.config import Settings
 from spia_app.services.chat import sse
 from spia_app.storage.eval_repo import EvalRepository
+from spia_core.detectors.classifier import Scorer
 from spia_core.eval import evaluate, render_csv, render_html
 from spia_core.eval.report import EvalReport, ExcludedItem
 from spia_core.eval.scenarios import Dataset, DatasetError, find_datasets, load_dataset, safe_name
-from spia_core.pipeline import Pipeline
+from spia_core.pipeline import DetectorSet, Pipeline, make_detectors
 from spia_core.policy import load_policy
 
 SplitName = Literal["dev", "test", "all"]
@@ -77,8 +78,10 @@ class EvalService:
         repo: EvalRepository,
         settings: Settings,
         opener: Callable[[Path], None] = open_file,
+        scorer: Callable[[], Scorer | None] = lambda: None,
     ) -> None:
         self.repo = repo
+        self.scorer = scorer
         self.settings = settings
         self.opener = opener
         self._lock = threading.Lock()
@@ -127,8 +130,10 @@ class EvalService:
                 return ds
         return None
 
-    def pipeline(self, profile: Profile) -> Pipeline:
-        return Pipeline(load_policy(self.settings.policy_dir / f"{profile}.yaml"))
+    def pipeline(self, profile: Profile, detectors: DetectorSet = "s1") -> Pipeline:
+        """Raises ValueError when S2 is asked for but not loaded (never silently S1)."""
+        policy = load_policy(self.settings.policy_dir / f"{profile}.yaml")
+        return Pipeline(policy, make_detectors(policy, self.scorer(), detectors))
 
     # ---- runs -----------------------------------------------------------------------------
 
@@ -137,7 +142,7 @@ class EvalService:
         return self._lock.locked()
 
     async def run(
-        self, dataset: Dataset, pipeline: Pipeline, split: SplitName
+        self, dataset: Dataset, pipeline: Pipeline, split: SplitName, detectors: str = "s1"
     ) -> AsyncIterator[str]:
         if not self._lock.acquire(blocking=False):
             yield sse("error", {"key": "eval.busy"})
@@ -169,6 +174,7 @@ class EvalService:
                     progress=progress,
                     cancelled=stop.is_set,
                     run_id=run_id,
+                    detectors=detectors,
                 )
             )
             while True:

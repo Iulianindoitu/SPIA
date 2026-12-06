@@ -18,6 +18,7 @@ from spia_app.services.evaluation import (
 )
 from spia_app.storage.eval_repo import EvalRunSummary
 from spia_core.eval.report import EvalReport
+from spia_core.pipeline import DetectorSet
 from spia_core.policy import PolicyError
 
 router = APIRouter(prefix="/eval", tags=["evaluation"])
@@ -27,6 +28,7 @@ class NewRun(BaseModel):
     dataset_id: str
     split: SplitName = "test"
     profile: Profile = "balanced"
+    detectors: DetectorSet = "s1+s2"
 
 
 class ExportRequest(BaseModel):
@@ -69,11 +71,13 @@ async def start_run(request: Request, body: NewRun, _: UiAuth) -> StreamingRespo
     if not dataset.select(body.split):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="eval.empty_split")
     try:
-        pipeline = service.pipeline(body.profile)
+        pipeline = service.pipeline(body.profile, body.detectors)
     except PolicyError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="policy.invalid") from exc
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="eval.s2_unavailable") from exc
     return StreamingResponse(
-        service.run(dataset, pipeline, body.split),
+        service.run(dataset, pipeline, body.split, body.detectors),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

@@ -89,6 +89,8 @@ class Policy(StrictModel):
     # previous prompt: ...", or a short quoted example) scores weight x this factor.
     # 1.0 = no reduction. Forced-block rules (action: block) still block.
     citation_factor: float = Field(default=1.0, ge=0.0, le=1.0)
+    # S2: classifier probabilities under this value are not reported as findings.
+    classifier_floor: float = Field(default=0.5, ge=0.0, le=1.0)
     default_verdict: dict[Source, Verdict] = Field(default_factory=dict)
     rules: tuple[Rule, ...] = ()
 

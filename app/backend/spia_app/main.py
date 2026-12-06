@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -16,10 +17,12 @@ from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
 from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
+from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
 from spia_app.services.chat import ChatService
+from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
 from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
@@ -27,8 +30,9 @@ from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
 from spia_app.storage.eval_repo import EvalRepository
 from spia_app.storage.runs_repo import RunRepository
+from spia_core.detectors.classifier import Scorer
 from spia_core.masking import Masker
-from spia_core.pipeline import Pipeline
+from spia_core.pipeline import Pipeline, make_detectors
 from spia_core.policy import load_policy
 
 API_PREFIX = "/api/v1"
@@ -44,17 +48,27 @@ def create_app(
     db = engine or make_engine(settings.database_url)
     chat_repo = ChatRepository(db)
     # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
-    pipeline = Pipeline(load_policy(settings.policy_file))
+    policy = load_policy(settings.policy_file)
+    # S0 + S1 until the S2 model is verified and loaded (lifespan), then S0 + S1 + S2.
+    pipeline = Pipeline(policy, make_detectors(policy, None, "s1"))
     masker = Masker(load_or_create_key(settings.data_dir))
     audit_log = AuditLog(db, masker)
     runs = RunRepository(db, masker)
     attachments = AttachmentRepository(db)
     plan = make_plan(settings)
 
+    def use_classifier(scorer: Scorer | None) -> None:
+        app.state.pipeline = Pipeline(
+            policy, make_detectors(policy, scorer, "s1+s2" if scorer else "s1")
+        )
+
+    classifier = ClassifierManager(settings, settings.s2_threads or plan.num_thread, use_classifier)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         migrate(db)
         chat_repo.mark_streaming_interrupted()
+        await asyncio.to_thread(classifier.load)  # verify hashes + load ONNX (~3 s)
         yield
         await ollama_client.aclose()
         db.dispose()
@@ -76,7 +90,10 @@ def create_app(
     app.state.runs = runs
     app.state.attachments = attachments
     app.state.resources = plan
-    app.state.eval_service = EvalService(EvalRepository(db), settings)
+    app.state.classifier = classifier
+    app.state.eval_service = EvalService(
+        EvalRepository(db), settings, scorer=lambda: classifier.scorer
+    )
     app.state.chat_service = ChatService(
         chat_repo,
         ollama_client,
@@ -99,6 +116,7 @@ def create_app(
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(audit_api.router, prefix=API_PREFIX)
     app.include_router(evaluation_api.router, prefix=API_PREFIX)
+    app.include_router(classifier_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

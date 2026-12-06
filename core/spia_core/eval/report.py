@@ -47,6 +47,8 @@ class RunMeta(BaseModel):
     test_fraction: float
     policy_version: str
     policy_profile: str
+    detectors: str = "s1"  # s1, s2 or s1+s2 (ablation study, RF38)
+    models: list[str] = []  # classifier models used, with their pinned version
     spia_version: str
     started_utc: str
     finished_utc: str
@@ -120,6 +122,7 @@ TEXT: dict[Lang, dict[str, str]] = {
         "dataset": "Set de scenarii",
         "split": "Partea",
         "policy": "Politica",
+        "detectors": "Detectoare",
         "seed": "Seed",
         "sha": "SHA-256 al setului",
         "started": "Început",
@@ -174,6 +177,7 @@ TEXT: dict[Lang, dict[str, str]] = {
         "dataset": "Scenario set",
         "split": "Split",
         "policy": "Policy",
+        "detectors": "Detectors",
         "seed": "Seed",
         "sha": "Dataset SHA-256",
         "started": "Started",
@@ -353,6 +357,8 @@ def render_html(report: EvalReport, lang: Lang = "ro") -> str:
         f"{t['dataset']}: <b>{escape(meta.dataset_id)}</b> v{escape(meta.dataset_version)} · ",
         f"{t['split']}: <b>{escape(meta.split)}</b> · {t['seed']}: {meta.seed} · ",
         f"{t['policy']}: <b>{escape(meta.policy_version)}</b> · ",
+        f"{t['detectors']}: <b>{escape(meta.detectors.upper())}</b>",
+        f"{' (' + escape(', '.join(meta.models)) + ')' if meta.models else ''} · ",
         f"{t['version']}: {escape(meta.spia_version)}<br>",
         f"{t['started']}: {escape(meta.started_utc)} · {t['duration']}: {meta.duration_s:.2f} s · ",
         f"{t['sha']}: <code>{escape(meta.dataset_sha256)}</code></div>",

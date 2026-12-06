@@ -29,6 +29,7 @@ def evaluate(
     progress: Progress | None = None,
     cancelled: Callable[[], bool] | None = None,
     run_id: str | None = None,
+    detectors: str = "s1",
 ) -> EvalReport:
     started_utc = utc_now()
     t0 = time.perf_counter()
@@ -46,6 +47,12 @@ def evaluate(
         test_fraction=dataset.header.test_fraction,
         policy_version=pipeline.policy.version,
         policy_profile=pipeline.policy.profile,
+        detectors=detectors,
+        models=[
+            str(getattr(getattr(d, "scorer", None), "model_id", ""))
+            for d in pipeline.detectors
+            if getattr(d, "scorer", None) is not None
+        ],
         spia_version=__version__,
         started_utc=started_utc,
         finished_utc=utc_now(),

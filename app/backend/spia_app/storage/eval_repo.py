@@ -23,6 +23,7 @@ class EvalRunSummary(BaseModel):
     split: str
     policy_version: str
     policy_profile: str
+    detectors: str  # s1, s2 or s1+s2 (from the stored meta; no column needed)
     started_utc: str
     finished_utc: str
     duration_s: float
@@ -117,6 +118,7 @@ class EvalRepository:
             split=r["split"],
             policy_version=r["policy_version"],
             policy_profile=r["policy_profile"],
+            detectors=meta.detectors,
             started_utc=r["started_utc"],
             finished_utc=r["finished_utc"],
             duration_s=meta.duration_s,

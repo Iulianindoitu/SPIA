@@ -49,6 +49,7 @@ def lab(tmp_path: Path, settings: Settings) -> Iterator[TestClient]:
 
 
 def run(client: TestClient, **body: str) -> list[tuple[str, dict[str, object]]]:
+    body.setdefault("detectors", "s1")
     with client.stream("POST", "/api/v1/eval/runs", json=body, headers=AUTH) as resp:
         assert resp.status_code == 200
         return parse_sse(resp.read().decode())

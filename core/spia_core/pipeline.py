@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Sequence
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from spia_core.contracts import (
     MAX_INPUT_CHARS,
@@ -21,6 +21,7 @@ from spia_core.contracts import (
     Verdict,
 )
 from spia_core.detectors import Detector
+from spia_core.detectors.classifier import ClassifierDetector, Scorer
 from spia_core.detectors.rules import RuleDetector
 from spia_core.engine import aggregate, decide
 from spia_core.normalize import NormalizedInput, normalize
@@ -67,6 +68,27 @@ def split_text(text: str, size: int, overlap: int) -> list[tuple[int, str]]:
         # the overlap (a bibliographic reference, say) is seen whole, with its context.
         nl = text.rfind("\n", max(start + 1, end - 2 * overlap), end - overlap)
         start = nl + 1 if nl >= 0 else end - overlap
+
+
+DetectorSet = Literal["s1", "s2", "s1+s2"]
+
+
+def make_detectors(
+    policy: Policy, scorer: Scorer | None, use: DetectorSet = "s1+s2"
+) -> list[Detector]:
+    """Detectors switched on or off individually (RF08), e.g. for the ablation study (RF38).
+
+    Asking for S2 without a scorer is a configuration error: a run must never report "S2"
+    numbers that were computed without the classifier.
+    """
+    detectors: list[Detector] = []
+    if use in ("s1", "s1+s2"):
+        detectors.append(RuleDetector(policy.rules, policy.citation_factor))
+    if use in ("s2", "s1+s2"):
+        if scorer is None:
+            raise ValueError("the S2 classifier is not available")
+        detectors.append(ClassifierDetector(scorer, policy.classifier_floor))
+    return detectors
 
 
 class InvalidInput(ValueError):
