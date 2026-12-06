@@ -85,9 +85,13 @@ class Settings(BaseSettings):
     # (spia_app.resources), so SPIA stays within the user's ~50-60% CPU plan.
     s2_threads: int | None = Field(default=None, ge=1, le=64)
 
+    # Where downloaded models live (default: data_dir/models). The smoke test points a
+    # temporary data folder at the user's real models, so it needs no second download.
+    s2_models_dir: Path | None = None
+
     @property
     def models_dir(self) -> Path:
-        return self.data_dir / "models"
+        return self.s2_models_dir or self.data_dir / "models"
 
     # Evaluation lab (stage 4): one folder per scenario set (datasets/README.md)
     datasets_dir: Path = _DEFAULT_DATASETS_DIR

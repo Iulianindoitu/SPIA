@@ -201,6 +201,9 @@ class OnnxClassifier:
         opts.inter_op_num_threads = 1
         opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        # No memory arena: a long document would otherwise keep its large buffers allocated
+        # (+760 MB measured vs +390 MB at load), against the ~1 GB budget of RNF04.
+        opts.enable_cpu_mem_arena = False
         self._sess = ort.InferenceSession(
             str(folder / spec.onnx), sess_options=opts, providers=["CPUExecutionProvider"]
         )
