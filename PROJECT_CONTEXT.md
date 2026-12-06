@@ -16,12 +16,12 @@
 - **aspect nou:** animații și efecte în bara laterală, butoane și mesaje.
 
 **Neterminat:**
-1. ⚠️ **Modificările nu sunt încă salvate în git** (commit). Ultimul commit e `c3742cc`. Toate lucrurile de mai sus sunt doar în fișiere: primul pas data viitoare e commit-ul pe `etapa-3`.
+1. ✅ Totul e salvat în git pe `etapa-3` (commit `f9771e4`, 06.12); încă nu e unit în `main`.
 2. **Alarmă falsă:** lucrarea de an a lui Iulian primește BLOCK din cauza unei citări din bibliografie („Ignore previous prompt…”). Până la calibrare se folosește Protecție OFF pentru astfel de documente. De decis cum se tratează (vezi §9.2).
 3. Remăsurarea firelor de procesor (8/12/16, `bench_ollama.py --long`) a eșuat: Ollama s-a închis în timpul ei. De refăcut cu calculatorul liber.
 4. Iulian nu a încercat încă din fereastră: un PDF real și „rezumă documentul” cu `gemma4` (estimare ~20 min pentru teza de 97 000 de caractere).
 
-**Următorul pas:** commit → Iulian aprobă Etapa 3 → unire în `main` → **Etapa 4: laboratorul de evaluare** (seturi de atacuri și benigne, Rd/Rf, raport). Detalii în §9.
+**Următorul pas:** Iulian aprobă Etapa 3 → unire în `main` → **Etapa 4: laboratorul de evaluare** (seturi de atacuri și benigne, Rd/Rf, raport). Detalii în §9.
 
 ---
 
