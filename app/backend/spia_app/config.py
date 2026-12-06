@@ -93,6 +93,11 @@ class Settings(BaseSettings):
     def models_dir(self) -> Path:
         return self.s2_models_dir or self.data_dir / "models"
 
+    # Audit log retention (SRS §3.4, RF43): events older than this are removed, with a
+    # retention anchor so the hash chain stays verifiable; a warning past ``audit_warn_mb``.
+    audit_retention_days: int = Field(default=30, ge=1, le=3650)
+    audit_warn_mb: int = Field(default=200, ge=1)
+
     # Where API keys of external providers live (RNF12). "memory" is for tests only.
     secrets: Literal["keyring", "memory"] = "keyring"
 

@@ -703,6 +703,17 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
+  auditStorage: () =>
+    apiGet<{
+      events: number
+      oldest_utc: string | null
+      approx_bytes: number
+      retention_days: number
+      warn_bytes: number
+      warn: boolean
+    }>('/audit/storage'),
+  applyRetention: () =>
+    apiJson<{ deleted: number; anchor_seq: number | null }>('POST', '/audit/retention', {}),
   policyFiles: () => apiGet<PolicyFileView[]>('/policies/files'),
   validatePolicyFile: (name: string, content: string) =>
     apiJson<PolicyValidation>('POST', `/policies/files/validate${query({ name })}`, { content }),

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from spia_app.security import UiAuth
-from spia_app.storage.audit_repo import AuditEvent, AuditLog
+from spia_app.storage.audit_repo import AuditEvent, AuditLog, RetentionResult
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 
 router = APIRouter(tags=["audit"])
@@ -45,3 +47,43 @@ def verify(request: Request, _: UiAuth) -> VerifyResult:
         first_bad_seq=report.first_bad_seq,
         reason=report.reason,
     )
+
+
+class StorageView(BaseModel):
+    events: int
+    oldest_utc: str | None
+    approx_bytes: int
+    retention_days: int
+    warn_bytes: int
+    warn: bool  # RF43: the log reached the configured size
+
+
+class RetentionRequest(BaseModel):
+    days: int | None = Field(default=None, ge=1, le=3650)
+
+
+def cutoff(days: int) -> str:
+    when = datetime.now(UTC) - timedelta(days=days)
+    return when.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+@router.get("/audit/storage")
+def storage(request: Request, _: UiAuth) -> StorageView:
+    audit: AuditLog = request.app.state.audit
+    settings = request.app.state.settings
+    info = audit.storage()
+    warn_bytes = settings.audit_warn_mb * 1024 * 1024
+    return StorageView(
+        **info.model_dump(),
+        retention_days=settings.audit_retention_days,
+        warn_bytes=warn_bytes,
+        warn=info.approx_bytes >= warn_bytes,
+    )
+
+
+@router.post("/audit/retention")
+def retention(request: Request, body: RetentionRequest, _: UiAuth) -> RetentionResult:
+    """Apply the retention rule now (it also runs by itself every 6 hours)."""
+    audit: AuditLog = request.app.state.audit
+    days = body.days or request.app.state.settings.audit_retention_days
+    return audit.apply_retention(cutoff(days))

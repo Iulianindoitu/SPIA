@@ -35,6 +35,17 @@ export function AuditPanel() {
     }
   }, [effective])
 
+  const [store, setStore] = useState<Awaited<ReturnType<typeof api.auditStorage>> | null>(null)
+  useEffect(() => {
+    api.auditStorage().then(setStore).catch(() => setStore(null))
+  }, [events])
+
+  async function retention() {
+    const r = await api.applyRetention()
+    setMessage({ ok: true, text: t('audit.retained', { n: r.deleted }) })
+    setStore(await api.auditStorage())
+  }
+
   const set = (k: keyof AuditFilter, v: string) => setFilter((f) => ({ ...f, [k]: v || undefined }))
 
   async function verify() {
@@ -59,6 +70,29 @@ export function AuditPanel() {
         {t('audit.title')}
       </h2>
       <p className="mt-1 text-sm text-muted">{t('audit.intro')}</p>
+      {store && (
+        <div
+          className={`mt-2 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${
+            store.warn ? 'border-warn/50 bg-warn/10 text-warn' : 'border-border text-muted'
+          }`}
+        >
+          <span>
+            {t('audit.storage', {
+              n: store.events,
+              mb: (store.approx_bytes / 1048576).toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+              days: store.retention_days,
+            })}
+          </span>
+          {store.warn && <strong>{t('audit.storageWarn')}</strong>}
+          <button
+            type="button"
+            onClick={() => void retention()}
+            className="ml-auto rounded-md border border-border px-2 py-0.5 hover:bg-surface-2"
+          >
+            {t('audit.applyRetention')}
+          </button>
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label={t('audit.period')} className={select}>
           {Object.keys(PERIOD_HOURS).map((p) => (

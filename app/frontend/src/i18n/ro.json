@@ -522,7 +522,11 @@
     "time": "Ora",
     "stage": "Etapă",
     "type": "Tip",
-    "details": "Detalii"
+    "details": "Detalii",
+    "storage": "{{n}} evenimente · ~{{mb}} MB · se păstrează {{days}} de zile",
+    "storageWarn": "Jurnalul a atins pragul de spațiu.",
+    "applyRetention": "Aplică retenția acum",
+    "retained": "{{n}} evenimente vechi șterse; lanțul rămâne verificabil prin ancora de retenție."
   },
   "external": {
     "title": "Furnizori externi (compatibili OpenAI)",

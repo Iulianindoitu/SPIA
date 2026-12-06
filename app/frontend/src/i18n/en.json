@@ -522,7 +522,11 @@
     "time": "Time",
     "stage": "Stage",
     "type": "Type",
-    "details": "Details"
+    "details": "Details",
+    "storage": "{{n}} events · ~{{mb}} MB · kept for {{days}} days",
+    "storageWarn": "The log reached its size threshold.",
+    "applyRetention": "Apply retention now",
+    "retained": "{{n}} old events deleted; the chain stays verifiable through the retention anchor."
   },
   "external": {
     "title": "External providers (OpenAI-compatible)",

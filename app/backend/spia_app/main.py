@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -77,6 +78,17 @@ def create_app(
     )
     agents = AgentService(AgentRepository(db), protection, runs, audit_log, masker)
 
+    async def audit_retention() -> None:
+        from spia_app.api.audit import cutoff
+
+        while True:  # RF43: at start-up, then every 6 hours
+            # A failure is retried at the next tick; the log itself stays intact.
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(
+                    audit_log.apply_retention, cutoff(settings.audit_retention_days)
+                )
+            await asyncio.sleep(6 * 3600)
+
     async def expire_approvals() -> None:
         while True:  # RF18: an unanswered REVIEW is rejected when its time is over
             await asyncio.sleep(2)
@@ -91,8 +103,10 @@ def create_app(
         chat_repo.mark_streaming_interrupted()
         await asyncio.to_thread(classifier.load)  # verify hashes + load ONNX (~3 s)
         expiry = asyncio.create_task(expire_approvals())
+        retention = asyncio.create_task(audit_retention())
         yield
         expiry.cancel()
+        retention.cancel()
         await ollama_client.aclose()
         await providers.aclose()
         db.dispose()
