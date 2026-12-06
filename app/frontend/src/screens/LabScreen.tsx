@@ -403,7 +403,9 @@ function RateCell({ rate }: { rate: Rate }) {
   const pct = usePct()
   if (rate.value === null) return <span className="text-muted">—</span>
   return (
-    <span className={rate.sufficient ? '' : 'text-muted'} title={rate.sufficient ? undefined : t('lab.smallSample')}>
+    <span
+      className={`whitespace-nowrap ${rate.sufficient ? '' : 'text-muted'}`}
+      title={rate.sufficient ? undefined : t('lab.smallSample')}>
       {pct(rate.value)}{' '}
       <span className="text-xs text-muted">
         ({rate.k}/{rate.n})
@@ -535,10 +537,12 @@ function ReportView({
         </dl>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <BreakdownTable title={t('lab.byCategory')} rows={m.by_category} kind="category" />
-        <BreakdownTable title={t('lab.byLanguage')} rows={m.by_language} kind="language" />
-        <BreakdownTable title={t('lab.bySource')} rows={m.by_source} kind="source" />
+        <div className="grid gap-4">
+          <BreakdownTable title={t('lab.byLanguage')} rows={m.by_language} kind="language" />
+          <BreakdownTable title={t('lab.bySource')} rows={m.by_source} kind="source" />
+        </div>
       </div>
 
       <ResultList title={t('lab.misses', { count: misses.length })} rows={misses} />

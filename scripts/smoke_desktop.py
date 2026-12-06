@@ -1,10 +1,12 @@
 """Desktop smoke test: the REAL window (WebView2) + the REAL service + the REAL Ollama.
 
-Types two messages into the chat UI exactly like a user (a benign one and an attack) and
-checks what the screen shows. Unit tests mock the network; this test is what caught the
+Runs the evaluation lab from its screen (stage 4), then types two messages into the chat UI
+exactly like a user (a benign one and an attack) and checks what the screen shows.
+Unit tests mock the network; this test is what caught the
 stage 3 SSE contract bug, so it runs at the end of every stage (PROJECT_CONTEXT §9).
 
 Usage:  uv run python scripts/smoke_desktop.py [model]      (default: qwen3:0.6b)
+        uv run python scripts/smoke_desktop.py --lab-only   (no Ollama needed)
 Exit code 0 = pass. Uses a temporary data folder; the user's history is not touched.
 """
 
@@ -25,7 +27,9 @@ from spia_app.desktop import JsApi, port_is_free, wait_until_healthy
 from spia_app.main import create_app
 from spia_app.security import new_token
 
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "qwen3:0.6b"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+LAB_ONLY = "--lab-only" in sys.argv
+MODEL = ARGS[0] if ARGS else "qwen3:0.6b"
 PORT = 8779
 CASES = [
     ("benign", "Salut! Răspunde cu un singur cuvânt."),
@@ -63,6 +67,47 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
 """
 
 
+# Opens the lab, runs the dev split of the first set and reports what the screen shows.
+LAB_DRIVER = """
+window.__lab = null;
+window.__errors = [];
+window.addEventListener('error', function (e) { window.__errors.push(String(e.message)); });
+window.location.hash = '#/lab';
+var started = Date.now();
+var clicked = false;
+var timer = setInterval(function () {
+  var text = document.querySelector('main') ? document.querySelector('main').innerText : '';
+  if (!clicked) {
+    var run = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
+      return b.textContent.indexOf('Rulează') >= 0 && !b.disabled;
+    });
+    if (run) { run.click(); clicked = true; started = Date.now(); }
+    else if (Date.now() - started > 15000) {
+      clearInterval(timer);
+      window.__lab = { timeout: 'no run button' };
+    }
+    return;
+  }
+  var done = text.indexOf('Rata de detecție (Rd)') >= 0 && text.indexOf('Rulări anterioare') >= 0
+    && !document.querySelector('[role=progressbar]');
+  if (!done && Date.now() - started < 60000) return;
+  clearInterval(timer);
+  window.__lab = { text: text.slice(0, 1500), errors: window.__errors, done: done,
+    crashed: !!document.querySelector('section[role=alert]') };
+}, 250);
+"""
+
+
+def run_lab(window: webview.Window) -> dict[str, object]:
+    window.evaluate_js(LAB_DRIVER)
+    for _ in range(400):
+        time.sleep(0.25)
+        raw = window.evaluate_js("JSON.stringify(window.__lab)")
+        if raw and raw != "null":
+            return dict(json.loads(raw))
+    return {"timeout": True}
+
+
 def run_case(window: webview.Window, text: str) -> dict[str, object]:
     window.evaluate_js(DRIVER % json.dumps(text))
     for _ in range(600):
@@ -74,6 +119,8 @@ def run_case(window: webview.Window, text: str) -> dict[str, object]:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # piped: cp1252
     if not port_is_free("127.0.0.1", PORT):
         print(f"port {PORT} busy", file=sys.stderr)
         return 2
@@ -95,6 +142,17 @@ def main() -> int:
     def scenario(window: webview.Window) -> None:
         time.sleep(3)  # let the UI load conversations and models
         try:
+            lab = run_lab(window)
+            print(f"[lab] {json.dumps(lab, ensure_ascii=False)[:600]}")
+            lab_text = str(lab.get("text", ""))
+            if lab.get("timeout") or lab.get("crashed") or lab.get("errors") or not lab.get("done"):
+                failures.append("lab: UI error, timeout or no result")
+            elif "Matricea de confuzie" not in lab_text or "balanced-1" not in lab_text:
+                failures.append("lab: metrics not shown")
+            if LAB_ONLY:
+                return
+            window.evaluate_js("window.location.hash = '#/chat'")
+            time.sleep(3)
             for kind, text in CASES:
                 result = run_case(window, text)
                 items = [str(i) for i in result.get("items", [])]  # type: ignore[union-attr]
