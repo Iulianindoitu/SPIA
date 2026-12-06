@@ -6,6 +6,7 @@ from pathlib import Path
 
 from spia_app.config import Settings
 from spia_app.services.chat import ChatService
+from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
@@ -30,6 +31,7 @@ async def test_closing_the_stream_marks_answer_interrupted(tmp_path: Path) -> No
         lambda: pipeline,
         RunRepository(engine, masker),
         AuditLog(engine, masker),
+        AttachmentRepository(engine),
     )
     conv = repo.create_conversation("qwen3:0.6b")
 

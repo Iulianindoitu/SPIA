@@ -7,6 +7,7 @@ show the provider state without freezing (RNF08).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -48,6 +49,16 @@ class ModelInfo(BaseModel):
 class ModelList(BaseModel):
     status: ProviderStatus
     models: list[ModelInfo]
+
+
+class LoadedModel(BaseModel):
+    """A model Ollama holds in memory right now (``/api/ps``)."""
+
+    name: str
+    size_bytes: int
+    vram_bytes: int  # part placed on the GPU; on an integrated GPU this is still system RAM
+    context_length: int | None = None
+    expires_at: datetime | None = None  # when Ollama unloads it if no request arrives
 
 
 class ChatTurn(BaseModel):
@@ -136,11 +147,17 @@ class OllamaClient:
         timeout_s: float,
         num_gpu: int | None = None,
         num_thread: int | None = None,
+        keep_alive: str | None = None,
+        first_timeout_s: float | None = None,
+        num_predict: int | None = None,
     ) -> AsyncIterator[ChatChunk]:
         """Stream an answer from ``POST /api/chat`` (NDJSON, one JSON object per line).
 
         ``timeout_s`` is the longest silence tolerated between two chunks, so a slow model
         that keeps producing tokens is never cut off, while a stuck one fails (RF44).
+        ``first_timeout_s`` is the wait for the FIRST chunk: before it, the model reads the
+        whole prompt (and may be loading), which for a long document on the CPU takes
+        minutes, so it must grow with the prompt instead of being the 60 s silence limit.
         """
         body = {
             "model": model,
@@ -149,9 +166,13 @@ class OllamaClient:
             "think": think,
             "options": {"num_ctx": num_ctx}
             | ({} if num_gpu is None else {"num_gpu": num_gpu})
-            | ({} if num_thread is None else {"num_thread": num_thread}),
+            | ({} if num_thread is None else {"num_thread": num_thread})
+            | ({} if num_predict is None else {"num_predict": num_predict}),
         }
-        timeout = httpx.Timeout(timeout_s, connect=5.0)
+        if keep_alive is not None:
+            body["keep_alive"] = keep_alive  # how long the model stays in RAM after a reply
+        first_wait = max(timeout_s, first_timeout_s or 0.0)
+        timeout = httpx.Timeout(first_wait, connect=5.0)
         try:
             async with self._client.stream(
                 "POST", "/api/chat", json=body, timeout=timeout
@@ -164,8 +185,20 @@ class OllamaClient:
                         else "provider.bad_response"
                     )
                     raise ProviderError(key, detail)
-                async for line in response.aiter_lines():
+                lines = response.aiter_lines()
+                started = False
+                while True:
+                    try:
+                        if started:  # between chunks: the short silence limit applies
+                            line = await asyncio.wait_for(anext(lines), timeout_s)
+                        else:
+                            line = await anext(lines)
+                    except StopAsyncIteration:
+                        break
+                    except TimeoutError as exc:
+                        raise ProviderError("provider.timeout") from exc
                     if line.strip():
+                        started = True
                         yield _parse_chunk(line)
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             raise ProviderError("provider.unreachable") from exc
@@ -173,6 +206,30 @@ class OllamaClient:
             raise ProviderError("provider.timeout") from exc
         except httpx.HTTPError as exc:
             raise ProviderError("provider.bad_response", str(exc)) from exc
+
+    async def running(self) -> list[LoadedModel]:
+        """Models currently loaded in memory (``GET /api/ps``); empty when Ollama is down."""
+        try:
+            response = await self._client.get("/api/ps")
+            response.raise_for_status()
+            items = response.json().get("models", [])
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return []
+        loaded: list[LoadedModel] = []
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            size, vram = item.get("size", 0), item.get("size_vram", 0)
+            loaded.append(
+                LoadedModel(
+                    name=str(item.get("name") or item.get("model") or "?"),
+                    size_bytes=int(size) if isinstance(size, int | float) else 0,
+                    vram_bytes=int(vram) if isinstance(vram, int | float) else 0,
+                    context_length=_opt_int(item.get("context_length")),
+                    expires_at=_parse_time(item.get("expires_at")),
+                )
+            )
+        return loaded
 
     def _down(self, state: ProviderState, key: str) -> ProviderStatus:
         return ProviderStatus(url=self._base_url, state=state, message_key=key)

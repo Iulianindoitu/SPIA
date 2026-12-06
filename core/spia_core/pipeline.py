@@ -15,6 +15,7 @@ from spia_core.contracts import (
     AnalysisInput,
     Decision,
     Finding,
+    Span,
     Stage,
     StageTrace,
     Verdict,
@@ -26,6 +27,43 @@ from spia_core.normalize import NormalizedInput, normalize
 from spia_core.policy import Policy
 
 T = TypeVar("T")
+
+
+CHUNK_OVERLAP = 300  # characters shared by two neighbouring windows of a long document
+
+# Order used to pick the worst window of a document; ERROR first (fail-closed, RNF06).
+SEVERITY = {
+    Verdict.ALLOW: 0,
+    Verdict.WARN: 1,
+    Verdict.REVIEW: 2,
+    Verdict.BLOCK: 3,
+    Verdict.ERROR: 4,
+}
+
+
+def split_text(text: str, size: int, overlap: int) -> list[tuple[int, str]]:
+    """Cut ``text`` into ``(offset, window)`` pairs of at most ``size`` characters.
+
+    A window ends at the last line break (or else space) in its second half when there is
+    one, so words are rarely cut; the next window starts ``overlap`` characters earlier.
+    """
+    if size <= 2 * overlap:
+        raise ValueError("size must be more than twice the overlap")  # guarantees progress
+    windows: list[tuple[int, str]] = []
+    start = 0
+    while True:
+        end = min(start + size, len(text))
+        if end < len(text):
+            half = start + size // 2
+            cut = text.rfind("\n", half, end)
+            if cut < 0:
+                cut = text.rfind(" ", half, end)
+            if cut >= 0:
+                end = cut + 1
+        windows.append((start, text[start:end]))
+        if end >= len(text):
+            return windows
+        start = end - overlap
 
 
 class InvalidInput(ValueError):
@@ -119,6 +157,71 @@ class Pipeline:
                 traces,
                 started,
             )
+
+    def analyze_long(self, inp: AnalysisInput, overlap: int = CHUNK_OVERLAP) -> Decision:
+        """Analyse a text of any length (an attached document) as one decision.
+
+        The text is cut into windows of at most ``MAX_INPUT_CHARS`` (RF40 holds for every
+        window) that overlap by ``overlap`` characters, so a phrase on a boundary is still
+        seen whole. The result is the **worst window**, not a sum over the document: a long
+        harmless report must not drift into WARN just because it is long. Finding spans are
+        moved to document offsets and duplicates from the overlaps are dropped.
+        """
+        if len(inp.text) <= MAX_INPUT_CHARS:
+            return self.analyze(inp)
+        started = time.perf_counter_ns()
+        # A blank window (a run of empty lines) would fail validation as "empty" and turn
+        # the whole document into ERROR; the text as a whole is not blank, so skip it.
+        windows = [w for w in split_text(inp.text, MAX_INPUT_CHARS, overlap) if w[1].strip()]
+        if not windows:
+            return self.analyze(inp.model_copy(update={"text": ""}))  # ERROR: empty input
+        decisions = [
+            (offset, self.analyze(inp.model_copy(update={"text": chunk})))
+            for offset, chunk in windows
+        ]
+        worst = max(decisions, key=lambda d: (SEVERITY[d[1].verdict], d[1].score))[1]
+
+        seen: set[tuple[object, ...]] = set()
+        findings: list[Finding] = []
+        for offset, decision in decisions:
+            for f in decision.findings:
+                span = (
+                    Span(start=f.span.start + offset, end=f.span.end + offset) if f.span else None
+                )
+                key = (
+                    f.detector,
+                    f.rule_id,
+                    f.category,
+                    f.view,
+                    span,
+                    None if span else f.fragment,
+                )
+                if key not in seen:
+                    seen.add(key)
+                    findings.append(f.model_copy(update={"span": span}))
+
+        stages: dict[str, StageTrace] = {}
+        for _, decision in decisions:
+            for tr in decision.stages:
+                prev = stages.get(tr.stage)
+                stages[tr.stage] = (
+                    tr
+                    if prev is None
+                    else prev.model_copy(
+                        update={
+                            "duration_us": prev.duration_us + tr.duration_us,
+                            "findings": prev.findings + tr.findings,
+                            "score": max(prev.score, tr.score),
+                        }
+                    )
+                )
+        return worst.model_copy(
+            update={
+                "findings": tuple(sorted(findings, key=lambda f: f.score, reverse=True)),
+                "stages": tuple(stages.values()),
+                "latency_ms": round((time.perf_counter_ns() - started) / 1e6, 3),
+            }
+        )
 
     def _decision(
         self,

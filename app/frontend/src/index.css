@@ -72,6 +72,275 @@ body {
   outline-offset: 2px;
 }
 
+/* ---- motion & effects ---------------------------------------------------------------------
+   Only transform / opacity / background-position are animated: they run on the compositor and
+   cost almost nothing, so the effects never compete with the language model for the CPU. */
+
+:root {
+  --accent-2: #7c4dcc;
+  --glow: rgb(48 73 201 / 0.35);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --accent-2: #c3a5ff;
+  --glow: rgb(142 162 255 / 0.35);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes ping-dot {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(-20%, -10%) rotate(0deg);
+  }
+  50% {
+    transform: translate(10%, 15%) rotate(25deg);
+  }
+}
+
+@keyframes sheen {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s var(--ease-out) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+
+/* Sidebar: a soft aurora behind the navigation, drifting very slowly. */
+.sidebar-aurora {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.sidebar-aurora::before {
+  content: '';
+  position: absolute;
+  inset: -30% -60% auto auto;
+  width: 22rem;
+  height: 22rem;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--glow), transparent 65%);
+  filter: blur(24px);
+  animation: drift 24s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sidebar-aurora::after {
+  content: '';
+  position: absolute;
+  inset: auto auto -25% -50%;
+  width: 18rem;
+  height: 18rem;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(124 77 204 / 0.18), transparent 65%);
+  filter: blur(28px);
+  animation: drift 32s ease-in-out infinite reverse;
+  pointer-events: none;
+}
+
+/* Logo: gradient wordmark and a breathing halo behind the shield. */
+.brand-title {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sheen 8s linear infinite;
+}
+
+.brand-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--glow), transparent 70%);
+  animation: halo 3.2s ease-in-out infinite;
+}
+
+/* Navigation item: ::before = accent bar that grows, ::after = highlight sliding in. */
+.nav-item {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color 0.2s ease,
+    transform 0.2s var(--ease-out);
+}
+
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 70%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(var(--accent), var(--accent-2));
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.nav-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(from var(--accent) r g b / 0.16), transparent);
+  transform: translateX(-101%);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.nav-item:hover {
+  transform: translateX(2px);
+}
+
+.nav-item:hover::before,
+.nav-item[aria-current='page']::before,
+.nav-item[aria-current='true']::before {
+  transform: translateY(-50%) scaleY(1);
+}
+
+.nav-item:hover::after {
+  transform: translateX(0);
+}
+
+.nav-item[aria-current='page'],
+.nav-item[aria-current='true'] {
+  background: linear-gradient(90deg, rgb(from var(--accent) r g b / 0.22), rgb(from var(--accent-2) r g b / 0.08));
+  box-shadow: 0 0 0 1px rgb(from var(--accent) r g b / 0.35), 0 6px 18px -8px var(--glow);
+}
+
+.nav-item svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.nav-item:hover svg {
+  transform: scale(1.15) rotate(-6deg);
+}
+
+/* Primary buttons: a light sweep crosses the button on hover. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(120deg, var(--accent), var(--accent-2));
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s ease;
+}
+
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease-out);
+}
+
+.btn-shine:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -10px var(--glow);
+}
+
+.btn-shine:hover:not(:disabled)::before {
+  transform: translateX(120%);
+}
+
+.btn-shine:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Live dot (provider online): a ring spreading out. */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--ok);
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ok);
+  animation: ping-dot 1.8s var(--ease-out) infinite;
+}
+
+/* Progress bar of the document reading. */
+.progress-sheen {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  background-size: 200% 100%;
+  animation: sheen 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-aurora::before,
+  .sidebar-aurora::after,
+  .brand-halo,
+  .brand-title,
+  .live-dot::after {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

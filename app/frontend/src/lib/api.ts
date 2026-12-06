@@ -176,7 +176,35 @@ export interface ChatMessage {
   error_key: string | null
   run_id?: string | null
   analysis?: RunSummary | null
+  attachments?: Attachment[]
 }
+
+/** A document attached to a message; its text stays on the server. */
+export interface Attachment {
+  id: string
+  conversation_id: string
+  message_id: string | null
+  filename: string
+  kind: string
+  size_bytes: number
+  pages: number | null
+  chars: number
+  truncated: boolean
+  long_document: boolean
+  has_summary: boolean
+  run_id: string | null
+  created_utc: string
+  analysis: RunSummary | null
+}
+
+/** File types the server can read (spia_app/adapters/documents.py), for the file picker. */
+export const DOCUMENT_ACCEPT = [
+  '.pdf', '.docx', '.docm', '.odt', '.xlsx', '.xlsm', '.ods', '.pptx', '.pptm', '.odp',
+  '.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.jsonl', '.xml', '.yaml', '.yml',
+  '.html', '.htm', '.xhtml', '.log', '.ini', '.cfg', '.toml', '.rst', '.tex', '.sql', '.srt',
+  '.vtt', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.h', '.cs', '.go', '.rs', '.sh',
+  '.ps1', '.bat', '.doc', '.xls', '.ppt', '.rtf',
+].join(',')
 
 export type ChatEvent =
   | { type: 'user_message'; message: ChatMessage }
@@ -186,6 +214,7 @@ export type ChatEvent =
   | { type: 'token'; delta: string }
   | { type: 'done'; message: ChatMessage }
   | { type: 'error'; key: string; message: ChatMessage | null }
+  | { type: 'progress'; key: string; current: number; total: number; name: string }
 
 /** POST a message and call `onEvent` for every SSE event until the stream ends. */
 export async function streamMessage(
@@ -194,11 +223,12 @@ export async function streamMessage(
   onEvent: (event: ChatEvent) => void,
   signal: AbortSignal,
   protect = true,
+  attachmentIds: string[] = [],
 ): Promise<void> {
   const response = await request(
     'POST',
     `/chat/conversations/${conversationId}/messages`,
-    { content, protect },
+    { content, protect, attachment_ids: attachmentIds },
     signal,
   )
   if (!response.body) throw new ApiError('generic', 'empty stream')
@@ -212,6 +242,73 @@ export async function streamMessage(
       onEvent({ type: ev.event, ...data } as ChatEvent)
     }
   }
+}
+
+/** Upload one document as the raw body; the server extracts and analyses it right away. */
+export async function uploadAttachment(
+  conversationId: string,
+  file: Blob & { name: string },
+  protect: boolean,
+): Promise<Attachment> {
+  const token = await getToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const query = new URLSearchParams({ filename: file.name, protect: String(protect) })
+  let response: Response
+  try {
+    response = await fetch(`/api/v1/chat/conversations/${conversationId}/attachments?${query}`, {
+      method: 'POST',
+      headers,
+      body: file,
+    })
+  } catch {
+    throw new ApiError('network', 'network error')
+  }
+  if (response.status === 401) throw new ApiError('unauthorized', 'unauthorized')
+  if (!response.ok) {
+    let detail = 'document.failed'
+    try {
+      const json = (await response.json()) as { detail?: unknown }
+      if (typeof json.detail === 'string') detail = json.detail
+    } catch {
+      /* body is not JSON */
+    }
+    throw new ApiError('generic', detail)
+  }
+  return (await response.json()) as Attachment
+}
+
+// ---- resources (CPU / RAM / GPU plan) -----------------------------------------------------
+
+export interface LoadedModel {
+  name: string
+  size_bytes: number
+  vram_bytes: number
+  context_length: number | null
+  expires_at: string | null
+}
+
+export interface ResourceReport {
+  plan: {
+    num_thread: number
+    thread_source: 'share' | 'fixed'
+    cpu_share: number
+    expected_cpu_percent: number
+    logical_cpus: number
+    physical_cores: number
+    placement: 'cpu' | 'gpu' | 'auto'
+    keep_alive: string
+    num_ctx: number
+    doc_budget_chars: number
+  }
+  usage: {
+    cpu_percent: number
+    ram_total_bytes: number
+    ram_available_bytes: number
+    spia_rss_bytes: number
+  }
+  loaded_models: LoadedModel[]
+  measured_utc: number
 }
 
 export interface AppInfo {
@@ -232,6 +329,9 @@ export const api = {
   updateConversation: (id: string, patch: { title?: string; model?: string }) =>
     apiJson<Conversation>('PATCH', `/chat/conversations/${id}`, patch),
   deleteConversation: (id: string) => apiJson<void>('DELETE', `/chat/conversations/${id}`),
+  deleteAttachment: (conversationId: string, id: string) =>
+    apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
+  resources: () => apiGet<ResourceReport>('/resources'),
 }
 
 /** Test helper: forget the cached token. */

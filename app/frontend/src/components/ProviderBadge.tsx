@@ -23,6 +23,7 @@ export function ProviderBadge({ state }: { state: ProviderState | null }) {
   const { icon: Icon, className } = STYLE[state]
   return (
     <span className={`inline-flex items-center gap-1.5 font-medium ${className}`}>
+      {state === 'online' && <span aria-hidden className="live-dot mr-0.5" />}
       <Icon aria-hidden size={14} />
       {t(`provider.${state}`)}
     </span>

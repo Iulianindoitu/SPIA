@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from spia_app.config import Settings
 from spia_app.main import create_app
+from spia_app.resources import cpu_counts
 from spia_app.services.chat import ChatService
 from tests.conftest import CHAT_REPLY, CHAT_REQUESTS, TOKEN, make_ollama, refuse_connection
 
@@ -71,7 +72,12 @@ def test_history_is_sent_to_the_model(client: TestClient, auth: dict[str, str]) 
     send(client, auth, conv_id, "al doilea")
     last = CHAT_REQUESTS[-1]
     assert [m["content"] for m in last["messages"]] == ["primul", "".join(CHAT_REPLY), "al doilea"]
-    assert last["options"] == {"num_ctx": 16384}
+    # num_thread comes from SPIA_CPU_SHARE (spia_app.resources), never above the cores
+    _, physical = cpu_counts()
+    assert last["options"]["num_ctx"] == 16384
+    assert 1 <= last["options"]["num_thread"] <= physical
+    assert set(last["options"]) == {"num_ctx", "num_thread"}
+    assert last["keep_alive"] == "10m"  # the model leaves RAM after 10 idle minutes
     assert last["think"] is False
 
 
@@ -134,10 +140,10 @@ def test_num_gpu_setting_is_forwarded(settings: Settings, auth: dict[str, str]) 
     with TestClient(app, base_url="http://127.0.0.1") as client:
         conv_id = new_conversation(client, auth, "qwen3.6:35b")
         send(client, auth, conv_id, "salut")
-        assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384, "num_gpu": 0}
+        assert CHAT_REQUESTS[-1]["options"]["num_gpu"] == 0
         other = new_conversation(client, auth, "gemma4:12b-it-qat")
         send(client, auth, other, "salut")
-    assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384}  # no override for this model
+    assert "num_gpu" not in CHAT_REQUESTS[-1]["options"]  # no override for this model
 
 
 def test_cpu_default_and_threads_are_forwarded(settings: Settings, auth: dict[str, str]) -> None:

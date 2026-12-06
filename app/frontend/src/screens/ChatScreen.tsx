@@ -1,19 +1,45 @@
-import { CircleAlert, EyeOff, Plus, Send, Shield, ShieldOff, Square, Trash2 } from 'lucide-react'
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  BookOpen,
+  CircleAlert,
+  EyeOff,
+  Paperclip,
+  Plus,
+  Send,
+  Shield,
+  ShieldOff,
+  Square,
+  Trash2,
+} from 'lucide-react'
+import { type DragEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AttachmentChip } from '../components/AttachmentChip'
 import { DecisionCard, HighlightedText } from '../components/DecisionCard'
 import { Markdown } from '../components/Markdown'
 import {
   api,
   ApiError,
+  type Attachment,
   type ChatEvent,
   type ChatMessage,
   type Conversation,
+  DOCUMENT_ACCEPT,
   streamMessage,
+  uploadAttachment,
 } from '../lib/api'
 
 const MAX_CHARS = 20_000 // RF40
+const MAX_FILE_BYTES = 100 * 1024 * 1024 // SPIA_DOC_MAX_BYTES default; the server re-checks
+const MAX_ATTACHMENTS = 10
+
+/** A document chosen in the composer: uploading, analysed (attachment) or refused (error). */
+interface PendingDoc {
+  key: string
+  name: string
+  size: number
+  attachment?: Attachment
+  errorKey?: string
+}
 
 const ERROR_TEXT: Record<string, string> = {
   'provider.unreachable': 'provider.unreachableHelp',
@@ -22,6 +48,7 @@ const ERROR_TEXT: Record<string, string> = {
   'provider.model_not_found': 'provider.modelNotFoundHelp',
   'chat.busy': 'errors.busy',
   'input.invalid': 'errors.invalidInput',
+  'attachment.not_found': 'attach.error.not_found',
 }
 
 function errorText(key: string | null): string {
@@ -47,6 +74,17 @@ export function ChatScreen() {
       globalThis.localStorage?.setItem('spia.protection', on ? 'off' : 'on')
       return !on
     })
+  const [pending, setPending] = useState<PendingDoc[]>([])
+  const [dragging, setDragging] = useState(false)
+  // "Reading the whole document: part 2 of 5" while a long document is summarised.
+  const [reading, setReading] = useState<{ name: string; current: number; total: number } | null>(
+    null,
+  )
+  const [notice, setNotice] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  // Documents sent with the message being streamed, shown on the user's bubble at once.
+  const sentDocsRef = useRef<Attachment[]>([])
+  const creatingRef = useRef<Promise<string> | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   // A conversation created by `send` is already being filled by the stream: loading its
   // (still incomplete) history from the server would overwrite the live messages.
@@ -115,18 +153,105 @@ export function ChatScreen() {
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
+  const discardPending = () => {
+    for (const doc of pending) {
+      if (doc.attachment) {
+        void api.deleteAttachment(doc.attachment.conversation_id, doc.attachment.id).catch(() => {})
+      }
+    }
+    setPending([])
+  }
+
   const selectConversation = (id: string | null) => {
     if (streaming) return
     setError(null)
+    if (id !== activeId) discardPending()
+    creatingRef.current = null
     if (id === null) setMessages([])
     setActiveId(id)
+  }
+
+  /** The active conversation, created on first use (first message or first document). */
+  const ensureConversation = (): Promise<string> => {
+    if (activeId) return Promise.resolve(activeId)
+    // Two quick actions (drop two files, or a file then Send) must share one conversation.
+    creatingRef.current ??= api.createConversation(currentModel).then((conv) => {
+      skipLoadRef.current = conv.id
+      setConversations((prev) => [conv, ...prev])
+      setActiveId(conv.id)
+      setMessages([])
+      return conv.id
+    })
+    const creating = creatingRef.current
+    creating.catch(() => {
+      creatingRef.current = null
+    })
+    return creating
+  }
+
+  const addFiles = async (files: FileList | File[]) => {
+    const list = Array.from(files).slice(0, Math.max(0, MAX_ATTACHMENTS - pending.length))
+    if (list.length === 0 || !currentModel) return
+    setError(null)
+    let convId: string
+    try {
+      convId = await ensureConversation()
+    } catch {
+      setError('errors.generic')
+      return
+    }
+    const fresh = list.map((file) => ({
+      key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`,
+      name: file.name,
+      size: file.size,
+      errorKey: file.size > MAX_FILE_BYTES ? 'document.too_large' : undefined,
+    }))
+    setPending((prev) => [...prev, ...fresh])
+    await Promise.all(
+      list.map(async (file, i) => {
+        const doc = fresh[i]!
+        if (doc.errorKey) return
+        let update: Partial<PendingDoc>
+        try {
+          update = { attachment: await uploadAttachment(convId, file, protect) }
+        } catch (err) {
+          update = { errorKey: err instanceof ApiError ? err.message : 'document.failed' }
+        }
+        setPending((prev) => prev.map((d) => (d.key === doc.key ? { ...d, ...update } : d)))
+      }),
+    )
+  }
+
+  const removePending = (doc: PendingDoc) => {
+    setPending((prev) => prev.filter((d) => d.key !== doc.key))
+    if (doc.attachment) {
+      void api.deleteAttachment(doc.attachment.conversation_id, doc.attachment.id).catch(() => {})
+    }
+  }
+
+  const uploading = pending.some((d) => !d.attachment && !d.errorKey)
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setDragging(false)
+    if (!streaming && e.dataTransfer.files.length > 0) void addFiles(e.dataTransfer.files)
   }
 
   const onEvent = (ev: ChatEvent) => {
     switch (ev.type) {
       case 'user_message':
+        setMessages((prev) => [...prev, { ...ev.message, attachments: sentDocsRef.current }])
+        break
       case 'assistant':
+        setReading(null)
         setMessages((prev) => [...prev, ev.message])
+        break
+      case 'progress':
+        if (ev.key === 'document.reading') setReading(ev)
+        else if (ev.key === 'document.read_failed') {
+          setReading(null)
+          setNotice(t('chat.readFailed', { name: ev.name }))
+        } else setReading(null)
         break
       case 'analysis': {
         const { type: _type, ...analysis } = ev
@@ -170,23 +295,27 @@ export function ChatScreen() {
 
   const send = async () => {
     const content = draft
-    if (!content.trim() || content.length > MAX_CHARS || streaming || !currentModel) return
+    if (!content.trim() || content.length > MAX_CHARS || streaming || uploading || !currentModel)
+      return
     setError(null)
+    setNotice(null)
     setStreaming(true)
     const controller = new AbortController()
     abortRef.current = controller
+    const docs = pending.flatMap((d) => (d.attachment ? [d.attachment] : []))
     try {
-      let convId = activeId
-      if (!convId) {
-        const conv = await api.createConversation(currentModel)
-        convId = conv.id
-        skipLoadRef.current = conv.id
-        setConversations((prev) => [conv, ...prev])
-        setActiveId(conv.id)
-        setMessages([])
-      }
+      const convId = await ensureConversation()
       setDraft('')
-      await streamMessage(convId, content, onEvent, controller.signal, protect)
+      setPending([])
+      sentDocsRef.current = docs
+      await streamMessage(
+        convId,
+        content,
+        onEvent,
+        controller.signal,
+        protect,
+        docs.map((d) => d.id),
+      )
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setMessages((prev) =>
@@ -199,6 +328,7 @@ export function ChatScreen() {
       }
     } finally {
       abortRef.current = null
+      setReading(null)
       setStreaming(false)
       void reloadConversations()
     }
@@ -236,7 +366,7 @@ export function ChatScreen() {
             type="button"
             onClick={() => selectConversation(null)}
             disabled={streaming}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-60"
+            className="btn-shine flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-60"
           >
             <Plus aria-hidden size={16} />
             {t('chat.newConversation')}
@@ -255,8 +385,8 @@ export function ChatScreen() {
                 type="button"
                 onClick={() => selectConversation(c.id)}
                 aria-current={c.id === activeId ? 'true' : undefined}
-                className={`flex-1 truncate rounded-md px-2 py-1.5 text-left text-sm ${
-                  c.id === activeId ? 'bg-surface-2 font-medium' : 'hover:bg-surface-2'
+                className={`nav-item flex-1 truncate rounded-md px-2 py-1.5 text-left text-sm ${
+                  c.id === activeId ? 'font-medium' : 'text-muted hover:text-text'
                 }`}
               >
                 {c.title || t('chat.untitled')}
@@ -335,6 +465,29 @@ export function ChatScreen() {
               <MessageItem key={m.id} message={m} />
             ))}
           </ol>
+          {reading && (
+            <div
+              role="status"
+              className="animate-fade-up mx-auto mt-4 max-w-3xl rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-sm"
+            >
+              <p className="flex items-center gap-2 font-medium">
+                <BookOpen aria-hidden size={16} className="animate-pulse text-accent" />
+                {t('chat.reading', reading)}
+              </p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="progress-sheen h-full rounded-full bg-accent transition-[width] duration-700"
+                  style={{ width: `${(100 * (reading.current - 0.5)) / reading.total}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-muted">{t('chat.readingHint')}</p>
+            </div>
+          )}
+          {notice && (
+            <p role="status" className="mx-auto mt-3 max-w-3xl text-xs text-warn">
+              {notice}
+            </p>
+          )}
           <div ref={bottomRef} />
         </div>
 
@@ -345,8 +498,63 @@ export function ChatScreen() {
           </p>
         )}
 
-        <div className="border-t border-border px-6 py-3">
+        <div
+          className={`border-t px-6 py-3 ${dragging ? 'border-accent bg-accent/5' : 'border-border'}`}
+          onDragOver={(e) => {
+            e.preventDefault()
+            if (!streaming) setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+        >
+          {pending.length > 0 && (
+            <ul className="mx-auto mb-2 grid max-w-3xl gap-1.5" aria-label={t('attach.list')}>
+              {pending.map((d) => (
+                <li key={d.key}>
+                  <AttachmentChip
+                    name={d.name}
+                    sizeBytes={d.size}
+                    pages={d.attachment?.pages}
+                    truncated={d.attachment?.truncated}
+                    longDocument={d.attachment?.long_document}
+                    hasSummary={d.attachment?.has_summary}
+                    analysis={d.attachment?.analysis}
+                    uploading={!d.attachment && !d.errorKey}
+                    errorKey={d.errorKey}
+                    onRemove={streaming ? undefined : () => removePending(d)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {dragging && (
+            <p className="mx-auto mb-2 max-w-3xl text-center text-xs text-accent">
+              {t('attach.drop')}
+            </p>
+          )}
           <div className="mx-auto flex max-w-3xl items-end gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={DOCUMENT_ACCEPT}
+              className="hidden"
+              data-testid="file-input"
+              onChange={(e) => {
+                if (e.target.files) void addFiles(e.target.files)
+                e.target.value = '' // the same file can be chosen again
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={streaming || !currentModel || pending.length >= MAX_ATTACHMENTS}
+              aria-label={t('attach.add')}
+              title={t('attach.addHint')}
+              className="rounded-md border border-border p-2 text-muted hover:text-text disabled:opacity-50"
+            >
+              <Paperclip aria-hidden size={16} />
+            </button>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -369,8 +577,8 @@ export function ChatScreen() {
               <button
                 type="button"
                 onClick={() => void send()}
-                disabled={!draft.trim() || draft.length > MAX_CHARS || !currentModel}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-50"
+                disabled={!draft.trim() || draft.length > MAX_CHARS || !currentModel || uploading}
+                className="btn-shine inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-50"
               >
                 <Send aria-hidden size={14} />
                 {t('chat.send')}
@@ -396,7 +604,24 @@ function MessageItem({ message: m }: { message: ChatMessage }) {
   const { t } = useTranslation()
   if (m.role === 'user') {
     return (
-      <li className="flex flex-col items-end">
+      <li className="animate-fade-up flex flex-col items-end">
+        {m.attachments && m.attachments.length > 0 && (
+          <ul className="mb-1 grid w-full max-w-[85%] gap-1" aria-label={t('attach.list')}>
+            {m.attachments.map((a) => (
+              <li key={a.id}>
+                <AttachmentChip
+                  name={a.filename}
+                  sizeBytes={a.size_bytes}
+                  pages={a.pages}
+                  truncated={a.truncated}
+                  longDocument={a.long_document}
+                  hasSummary={a.has_summary}
+                  analysis={a.analysis}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         <div
           className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2 text-sm [overflow-wrap:anywhere] ${
             m.status === 'blocked'
@@ -417,7 +642,7 @@ function MessageItem({ message: m }: { message: ChatMessage }) {
   }
   const seconds = m.duration_ms != null ? (m.duration_ms / 1000).toFixed(1) : null
   return (
-    <li className="flex">
+    <li className="animate-fade-up flex">
       <div className="max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm [overflow-wrap:anywhere]">
         <span className="sr-only">{t('chat.assistant')}: </span>
         {m.content ? <Markdown text={m.content} /> : null}

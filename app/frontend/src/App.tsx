@@ -36,10 +36,12 @@ export default function App() {
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
       <main className={`min-w-0 flex-1 ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <ErrorBoundary key={screen}>
+          <div key={screen} className="animate-fade-in h-full">
           {screen === 'chat' && <ChatScreen />}
           {screen === 'models' && <ModelsScreen />}
           {screen === 'settings' && <SettingsScreen />}
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
+          </div>
         </ErrorBoundary>
       </main>
     </div>

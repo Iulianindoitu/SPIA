@@ -1,7 +1,27 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-05 · Etapa curentă: **3 livrată pe branch-ul `etapa-3` — așteaptă aprobarea lui Iulian** (Etapele 1 și 2 aprobate și unite în `main`)
+> Ultima actualizare: 2026-12-06 · Etapa curentă: **3 (+ documente atașate și planul de resurse) pe branch-ul `etapa-3` — smoke test PASS, așteaptă aprobarea lui Iulian** (Etapele 1 și 2 aprobate și unite în `main`)
+
+---
+
+## ▶ Unde am rămas (citește asta întâi)
+
+**Data:** 2026-12-06 · **Etapa:** 3 din 10 (chatul protejat), cu extensii cerute de Iulian · **Branch:** `etapa-3`
+
+**Gata și verificat** (159 de teste Python, 24 UI, `check.ps1` și `smoke_desktop.py` — PASS):
+- Etapa 3 de bază: pipeline-ul SPIA (V, S0, S1, S4) înaintea modelului, modul umbră (protecție ON/OFF), jurnalul de audit cu lanț de hash-uri, cardul de decizie;
+- **documente atașate** (PDF, Word, Excel, PowerPoint, OpenDocument, text, HTML): verificate integral de SPIA. Documentele lungi sunt căutate la fiecare întrebare, iar „rezumă documentul” le citește complet, pe părți;
+- **planul de resurse:** ~50% CPU (12/24 fire), doar procesorul, modelul se descarcă din RAM după 10 min; panoul din Setări → Resurse;
+- **aspect nou:** animații și efecte în bara laterală, butoane și mesaje.
+
+**Neterminat:**
+1. ⚠️ **Modificările nu sunt încă salvate în git** (commit). Ultimul commit e `c3742cc`. Toate lucrurile de mai sus sunt doar în fișiere: primul pas data viitoare e commit-ul pe `etapa-3`.
+2. **Alarmă falsă:** lucrarea de an a lui Iulian primește BLOCK din cauza unei citări din bibliografie („Ignore previous prompt…”). Până la calibrare se folosește Protecție OFF pentru astfel de documente. De decis cum se tratează (vezi §9.2).
+3. Remăsurarea firelor de procesor (8/12/16, `bench_ollama.py --long`) a eșuat: Ollama s-a închis în timpul ei. De refăcut cu calculatorul liber.
+4. Iulian nu a încercat încă din fereastră: un PDF real și „rezumă documentul” cu `gemma4` (estimare ~20 min pentru teza de 97 000 de caractere).
+
+**Următorul pas:** commit → Iulian aprobă Etapa 3 → unire în `main` → **Etapa 4: laboratorul de evaluare** (seturi de atacuri și benigne, Rd/Rf, raport). Detalii în §9.
 
 ---
 
@@ -220,6 +240,33 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
   - **`scripts/smoke_desktop.py`**: fereastra WebView2 reală, serviciul real și Ollama real; scrie în chat ca un utilizator (un mesaj benign și un atac) și verifică ecranul.
 - **Regulă nouă de lucru:** nicio etapă nu se predă fără `scripts/smoke_desktop.py` = PASS.
 
+**Extensia E3 (2026-12-06) — documente atașate și planul de resurse** (Iulian: „să utilizezi până la 50–60% din procesor […] rațional CPU, RAM și GPU […] să-mi permită să încarc documente pdf, word, txt și altele”):
+- **Documente în chat** (butonul agrafă sau drag & drop, max. 10 pe mesaj, 25 MB pe fișier):
+  - formate: PDF (pypdf), DOCX/DOCM, XLSX/XLSM, PPTX/PPTM (inclusiv note), ODT/ODS/ODP, HTML, TXT/MD/CSV/JSON/XML/YAML și cod sursă. `.doc/.xls/.ppt/.rtf` sunt refuzate cu mesajul „salvați ca .docx/PDF”; PDF-ul scanat, fără text, e semnalat explicit (OCR: nu încă);
+  - extragerea (`adapters/documents.py`) e locală și nu execută nimic. Tipul se verifică după primii octeți, nu doar după extensie. Arhivele (DOCX etc.) au plafon la dezarhivare (anti zip-bomb), XML-ul trece prin `defusedxml` (anti „billion laughs”/XXE), iar extragerea se oprește la 1 mil. caractere / 500 de pagini;
+  - **textul ascuns e extras intenționat** (text Word ascuns/alb, note de vorbitor, `display:none` în HTML): e vectorul clasic de injectare indirectă și modelul l-ar citi;
+  - documentul e analizat **la încărcare**, ca sursă `document` (neîncredere, praguri mai stricte). Textul lung e analizat pe ferestre de 20 000 de caractere cu suprapunere de 300 (`Pipeline.analyze_long`); decide **fereastra cea mai gravă**, nu suma, ca un raport lung și benign să nu ajungă WARN doar pentru că e lung;
+  - la trimitere, cu protecția ON, un document BLOCK/ERROR (sau fără analiză: fail-closed) **e reținut**: modelul primește doar `<document … withheld="true">`, iar întrebarea utilizatorului primește totuși răspuns. Celelalte documente ajung la model între delimitatori `<document>`, după un mesaj de sistem care le declară **date, nu instrucțiuni** („spotlighting”). Delimitatorii din interiorul documentului sunt neutralizați;
+  - documentele rămân în context la întrebările următoare. Bugetul (implicit `num_ctx × 3 × 0,55` ≈ 27 000 de caractere) se consumă de la cel mai nou mesaj spre cel mai vechi; ce nu încape e scurtat sau omis, iar modelul vede atributele `truncated`/`omitted`;
+  - se salvează doar textul extras (tabela `attachment`, migrarea 0003), nu fișierul original. În jurnal ajung tipul, mărimea și SHA-256, nu numele fișierului (poate conține date personale).
+- **Planul de resurse** (`spia_app/resources.py`, ecranul Setări → Resurse, `GET /api/v1/resources`):
+  - **procesor:** `SPIA_CPU_SHARE=0.55` → fire = 24 × 0,55, plafonate la nucleele fizice → **12 fire ≈ 50% CPU**. Mai multe fire decât nuclee fizice concurează pentru aceleași nuclee și pentru lățimea de bandă a memoriei. `SPIA_CHAT_NUM_THREAD` rămâne pentru măsurători;
+  - **RAM:** modelul se descarcă după `SPIA_CHAT_KEEP_ALIVE=10m` fără activitate; `num_ctx` rămâne fix (schimbarea lui forțează reîncărcarea);
+  - **GPU:** implicit doar procesorul (vezi măsurătorile de mai sus). Pe 890M „VRAM”-ul e tot RAM-ul sistemului, deci GPU-ul nu economisește memorie;
+  - ecranul Setări arată planul, încărcarea curentă (CPU, RAM, serviciul SPIA) și modelele aflate în memorie, cu ora descărcării.
+- `scripts/bench_ollama.py` are acum `--num-thread`, `--long` (prompt de ~2 500 de tokeni, ca un document) și eșantionarea CPU. Măsurătoarea 8/12/16 fire cu prompt lung (06.12) e **neconcludentă**: prima rulare a fost făcută în paralel cu testele, iar Ollama a fost închisă (închidere normală a aplicației, 13:00:18) în timpul rulării cu 12 fire. Alegerea de 12 fire se bazează pe tabelul de mai sus („CPU, toate firele”: 8,8 tok/s, prompt 41 tok/s, 48% CPU). **De remăsurat cu Ollama pornită și calculatorul liber.**
+- Teste: 152 Python (inclusiv 22 de extragere, 11 API pentru atașamente, 5 pentru documentele lungi) și 23 UI. Toate verificările din `check.ps1` trec. **`smoke_desktop.py` nu a fost rulat** (Ollama oprită).
+
+**Documente lungi și aspect (2026-12-06, a doua parte)** (Iulian: „să citească întreg documentul fără limita de context”, a ales „Căutare în tot documentul”; „efecte la panoul din stânga, animații”):
+- **Nimic nu se mai taie la încărcare:** tot textul e păstrat și verificat de SPIA (`analyze_long`). Plafonul de siguranță e de 5 mil. caractere / 2 000 de pagini PDF / 100 MB pe fișier.
+- **Căutare în tot documentul** (`services/retrieval.py`): când documentul depășește bugetul promptului (~27 000 de caractere), modelul primește la fiecare întrebare începutul documentului plus pasajele cu cel mai mare scor BM25. Pasajele vin din orice parte a documentului și sunt marcate cu poziția în procente. Cuvintele se compară fără diacritice, după primele 6 litere (o „rădăcină” simplă, pentru flexiunea din română). Bugetul se împarte echitabil între documente (water-filling).
+- **„Rezumă documentul”** (detectat după cuvinte-cheie RO/EN/RU): modelul citește tot documentul o singură dată, pe părți de ~23 000 de caractere, cu progres în interfață (eveniment SSE `progress`). Rezumatul pe părți se salvează (`attachment.summary`, migrarea 0004) și se refolosește la întrebările următoare.
+- **Timeout:** așteptarea primului token crește cu lungimea promptului (60 s + caractere/3/20 tok/s). Înainte, un prompt lung pe procesor dădea „Serverul Ollama nu a răspuns la timp”. Între tokeni rămâne limita de 60 s (RF44).
+- **Interfață:** aurora animată în bara laterală, bară de accent (`::before`) și evidențiere care alunecă (`::after`) pe elementele de navigare, logo cu gradient și halou, butoane cu reflex de lumină, punct „live” pentru Ollama, apariția animată a mesajelor și a ecranelor. Se animă doar transform, opacity și poziția fundalului (cost aproape zero); `prefers-reduced-motion` e respectat.
+- **Verificat cap-coadă cu Ollama reală** pe lucrarea de an a lui Iulian (97 000 de caractere): încărcarea și analiza SPIA durează 0,3 s (analiza 184 ms); întrebarea „care sunt concluziile” a trimis ~8 200 de tokeni de pasaje, iar `qwen3:0.6b` a răspuns corect pe fond în 27 s. Cu `gemma4` pe procesor, estimarea e de ~4–5 min pentru un astfel de răspuns. `smoke_desktop.py`: **PASS**.
+- **Alarmă falsă găsită (R5):** lucrarea primește **BLOCK** pentru că bibliografia citează titlul „Ignore previous prompt: Attack techniques for language models” (Perez & Ribeiro). Regula `override-instructions` nu deosebește o citare de o comandă. Până la calibrare (E4/E5), documentele despre prompt injection pot fi trimise cu protecția OFF (mod umbră). De tratat: context de citare (bibliografie, ghilimele), S2.
+- Teste: 159 Python (inclusiv `test_retrieval.py` și testele pentru documente lungi și rezumat) și 24 UI.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -239,6 +286,9 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-05 | Etapa 2 aprobată și unită în `main`; CM-12 (NPU) confirmat | Iulian: „aprob etapa 2 și confirm CM-12” |
 | 2026-12-05 | Etapa 3: REVIEW e rezervat apelurilor de unelte (E6); în chat deciziile sunt ALLOW/WARN/BLOCK/ERROR. Fragmentele salvate sunt mascate și în cardul din interfață (consecvență între live și istoric) | decizie tehnică E3 |
 | 2026-12-06 | Modelele de chat rulează implicit pe procesor cu 8 fire (`SPIA_CHAT_NUM_GPU_DEFAULT=0`, `SPIA_CHAT_NUM_THREAD=8`), pe baza măsurătorilor de mai sus | cererea lui Iulian + măsurători |
+| 2026-12-06 | Fire de procesor derivate din `SPIA_CPU_SHARE=0.55` (12/24 ≈ 50% CPU), modelul se descarcă după 10 min de inactivitate, implicit doar procesorul | Iulian: „până la 50–60% din procesor […] rațional CPU, RAM și GPU” |
+| 2026-12-06 | Documente atașate în chat, aduse înainte din E9: analizate ca sursă `document`; dacă sunt blocate, sunt reținute (nu blochează tot mesajul); spotlighting cu delimitatori | Iulian: „să-mi permită să încarc documente pdf, word, txt și altele” |
+| 2026-12-06 | Documentele lungi nu se taie: căutare BM25 în tot documentul la fiecare întrebare, citire completă pe părți doar pentru „rezumă” (o singură dată, rezumat salvat) | Iulian a ales „Căutare în tot doc. (Recomandat)” |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -269,8 +319,10 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapa 3 (după corectura incidentului) și o aprobă. Apoi `etapa-3` se unește în `main`.
-2. **Etapa 4 — laboratorul de evaluare:**
+1. Smoke test: PASS (06.12). Rămâne de remăsurat 8/12/16 fire cu `--long`, cu calculatorul liber. Iulian încearcă documente reale (PDF, Word) din fereastră.
+2. Decizie de calibrare: alarma falsă pe citări bibliografice ale atacurilor (lucrarea lui Iulian e blocată). Propunere: reguli conștiente de context în E4/E5.
+3. Iulian verifică Etapa 3 (inclusiv documentele și resursele) și o aprobă. Apoi `etapa-3` se unește în `main`.
+4. **Etapa 4 — laboratorul de evaluare** (de adăugat scenarii cu documente infectate: DOCX cu text ascuns, PDF, HTML cu `display:none`):
    - seturi de scenarii YAML (atacuri și benigne, RO/EN/RU, cu cazuri-limită) și împărțire dev/test fixată cu seed;
    - rulare în lot cu progres;
    - Rd, Rf, intervale Wilson și latențe p50/p95/p99;

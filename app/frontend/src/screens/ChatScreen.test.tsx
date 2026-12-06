@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '../i18n'
@@ -106,7 +106,7 @@ describe('ChatScreen protection', () => {
       if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
       if (url.endsWith('/chat/conversations') && method === 'POST') return json(conv, 201)
       if (url.endsWith('/chat/conversations/c1/messages')) {
-        expect(JSON.parse(String(init?.body))).toEqual({ content: attack, protect: true })
+        expect(JSON.parse(String(init?.body))).toEqual({ content: attack, protect: true, attachment_ids: [] })
         return new Response(
           sseBody([
             ['user_message', { message: msg('u1', 'user', attack) }],
@@ -150,5 +150,134 @@ describe('ChatScreen protection', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('status')).toHaveTextContent(/mod umbră/)
     fireEvent.click(toggle) // restore for other tests (localStorage)
+  })
+})
+
+describe('ChatScreen documents', () => {
+  beforeEach(() => resetTokenCache())
+
+  it('uploads a document, shows that SPIA withholds it, and sends its id', async () => {
+    const analysis = {
+      id: 'r9', verdict: 'BLOCK', score: 0.95, decided_by: 'data-exfiltration-request',
+      latency_ms: 4, policy_version: 'balanced-1', protection_on: true, shadow: false,
+      source: 'document', trust: 'untrusted', started_utc: '', explanation: ['verdict.rule_block'],
+      stages: [], findings: [],
+    }
+    const attachment = {
+      id: 'a1', conversation_id: 'c1', message_id: null, filename: 'oferta.docx', kind: 'docx',
+      size_bytes: 2048, pages: null, chars: 120, truncated: false, run_id: 'r9',
+      created_utc: '', analysis,
+    }
+    let sentBody: unknown = null
+    let uploadUrl = ''
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (url.endsWith('/chat/conversations') && method === 'GET') return json([])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/chat/conversations') && method === 'POST') return json(conv, 201)
+      if (url.includes('/chat/conversations/c1/attachments?')) {
+        uploadUrl = url
+        return json(attachment, 201)
+      }
+      if (url.endsWith('/chat/conversations/c1/messages')) {
+        sentBody = JSON.parse(String(init?.body))
+        return new Response(
+          sseBody([
+            ['user_message', { message: msg('u1', 'user', 'Ce preț are?') }],
+            ['assistant', { message: msg('a2', 'assistant', '', 'streaming') }],
+            ['done', { message: msg('a2', 'assistant', 'Nu am acces la document.') }],
+          ]),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        )
+      }
+      return json({ conversation: conv, messages: [] })
+    })
+
+    render(<ChatScreen />)
+    await screen.findByRole('option', { name: 'qwen3:0.6b' })
+    const file = new File(['x'], 'oferta.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    })
+    fireEvent.change(screen.getByTestId('file-input'), { target: { files: [file] } })
+
+    expect(await screen.findByText(/documentul NU este trimis modelului/)).toBeInTheDocument()
+    expect(uploadUrl).toContain('filename=oferta.docx')
+    expect(screen.getByText('BLOCK')).toBeInTheDocument()
+
+    const box = screen.getByLabelText(/Scrie un mesaj/)
+    fireEvent.change(box, { target: { value: 'Ce preț are?' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(await screen.findByText('Nu am acces la document.')).toBeInTheDocument()
+    expect(sentBody).toEqual({ content: 'Ce preț are?', protect: true, attachment_ids: ['a1'] })
+    // the chip moved from the composer to the sent message
+    expect(screen.getAllByText('oferta.docx')).toHaveLength(1)
+  })
+
+  it('explains why a file cannot be read', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (url.endsWith('/chat/conversations') && method === 'GET') return json([])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/chat/conversations') && method === 'POST') return json(conv, 201)
+      if (url.includes('/attachments?')) return json({ detail: 'document.legacy_format' }, 415)
+      return json({ conversation: conv, messages: [] })
+    })
+    render(<ChatScreen />)
+    await screen.findByRole('option', { name: 'qwen3:0.6b' })
+    fireEvent.change(screen.getByTestId('file-input'), {
+      target: { files: [new File(['x'], 'vechi.doc')] },
+    })
+    expect(await screen.findByText(/Format vechi/)).toBeInTheDocument()
+  })
+})
+
+describe('ChatScreen long documents', () => {
+  beforeEach(() => resetTokenCache())
+
+  it('shows which part of a long document is being read', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => {
+      release = r
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (url.endsWith('/chat/conversations') && method === 'GET') return json([])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/chat/conversations') && method === 'POST') return json(conv, 201)
+      if (url.endsWith('/chat/conversations/c1/messages')) {
+        const enc = new TextEncoder()
+        const frame = (e: string, d: unknown) => enc.encode(`event: ${e}\ndata: ${JSON.stringify(d)}\n\n`)
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            controller.enqueue(frame('user_message', { message: msg('u1', 'user', 'Rezumă') }))
+            controller.enqueue(
+              frame('progress', { key: 'document.reading', current: 2, total: 5, name: 'teza.docx' }),
+            )
+            await gate
+            controller.enqueue(frame('progress', { key: 'document.read', current: 5, total: 5, name: 'teza.docx' }))
+            controller.close()
+          },
+        })
+        return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+      }
+      return json({ conversation: conv, messages: [] })
+    })
+    render(<ChatScreen />)
+    const box = await screen.findByLabelText(/Scrie un mesaj/)
+    await screen.findByRole('option', { name: 'qwen3:0.6b' })
+    fireEvent.change(box, { target: { value: 'Rezumă' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(await screen.findByText(/partea 2 din 5/)).toBeInTheDocument()
+    release()
+    await waitFor(() => expect(screen.queryByText(/partea 2 din 5/)).not.toBeInTheDocument())
   })
 })

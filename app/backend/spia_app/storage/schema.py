@@ -108,6 +108,37 @@ finding = Table(
     Index("ix_finding_run_id", "run_id"),
 )
 
+# --- documents attached to chat messages (indirect injection surface, RF02) -------------
+
+attachment = Table(
+    "attachment",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "conversation_id",
+        String(36),
+        ForeignKey("conversation.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    # NULL until the message is sent: an upload is analysed before the user presses Send.
+    Column("message_id", String(36), ForeignKey("message.id", ondelete="CASCADE")),
+    Column("filename", String(255), nullable=False),
+    Column("kind", String(20), nullable=False),
+    Column("size_bytes", Integer, nullable=False),
+    Column("sha256", String(64), nullable=False),
+    Column("pages", Integer),
+    Column("chars", Integer, nullable=False),  # characters of the text given to the model
+    Column("truncated", Boolean, nullable=False),  # text cut to the prompt budget
+    Column("text", Text, nullable=False),  # extracted text; the original file is not kept
+    # Summary of the whole document, built part by part when the user asks for one
+    # (a long document is otherwise given to the model as excerpts, see services/retrieval).
+    Column("summary", Text),
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="SET NULL")),
+    Column("created_utc", String(30), nullable=False),
+    Index("ix_attachment_conversation_id", "conversation_id"),
+    Index("ix_attachment_message_id", "message_id"),
+)
+
 event = Table(
     "event",
     metadata,

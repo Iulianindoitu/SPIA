@@ -17,7 +17,9 @@ from spia_app.adapters.ollama import OllamaClient
 from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
 from spia_app.config import Settings
+from spia_app.resources import make_plan
 from spia_app.services.chat import ChatService
+from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
@@ -43,6 +45,8 @@ def create_app(
     masker = Masker(load_or_create_key(settings.data_dir))
     audit_log = AuditLog(db, masker)
     runs = RunRepository(db, masker)
+    attachments = AttachmentRepository(db)
+    plan = make_plan(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -67,8 +71,17 @@ def create_app(
     app.state.pipeline = pipeline
     app.state.audit = audit_log
     app.state.runs = runs
+    app.state.attachments = attachments
+    app.state.resources = plan
     app.state.chat_service = ChatService(
-        chat_repo, ollama_client, settings, lambda: app.state.pipeline, runs, audit_log
+        chat_repo,
+        ollama_client,
+        settings,
+        lambda: app.state.pipeline,
+        runs,
+        audit_log,
+        attachments,
+        plan,
     )
 
     # Reject requests whose Host header is not the loopback service (DNS-rebinding defence).

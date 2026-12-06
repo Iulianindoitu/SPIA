@@ -12,6 +12,9 @@ dependencies = [
     "pywebview>=5.3",
     "sqlalchemy>=2.0",
     "alembic>=1.14",
+    "pypdf>=5",
+    "psutil>=6",
+    "defusedxml>=0.7",
 ]
 
 [project.scripts]

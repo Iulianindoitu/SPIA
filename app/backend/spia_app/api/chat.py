@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from spia_app.adapters.documents import DocumentError
 from spia_app.security import UiAuth
 from spia_app.services.chat import ChatService
+from spia_app.storage.attachments_repo import Attachment
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 
@@ -31,6 +33,7 @@ class ConversationPatch(BaseModel):
 
 class MessageWithAnalysis(Message):
     analysis: RunSummary | None = None
+    attachments: list[Attachment] = Field(default_factory=list)
 
 
 class ConversationDetail(BaseModel):
@@ -41,6 +44,9 @@ class ConversationDetail(BaseModel):
 class NewMessage(BaseModel):
     content: MessageText = Field(description="User message, 1 - 20 000 characters")
     protect: bool = Field(default=True, description="Protection ON; OFF = shadow mode (CM-03)")
+    attachment_ids: list[str] = Field(
+        default_factory=list, max_length=10, description="Uploaded, not yet sent documents"
+    )
 
 
 def _repo(request: Request) -> ChatRepository:
@@ -77,11 +83,25 @@ def get_conversation(request: Request, conversation_id: str, _: UiAuth) -> Conve
     conv = _get_or_404(repo, conversation_id)
     messages = repo.messages(conversation_id)
     runs: RunRepository = request.app.state.runs
-    analyses = runs.summaries(m.run_id for m in messages if m.run_id)
+    by_message = request.app.state.attachments.for_conversation(conversation_id)
+    run_ids = [m.run_id for m in messages if m.run_id]
+    run_ids += [a.run_id for atts in by_message.values() for a in atts if a.run_id]
+    analyses = runs.summaries(run_ids)
+
+    def public(message_id: str) -> list[Attachment]:
+        service = _service(request)
+        return [
+            service.public(a, analyses.get(a.run_id or "")) for a in by_message.get(message_id, [])
+        ]
+
     return ConversationDetail(
         conversation=conv,
         messages=[
-            MessageWithAnalysis(**m.model_dump(), analysis=analyses.get(m.run_id or ""))
+            MessageWithAnalysis(
+                **m.model_dump(),
+                analysis=analyses.get(m.run_id or ""),
+                attachments=public(m.id),
+            )
             for m in messages
         ],
     )
@@ -115,8 +135,72 @@ async def send_message(
     conv = _get_or_404(_repo(request), conversation_id)
     if service.is_busy(conv.id):  # fast path; the stream re-checks atomically
         raise HTTPException(status.HTTP_409_CONFLICT, detail="chat.busy")
+    attachments = service.pending_attachments(conv.id, body.attachment_ids)
+    if len(attachments) != len(set(body.attachment_ids)):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="attachment.not_found")
     return StreamingResponse(
-        service.answer(conv, body.content, protect=body.protect),
+        service.answer(conv, body.content, protect=body.protect, attachments=attachments),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+# ---- attached documents ------------------------------------------------------------------
+
+FileName = Annotated[str, StringConstraints(min_length=1, max_length=255, strip_whitespace=True)]
+
+
+async def _read_body(request: Request, limit: int) -> bytes:
+    """The raw request body, refused as soon as it passes ``limit`` bytes."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="document.too_large")
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="document.too_large")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+@router.post("/conversations/{conversation_id}/attachments", status_code=status.HTTP_201_CREATED)
+async def upload_attachment(
+    request: Request,
+    conversation_id: str,
+    _: UiAuth,
+    filename: Annotated[FileName, Query(description="Original file name, with extension")],
+    protect: bool = True,
+) -> Attachment:
+    """Upload one document as the raw request body (application/octet-stream).
+
+    The text is extracted and analysed by SPIA right away (source ``document``), so the
+    user sees the verdict before sending the message.
+    """
+    conv = _get_or_404(_repo(request), conversation_id)
+    data = await _read_body(request, request.app.state.settings.doc_max_bytes)
+    try:
+        return await _service(request).ingest_document(conv, filename, data, protect=protect)
+    except DocumentError as err:
+        code = (
+            status.HTTP_413_CONTENT_TOO_LARGE
+            if err.key == "document.too_large_unpacked"
+            else status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+            if err.key in {"document.unsupported", "document.legacy_format", "document.wrong_type"}
+            else status.HTTP_422_UNPROCESSABLE_CONTENT
+        )
+        raise HTTPException(code, detail=err.key) from err
+
+
+@router.delete(
+    "/conversations/{conversation_id}/attachments/{attachment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_attachment(
+    request: Request, conversation_id: str, attachment_id: str, _: UiAuth
+) -> Response:
+    """Only documents not yet sent can be removed; sent ones are part of the history."""
+    if not request.app.state.attachments.delete_pending(conversation_id, attachment_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="attachment.not_found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

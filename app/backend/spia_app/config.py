@@ -47,11 +47,31 @@ class Settings(BaseSettings):
     # 9 tok/s as the Radeon 890M, uses ~2 GB less RAM, keeps the iGPU (which also draws the
     # screen) free and loads reliably, so the local .env sets 0.
     chat_num_gpu_default: int | None = Field(default=None, ge=0)
-    # CPU threads for generation (None = Ollama decides; 8 leaves cores for the desktop).
+    # CPU threads for generation. None = derived from ``cpu_share`` (spia_app.resources);
+    # a number here overrides the share, e.g. for measurements.
     chat_num_thread: int | None = Field(default=None, ge=1, le=64)
+    # Share of the processor the model may use (0.55 = up to ~55% of all logical CPUs), so
+    # the rest of the computer stays responsive while SPIA answers.
+    cpu_share: float = Field(default=0.55, gt=0.0, le=1.0)
+    # How long the model stays in RAM after the last answer ("10m", "1h", "0" = unload at
+    # once, "-1" = never). Ollama's default is 5 minutes.
+    chat_keep_alive: str = Field(default="10m", pattern=r"^(-1|0|\d+(\.\d+)?(s|m|h))$")
 
     def num_gpu_for(self, model: str) -> int | None:
         return self.chat_num_gpu_by_model.get(model, self.chat_num_gpu_default)
+
+    # Attached documents (stage 3 extension)
+    doc_max_bytes: int = Field(default=100 * 1024 * 1024, ge=1024)
+    # Characters of document text placed in one prompt (all attachments together). None =
+    # derived from chat_num_ctx, leaving room for the conversation and the answer.
+    doc_context_chars: int | None = Field(default=None, ge=1000)
+
+    @property
+    def doc_budget_chars(self) -> int:
+        if self.doc_context_chars is not None:
+            return self.doc_context_chars
+        # ~3 characters per token for Romanian/English prose; 55% of the window for documents.
+        return int(self.chat_num_ctx * 3 * 0.55)
 
     # Protection (stage 3)
     policy_dir: Path = _DEFAULT_POLICY_DIR

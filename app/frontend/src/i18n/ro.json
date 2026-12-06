@@ -77,7 +77,10 @@
     "stats": "{{tokens}} tokeni · {{seconds}} s",
     "tooLong": "{{count}} / 20 000 de caractere",
     "blockedImage": "imagine externă neîncărcată",
-    "noModels": "Niciun model instalat"
+    "noModels": "Niciun model instalat",
+    "reading": "Citesc tot documentul „{{name}}”: partea {{current}} din {{total}}…",
+    "readingHint": "Pe procesor durează câteva minute; poți apăsa Oprește oricând.",
+    "readFailed": "Citirea completă a documentului „{{name}}” a eșuat; răspund din pasajele relevante."
   },
   "verdict": {
     "ALLOW": "Permis",
@@ -164,5 +167,58 @@
     "off": "OFF",
     "offBanner": "Protecție dezactivată — mod umbră: SPIA analizează și jurnalizează, dar nu blochează.",
     "toggle": "Comută protecția SPIA"
+  },
+  "attach": {
+    "add": "Atașează documente",
+    "addHint": "Atașează documente (PDF, Word, Excel, PowerPoint, OpenDocument, text, HTML…); le poți și trage aici",
+    "drop": "Eliberează pentru a atașa: documentele sunt analizate de SPIA înainte să ajungă la model.",
+    "list": "Documente atașate",
+    "remove": "Elimină {{name}}",
+    "analysing": "se analizează…",
+    "withheld": "Blocat de SPIA: documentul NU este trimis modelului.",
+    "shadowPassed": "Protecție OFF: documentul ar fi fost blocat, dar ajunge la model.",
+    "truncated": "Document foarte mare: textul a fost citit doar până la limita de siguranță (5 milioane de caractere).",
+    "error": {
+      "failed": "Documentul nu a putut fi citit.",
+      "empty": "Fișierul este gol.",
+      "unsupported": "Tip de fișier nesuportat.",
+      "legacy_format": "Format vechi (.doc, .xls, .ppt, .rtf): salvați-l ca .docx, .xlsx, .pptx sau PDF.",
+      "wrong_type": "Conținutul nu corespunde extensiei fișierului.",
+      "no_text": "Documentul nu conține text.",
+      "no_text_pdf": "PDF fără text (probabil scanat). Recunoașterea textului din imagini (OCR) nu este încă disponibilă.",
+      "corrupt": "Fișier deteriorat sau într-un format necunoscut.",
+      "encrypted": "Documentul este protejat cu parolă.",
+      "too_large": "Fișierul depășește 100 MB.",
+      "too_large_unpacked": "Documentul este prea mare după dezarhivare.",
+      "not_found": "Un document atașat nu mai există; atașați-l din nou."
+    },
+    "pages": "{{count}} pag.",
+    "longDocument": "Document lung: SPIA l-a verificat în întregime. La fiecare întrebare modelul primește pasajele relevante din tot documentul; cere „rezumă documentul” pentru o citire completă (durează câteva minute).",
+    "longWithSummary": "Document lung, citit integral: modelul folosește rezumatul pe părți și pasajele relevante."
+  },
+  "resources": {
+    "title": "Resurse (procesor, memorie, placă video)",
+    "intro": "Modelul de limbaj e partea grea. SPIA îl lasă să folosească doar o parte din procesor, ca restul calculatorului să rămână fluid, și îl descarcă din memorie când nu e folosit.",
+    "cpu": "Procesor",
+    "cpuPlan": "{{threads}} fire din {{logical}} (≈ {{percent}}% din procesor, {{cores}} nuclee fizice)",
+    "cpuFixed": "fixat prin SPIA_CHAT_NUM_THREAD",
+    "cpuShare": "cota SPIA_CPU_SHARE = {{share}}",
+    "cpuNow": "Încărcare acum (toate programele)",
+    "ram": "Memorie RAM",
+    "ramNow": "{{free}} libere din {{total}}",
+    "spia": "Serviciul SPIA (fără model)",
+    "placement": "Unde rulează modelul",
+    "placement_cpu": "procesor (placa video integrată rămâne liberă pentru ecran)",
+    "placement_gpu": "placa video",
+    "placement_auto": "decide Ollama",
+    "keepAlive": "Descărcare din memorie",
+    "keepAliveValue": "după {{value}} fără activitate",
+    "context": "Context model / text din documente",
+    "contextValue": "{{ctx}} tokeni / max. {{chars}} caractere",
+    "loaded": "Modele încărcate acum",
+    "noneLoaded": "Niciun model în memorie (RAM eliberat).",
+    "loadedRow": "{{size}} în memorie, din care {{vram}} pe placa video",
+    "unloadsAt": "se descarcă la {{time}}",
+    "note": "Pe un laptop cu placă video integrată, „memoria video” este tot RAM-ul sistemului, deci mutarea modelului pe GPU nu economisește memorie."
   }
 }

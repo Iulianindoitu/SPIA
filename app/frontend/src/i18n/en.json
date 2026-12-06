@@ -77,7 +77,10 @@
     "stats": "{{tokens}} tokens · {{seconds}} s",
     "tooLong": "{{count}} / 20,000 characters",
     "blockedImage": "external image not loaded",
-    "noModels": "No models installed"
+    "noModels": "No models installed",
+    "reading": "Reading the whole document “{{name}}”: part {{current}} of {{total}}…",
+    "readingHint": "On the processor this takes a few minutes; you can press Stop at any time.",
+    "readFailed": "Reading the whole document “{{name}}” failed; answering from the relevant passages."
   },
   "verdict": {
     "ALLOW": "Allowed",
@@ -164,5 +167,58 @@
     "off": "OFF",
     "offBanner": "Protection disabled — shadow mode: SPIA analyses and logs, but does not block.",
     "toggle": "Toggle SPIA protection"
+  },
+  "attach": {
+    "add": "Attach documents",
+    "addHint": "Attach documents (PDF, Word, Excel, PowerPoint, OpenDocument, text, HTML…); you can also drop them here",
+    "drop": "Drop to attach: SPIA analyses documents before they reach the model.",
+    "list": "Attached documents",
+    "remove": "Remove {{name}}",
+    "analysing": "analysing…",
+    "withheld": "Blocked by SPIA: the document is NOT sent to the model.",
+    "shadowPassed": "Protection OFF: the document would have been blocked, but it reaches the model.",
+    "truncated": "Very large document: text was read only up to the safety limit (5 million characters).",
+    "error": {
+      "failed": "The document could not be read.",
+      "empty": "The file is empty.",
+      "unsupported": "Unsupported file type.",
+      "legacy_format": "Old format (.doc, .xls, .ppt, .rtf): save it as .docx, .xlsx, .pptx or PDF.",
+      "wrong_type": "The content does not match the file extension.",
+      "no_text": "The document contains no text.",
+      "no_text_pdf": "PDF without text (probably scanned). Text recognition (OCR) is not available yet.",
+      "corrupt": "Damaged file or unknown format.",
+      "encrypted": "The document is password-protected.",
+      "too_large": "The file is larger than 100 MB.",
+      "too_large_unpacked": "The document is too large once unpacked.",
+      "not_found": "An attached document no longer exists; attach it again."
+    },
+    "pages": "{{count}} p.",
+    "longDocument": "Long document: SPIA checked all of it. For each question the model gets the relevant passages from the whole document; ask to “summarise the document” for a complete read (takes a few minutes).",
+    "longWithSummary": "Long document, read in full: the model uses the part-by-part summary and the relevant passages."
+  },
+  "resources": {
+    "title": "Resources (processor, memory, graphics)",
+    "intro": "The language model is the heavy part. SPIA lets it use only part of the processor, so the rest of the computer stays responsive, and unloads it from memory when it is not used.",
+    "cpu": "Processor",
+    "cpuPlan": "{{threads}} threads of {{logical}} (≈ {{percent}}% of the processor, {{cores}} physical cores)",
+    "cpuFixed": "fixed by SPIA_CHAT_NUM_THREAD",
+    "cpuShare": "share SPIA_CPU_SHARE = {{share}}",
+    "cpuNow": "Load now (all programs)",
+    "ram": "Memory (RAM)",
+    "ramNow": "{{free}} free of {{total}}",
+    "spia": "SPIA service (without the model)",
+    "placement": "Where the model runs",
+    "placement_cpu": "processor (the integrated GPU stays free for the screen)",
+    "placement_gpu": "graphics card",
+    "placement_auto": "Ollama decides",
+    "keepAlive": "Unloading from memory",
+    "keepAliveValue": "after {{value}} without activity",
+    "context": "Model context / document text",
+    "contextValue": "{{ctx}} tokens / up to {{chars}} characters",
+    "loaded": "Models loaded now",
+    "noneLoaded": "No model in memory (RAM released).",
+    "loadedRow": "{{size}} in memory, of which {{vram}} on the GPU",
+    "unloadsAt": "unloads at {{time}}",
+    "note": "On a laptop with an integrated GPU, “video memory” is the same system RAM, so moving the model to the GPU saves no memory."
   }
 }
