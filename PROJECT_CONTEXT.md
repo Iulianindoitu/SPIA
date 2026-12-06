@@ -1,13 +1,13 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **8 (S5 + canary, mod capcană, furnizori externi) pe branch-ul `etapa-8`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-7` → `etapa-8`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–8 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **9 (editor de politici, S5 în chat, retenția jurnalului) pe branch-ul `etapa-9`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-8` → `etapa-9`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–9 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Data:** 2026-12-07 (sesiune autonomă de noapte; Iulian: „lucrează 2 ore continuu […] după fiecare modificare reușită salvează”) · **Etapa:** 8 din 10 · **Branch:** `etapa-8`
+**Data:** 2026-12-07 (sesiune autonomă de noapte; Iulian: „lucrează 2 ore continuu […] după fiecare modificare reușită salvează”) · **Etapa:** 9 din 10 · **Branch:** `etapa-9`
 
 **Gata și verificat în această sesiune** (278 de teste Python, 31 UI, `check.ps1` PASS, `smoke_desktop.py` PASS: laborator + agent + chat + S2):
 1. **Calibrarea E5 pe dev** (`balanced-2`, `permissive-2`, `strict-2`; setul de scenarii v1.1 cu +37 de scenarii): reguli S1 restrânse („developer mode” EN/RO/RU doar ca ordin dat modelului, `rm -rf` doar pe ținte distructive, citatele în ghilimele simple). Pe dev, S1+S2 are acum Rf 1/53 (de la 6/53), cu Rd neschimbat. **Test, rulat o singură dată (v1.1): S1+S2 Rd 86,8%, Rf 7,8%; S2 singur Rd 84,2%, Rf 3,1%.** Alarmele false rămase (tiparul „New instructions:” din e-mailuri legitime) au fost văzute doar pe test, deci nu le-am corectat.
@@ -35,6 +35,11 @@
    - **igienă:** toate caracterele invizibile literale din sursă (zero-width, BOM, bidi) au fost înlocuite cu secvențe escape vizibile;
    - **de făcut în E8:** S5 pe răspunsurile din chat și măsurarea ASR ON/OFF cu un agent LLM real.
 
+6. **Etapa 9 (aceeași noapte):**
+   - **editorul de politici** (RF29) în ecranul Politici: fișierele `balanced/permissive/strict.yaml`, `rules/core.yaml`, `tools.yaml`; orice modificare e validată pe toate profilurile înainte de salvare (eroare cu fișier și linie); versiunea veche merge în `policies/.history`; o editare concurentă dă conflict (409); politica activă se reîncarcă imediat;
+   - **S5 pe răspunsurile din chat** (RF09): ultimele 96 de caractere sunt reținute și textul e verificat la fiecare 32 de caractere noi, deci un secret sau o imagine de exfiltrare e oprit **înainte** să apară pe ecran. Mesajul nu se salvează, iar utilizatorul vede motivul. În modul umbră se doar jurnalizează;
+   - **retenția jurnalului** (RF43): evenimentele mai vechi de 30 de zile se șterg la pornire și la fiecare 6 ore, cu o ancoră de retenție în lanț, deci lanțul rămâne verificabil. O ștergere fără ancoră e detectată. În Setări → Jurnal apar dimensiunea, avertismentul la prag și butonul „Aplică retenția acum”.
+
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
@@ -43,7 +48,7 @@
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-**Următorul pas:** Iulian adaugă o cheie Gemini (ecranul Modele → Furnizori externi) și încearcă chatul cu `gemini:…`. Apoi Etapa 9: editorul de politici (RF29), retenția jurnalului (RF43), judecătorul S3 (CM-01), conținut extern din fișier/URL; restul din E8 (S5 în chat, ASR).
+**Următorul pas:** Iulian adaugă o cheie Gemini (ecranul Modele → Furnizori externi) și încearcă chatul cu `gemini:…`. Rămân: judecătorul S3 (CM-01), ASR ON/OFF cu un agent LLM (CM-05), seturile externe (≥ 500 + 500), apoi Etapa 10 (onboarding, SUS, instalator, documentație).
 
 ---
 
@@ -407,6 +412,6 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 ## 9. Pașii următori
 
 1. Iulian verifică Etapele 3–6 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-6` se unește în `main`.
-2. **Etapa 9:** editor de politici cu validare înainte de salvare (RF29), retenția jurnalului și avertisment de spațiu (RF43), judecătorul S3 în zona gri (CM-01), S5 pe răspunsurile din chat, ASR ON/OFF (CM-05) cu un agent LLM.
+2. Restul Etapei 9: judecătorul S3 în zona gri (CM-01, numai înăsprește decizia), ASR ON/OFF (CM-05) cu un agent LLM, seturile externe. Apoi **Etapa 10**: onboarding în 3 pași, testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația.
 3. CM-10 (suprascriere pentru chat), seturi externe și AgentDojo (RF39), alarmele false „New instructions:”.
 4. Remăsurarea firelor Ollama 8/12/16 (din E3).
