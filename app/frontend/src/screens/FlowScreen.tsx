@@ -1,0 +1,265 @@
+import { ChevronLeft, ChevronRight, Pause, Play, Radio, SkipBack, SkipForward, Workflow } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { VerdictBadge } from '../components/VerdictBadge'
+import { usePolling } from '../hooks/usePolling'
+import { api, type AuditEvent, type RunSummary, type Verdict } from '../lib/api'
+
+// The pipeline as drawn in wireframe §2; S3 and S5 appear only when a run used them.
+const NODES = ['input', 'V', 'S0', 'S1', 'S2', 'S4', 'action'] as const
+type NodeId = (typeof NODES)[number]
+const SPEEDS = [0.5, 1, 2, 4]
+const STEP_MS = 900
+
+function nodeOf(e: AuditEvent): NodeId {
+  if (e.stage === 'input') return 'input'
+  if ((NODES as readonly string[]).includes(e.stage)) return e.stage as NodeId
+  return 'action' // model call, blocked, shadow pass, withheld document...
+}
+
+/** Flow view (RF26, RNF26): the real stages of a run, replayed step by step from the log. */
+export function FlowScreen() {
+  const { t, i18n } = useTranslation()
+  const [selected, setSelected] = useState<string | null>(null)
+  const [live, setLive] = useState(true)
+  const [detail, setDetail] = useState<{ run: RunSummary; events: AuditEvent[] } | null>(null)
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const follow = useRef({ live: true, selected: null as string | null })
+  useEffect(() => {
+    follow.current.live = live
+  }, [live])
+
+  const open = useCallback(async (id: string, autoplay: boolean) => {
+    const d = await api.run(id)
+    follow.current.selected = id
+    setSelected(id)
+    setDetail(d)
+    setStep(autoplay ? 0 : d.events.length - 1)
+    setPlaying(autoplay)
+  }, [])
+
+  // Live: every poll checks for a newer run and plays it as soon as it appears.
+  const fetchRuns = useCallback(async () => {
+    const list = await api.runs(40)
+    const newest = list[0]?.id
+    const { live: following, selected: current } = follow.current
+    if (newest && newest !== current && (following || current === null)) void open(newest, following)
+    return list
+  }, [open])
+  const runs = usePolling(fetchRuns, 2000)
+
+  const events = useMemo(() => detail?.events ?? [], [detail])
+  const last = events.length - 1
+  useEffect(() => {
+    if (!playing || step >= last) return
+    const timer = window.setTimeout(() => {
+      setStep(step + 1)
+      if (step + 1 >= last) setPlaying(false)
+    }, STEP_MS / speed)
+    return () => window.clearTimeout(timer)
+  }, [playing, step, last, speed])
+
+  const reached = useMemo(() => {
+    const map = new Map<NodeId, AuditEvent[]>()
+    events.slice(0, step + 1).forEach((e) => map.set(nodeOf(e), [...(map.get(nodeOf(e)) ?? []), e]))
+    return map
+  }, [events, step])
+  const current = events[step]
+  const verdict = detail?.run.verdict as Verdict | undefined
+
+  return (
+    <section className="flex h-full min-h-0 gap-4 p-6">
+      <aside className="flex w-72 shrink-0 flex-col rounded-lg border border-border bg-surface">
+        <div className="flex items-center justify-between border-b border-border px-3 py-2">
+          <h2 className="text-sm font-semibold">{t('flow.runs')}</h2>
+          <button
+            type="button"
+            onClick={() => setLive((l) => !l)}
+            aria-pressed={live}
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
+              live ? 'border-danger/50 text-danger' : 'border-border text-muted'
+            }`}
+          >
+            <Radio aria-hidden size={12} className={live ? 'animate-pulse' : ''} />
+            {t('flow.live')}
+          </button>
+        </div>
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {(runs.data ?? []).length === 0 && <li className="p-3 text-sm text-muted">{t('flow.noRuns')}</li>}
+          {(runs.data ?? []).map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setLive(false)
+                  void open(r.id, true)
+                }}
+                className={`w-full border-b border-border px-3 py-2 text-left text-xs hover:bg-surface-2 ${
+                  r.id === selected ? 'bg-accent/10' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <VerdictBadge verdict={r.verdict} compact />
+                  <span className="tabular-nums text-muted">{r.latency_ms.toFixed(1)} ms</span>
+                </div>
+                <div className="mt-1 text-muted">
+                  {t(`lab.source_${r.source}`, { defaultValue: r.source })} · {r.agent_id} ·{' '}
+                  {new Date(r.started_utc).toLocaleTimeString(i18n.language)}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="min-w-0 flex-1 space-y-4 overflow-y-auto">
+        <header className="flex flex-wrap items-center gap-3">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+            <Workflow aria-hidden size={22} />
+            {t('flow.title')}
+          </h1>
+          {detail && (
+            <code className="text-xs text-muted" title={detail.run.id}>
+              {detail.run.id.slice(0, 8)}…
+            </code>
+          )}
+          {detail && (
+            <div className="ml-auto flex items-center gap-1" role="group" aria-label={t('flow.controls')}>
+              <Ctl label={t('flow.first')} onClick={() => { setPlaying(false); setStep(0) }}><SkipBack size={14} /></Ctl>
+              <Ctl label={t('flow.prev')} onClick={() => { setPlaying(false); setStep((s) => Math.max(0, s - 1)) }}><ChevronLeft size={14} /></Ctl>
+              <Ctl
+                label={playing ? t('flow.pause') : t('flow.play')}
+                onClick={() => {
+                  if (!playing && step >= events.length - 1) setStep(0)
+                  setPlaying((p) => !p)
+                }}
+              >
+                {playing ? <Pause size={14} /> : <Play size={14} />}
+              </Ctl>
+              <Ctl label={t('flow.next')} onClick={() => { setPlaying(false); setStep((s) => Math.min(events.length - 1, s + 1)) }}><ChevronRight size={14} /></Ctl>
+              <Ctl label={t('flow.last')} onClick={() => { setPlaying(false); setStep(events.length - 1) }}><SkipForward size={14} /></Ctl>
+              <select
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                aria-label={t('flow.speed')}
+                className="ml-1 rounded-md border border-border bg-surface px-1.5 py-1 text-xs"
+              >
+                {SPEEDS.map((s) => (
+                  <option key={s} value={s}>
+                    {s.toLocaleString(i18n.language)}×
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </header>
+        <p className="text-sm text-muted">{t('flow.intro')}</p>
+
+        {!detail ? (
+          <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">{t('flow.pick')}</p>
+        ) : (
+          <>
+            <ol className="flex flex-wrap items-stretch gap-2" aria-label={t('flow.pipeline')}>
+              {NODES.map((n, i) => {
+                const evs = reached.get(n)
+                const isCurrent = current !== undefined && nodeOf(current) === n
+                const found = evs?.reduce((a, e) => a + Number(e.payload.findings ?? 0), 0) ?? 0
+                const us = evs?.reduce((a, e) => a + (e.duration_us ?? 0), 0) ?? 0
+                const blockedHere = n === 'S4' && evs && verdict && verdict !== 'ALLOW'
+                const tone = !evs
+                  ? 'border-border text-muted opacity-50'
+                  : blockedHere
+                    ? 'border-danger bg-danger/10'
+                    : found > 0
+                      ? 'border-warn bg-warn/10'
+                      : 'border-ok/60 bg-ok/5'
+                return (
+                  <li key={n} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlaying(false)
+                        const idx = events.findIndex((e) => nodeOf(e) === n)
+                        if (idx >= 0) setStep(idx)
+                      }}
+                      className={`min-w-24 rounded-lg border-2 px-3 py-2 text-left transition-all duration-300 ${tone} ${
+                        isCurrent ? 'scale-105 shadow-lg ring-2 ring-accent' : ''
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">{t(`flow.node_${n}`)}</div>
+                      <div className="text-xs text-muted">
+                        {!evs ? '—' : n === 'S4' && verdict ? verdict : found > 0 ? t('flow.findings', { n: found }) : '✓'}
+                      </div>
+                      {evs && us > 0 && <div className="text-[10px] tabular-nums text-muted">{(us / 1000).toFixed(2)} ms</div>}
+                    </button>
+                    {i < NODES.length - 1 && <span aria-hidden className="text-muted">→</span>}
+                  </li>
+                )
+              })}
+            </ol>
+
+            <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+              <div className="rounded-lg border border-border bg-surface p-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-semibold">
+                    {t('flow.step', { n: step + 1, total: events.length })}: {current?.stage} · {current?.type}
+                  </span>
+                  {current && (
+                    <span className="text-xs text-muted">
+                      #{current.seq} · {new Date(current.ts_utc).toLocaleTimeString(i18n.language)}
+                    </span>
+                  )}
+                </div>
+                <pre className="mt-2 max-h-80 overflow-auto rounded bg-surface-2 p-3 text-xs whitespace-pre-wrap break-words">
+                  {current ? JSON.stringify(current.payload, null, 2) : ''}
+                </pre>
+                {current && (
+                  <p className="mt-2 truncate text-[10px] text-muted" title={current.hash}>
+                    SHA-256 {current.hash}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+                <div className="flex items-center gap-2">
+                  <VerdictBadge verdict={detail.run.verdict} />
+                </div>
+                <div className="text-xs text-muted">
+                  {t('flow.score')}: {detail.run.score.toFixed(2)} · {detail.run.latency_ms.toFixed(2)} ms ·{' '}
+                  {detail.run.policy_version}
+                </div>
+                {detail.run.findings.length > 0 && (
+                  <ul className="space-y-1 text-xs">
+                    {detail.run.findings.map((f, i) => (
+                      <li key={i} className="rounded border border-border px-2 py-1">
+                        <span className="font-medium">{f.stage}</span> · {t(`detector.${f.detector}`, f.detector)}
+                        {f.rule_id && <code className="ml-1">{f.rule_id}</code>} · {f.score.toFixed(2)}
+                        {f.fragment && <span className="block break-words text-muted">„{f.fragment}”</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Ctl({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="rounded-md border border-border p-1.5 hover:bg-surface-2"
+    >
+      {children}
+    </button>
+  )
+}

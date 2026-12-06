@@ -7,6 +7,8 @@ import { useTheme } from './hooks/useTheme'
 import { api } from './lib/api'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { ChatScreen } from './screens/ChatScreen'
+import { DashboardScreen } from './screens/DashboardScreen'
+import { FlowScreen } from './screens/FlowScreen'
 import { ModelsScreen } from './screens/ModelsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
 import { PoliciesScreen } from './screens/PoliciesScreen'
@@ -16,7 +18,7 @@ import { SettingsScreen } from './screens/SettingsScreen'
 // The lab is loaded on first use: it keeps the start-up bundle small.
 const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
 
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'approvals', 'policies', 'lab', 'models', 'settings'])
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -39,7 +41,7 @@ export default function App() {
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
-      <main className={`min-w-0 flex-1 ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+      <main className={`min-w-0 flex-1 ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <ErrorBoundary key={screen}>
           <div key={screen} className="animate-fade-in h-full">
           {screen === 'chat' && <ChatScreen />}
@@ -48,6 +50,8 @@ export default function App() {
               <LabScreen />
             </Suspense>
           )}
+          {screen === 'flow' && <FlowScreen />}
+          {screen === 'dashboard' && <DashboardScreen />}
           {screen === 'approvals' && <ApprovalsScreen />}
           {screen === 'policies' && <PoliciesScreen />}
           {screen === 'models' && <ModelsScreen />}

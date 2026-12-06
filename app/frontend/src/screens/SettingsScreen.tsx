@@ -2,6 +2,7 @@ import { Cpu, HardDrive, MemoryStick } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AuditPanel } from '../components/AuditPanel'
 import { usePolling } from '../hooks/usePolling'
 import { LANGUAGES, type Language, setLanguage } from '../i18n'
 import { api, type ResourceReport } from '../lib/api'
@@ -30,6 +31,7 @@ export function SettingsScreen() {
         </label>
       </div>
       <ResourcesPanel />
+      <AuditPanel />
     </section>
   )
 }

@@ -594,6 +594,71 @@ export interface PolicyView {
   s2_active: boolean
 }
 
+// ---- dashboard, runs, audit log (stage 7) -------------------------------------------------
+
+export type DashboardPeriod = '24h' | '7d' | '30d' | 'all'
+
+export interface DashboardData {
+  period: DashboardPeriod
+  since: string | null
+  requests: number
+  by_verdict: Record<string, number>
+  block_rate: number | null
+  latency_mean_ms: number | null
+  latency_p95_ms: number | null
+  stage_latency_ms: Record<string, number>
+  timeline: { start: string; counts: Record<string, number> }[]
+  bucket: 'hour' | 'day'
+  categories: Record<string, number>
+  top_rules: [string, number][]
+  sources: Record<string, number>
+  agents: Record<string, number>
+  tool_calls: Record<string, number>
+  shadow_passes: number
+}
+
+export interface RunItem {
+  id: string
+  agent_id: string
+  conversation_id: string | null
+  source: string
+  verdict: Verdict
+  score: number
+  latency_ms: number
+  started_utc: string
+  policy_version: string
+  shadow: boolean
+}
+
+export interface AuditEvent {
+  seq: number
+  run_id: string | null
+  run_seq: number
+  stage: string
+  type: string
+  ts_utc: string
+  duration_us: number | null
+  payload: Record<string, unknown>
+  hash: string
+}
+
+export interface AuditFilter {
+  since?: string
+  until?: string
+  verdict?: Verdict
+  detector?: string
+  source?: string
+  stage?: string
+  limit?: number
+}
+
+function query(params: object): string {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v))
+  const text = q.toString()
+  return text ? `?${text}` : ''
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -616,6 +681,18 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
+  dashboard: (period: DashboardPeriod, agentId?: string) =>
+    apiGet<DashboardData>(`/dashboard${query({ period, agent_id: agentId })}`),
+  runs: (limit = 50, verdict?: Verdict) => apiGet<RunItem[]>(`/runs${query({ limit, verdict })}`),
+  run: (id: string) => apiGet<{ run: RunSummary; events: AuditEvent[] }>(`/runs/${id}`),
+  auditEvents: (f: AuditFilter) => apiGet<AuditEvent[]>(`/audit/events${query(f)}`),
+  exportAudit: (f: AuditFilter) =>
+    apiJson<{ path: string; count: number; opened: boolean }>('POST', '/audit/export?open=true', f),
+  verifyAudit: () =>
+    apiJson<{ ok: boolean; checked: number; first_bad_seq: number | null; reason: string | null }>(
+      'POST',
+      '/audit/verify',
+    ),
   approvals: () => apiGet<ToolCallView[]>('/approvals'),
   toolCalls: (state?: CallState) =>
     apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),

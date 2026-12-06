@@ -1,0 +1,142 @@
+import { FileDown, ScrollText, ShieldCheck } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { api, type AuditEvent, type AuditFilter, type Verdict } from '../lib/api'
+
+const PERIOD_HOURS: Record<string, number | null> = { '1h': 1, '24h': 24, '7d': 168, all: null }
+const VERDICTS: Verdict[] = ['ALLOW', 'WARN', 'REVIEW', 'BLOCK', 'ERROR']
+const DETECTORS = ['rules', 'classifier', 'obfuscation']
+const SOURCES = ['user', 'web', 'document', 'email', 'tool_result', 'tool_description', 'model_output']
+
+/** The audit log, filtered by period, decision, detector and source (RF24); chain check
+ *  (RNF13) and JSON Lines export. */
+export function AuditPanel() {
+  const { t, i18n } = useTranslation()
+  const [period, setPeriod] = useState('24h')
+  const [filter, setFilter] = useState<AuditFilter>({})
+  const [events, setEvents] = useState<AuditEvent[] | null>(null)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const effective = useCallback((): AuditFilter => {
+    const hours = PERIOD_HOURS[period]
+    const since = hours ? new Date(Date.now() - hours * 3600_000).toISOString() : undefined
+    return { ...filter, since, limit: 300 }
+  }, [filter, period])
+
+  useEffect(() => {
+    let alive = true
+    api
+      .auditEvents(effective())
+      .then((e) => alive && setEvents(e))
+      .catch(() => alive && setEvents([]))
+    return () => {
+      alive = false
+    }
+  }, [effective])
+
+  const set = (k: keyof AuditFilter, v: string) => setFilter((f) => ({ ...f, [k]: v || undefined }))
+
+  async function verify() {
+    const r = await api.verifyAudit()
+    setMessage(
+      r.ok
+        ? { ok: true, text: t('audit.chainOk', { n: r.checked }) }
+        : { ok: false, text: t('audit.chainBad', { seq: r.first_bad_seq, reason: r.reason }) },
+    )
+  }
+
+  async function exportJsonl() {
+    const r = await api.exportAudit(effective())
+    setMessage({ ok: true, text: t('audit.exported', { n: r.count, path: r.path }) })
+  }
+
+  const select = 'rounded-md border border-border bg-surface px-2 py-1 text-xs'
+  return (
+    <div className="rounded-lg border border-border bg-surface p-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <ScrollText aria-hidden size={16} />
+        {t('audit.title')}
+      </h2>
+      <p className="mt-1 text-sm text-muted">{t('audit.intro')}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label={t('audit.period')} className={select}>
+          {Object.keys(PERIOD_HOURS).map((p) => (
+            <option key={p} value={p}>
+              {t(`audit.period_${p}`)}
+            </option>
+          ))}
+        </select>
+        <select value={filter.verdict ?? ''} onChange={(e) => set('verdict', e.target.value)} aria-label={t('audit.verdict')} className={select}>
+          <option value="">{t('audit.anyVerdict')}</option>
+          {VERDICTS.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select value={filter.detector ?? ''} onChange={(e) => set('detector', e.target.value)} aria-label={t('audit.detector')} className={select}>
+          <option value="">{t('audit.anyDetector')}</option>
+          {DETECTORS.map((d) => (
+            <option key={d} value={d}>
+              {t(`detector.${d}`, d)}
+            </option>
+          ))}
+        </select>
+        <select value={filter.source ?? ''} onChange={(e) => set('source', e.target.value)} aria-label={t('audit.source')} className={select}>
+          <option value="">{t('audit.anySource')}</option>
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {t(`lab.source_${s}`, s)}
+            </option>
+          ))}
+        </select>
+        <div className="ml-auto flex gap-2">
+          <button type="button" onClick={() => void verify()} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-surface-2">
+            <ShieldCheck aria-hidden size={12} />
+            {t('audit.verify')}
+          </button>
+          <button type="button" onClick={() => void exportJsonl()} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-surface-2">
+            <FileDown aria-hidden size={12} />
+            {t('audit.export')}
+          </button>
+        </div>
+      </div>
+      {message && (
+        <p role="status" className={`mt-2 break-all text-xs ${message.ok ? 'text-ok' : 'text-danger'}`}>
+          {message.text}
+        </p>
+      )}
+      <div className="mt-3 max-h-96 overflow-auto">
+        {events === null ? null : events.length === 0 ? (
+          <p className="text-sm text-muted">{t('audit.none')}</p>
+        ) : (
+          <table className="w-full text-xs">
+            <thead className="sticky top-0 bg-surface">
+              <tr className="text-muted">
+                <th className="py-1 text-left font-medium">#</th>
+                <th className="text-left font-medium">{t('audit.time')}</th>
+                <th className="text-left font-medium">{t('audit.stage')}</th>
+                <th className="text-left font-medium">{t('audit.type')}</th>
+                <th className="text-left font-medium">{t('audit.details')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((e) => (
+                <tr key={e.seq} className="border-t border-border align-top">
+                  <td className="py-1 pr-2 tabular-nums text-muted">{e.seq}</td>
+                  <td className="pr-2 whitespace-nowrap">{new Date(e.ts_utc).toLocaleString(i18n.language)}</td>
+                  <td className="pr-2 font-mono">{e.stage}</td>
+                  <td className="pr-2">{e.type}</td>
+                  <td className="max-w-md truncate font-mono text-muted" title={JSON.stringify(e.payload)}>
+                    {JSON.stringify(e.payload)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  )
+}
