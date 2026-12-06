@@ -135,6 +135,7 @@ class OllamaClient:
         think: bool,
         timeout_s: float,
         num_gpu: int | None = None,
+        num_thread: int | None = None,
     ) -> AsyncIterator[ChatChunk]:
         """Stream an answer from ``POST /api/chat`` (NDJSON, one JSON object per line).
 
@@ -146,7 +147,9 @@ class OllamaClient:
             "messages": [t.model_dump() for t in turns],
             "stream": True,
             "think": think,
-            "options": {"num_ctx": num_ctx} | ({} if num_gpu is None else {"num_gpu": num_gpu}),
+            "options": {"num_ctx": num_ctx}
+            | ({} if num_gpu is None else {"num_gpu": num_gpu})
+            | ({} if num_thread is None else {"num_thread": num_thread}),
         }
         timeout = httpx.Timeout(timeout_s, connect=5.0)
         try:

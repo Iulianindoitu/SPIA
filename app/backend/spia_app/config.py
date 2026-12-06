@@ -42,6 +42,16 @@ class Settings(BaseSettings):
     # laptop the Radeon 890M cannot load qwen3.6:35b (ROCm load times out) but loads
     # gemma4:12b-it-qat fine, so the override must apply per model, not globally.
     chat_num_gpu_by_model: dict[str, int] = Field(default_factory=dict)
+    # GPU layers for models without an entry above (None = Ollama decides, 0 = CPU only).
+    # Measured 2026-12-06 with gemma4:12b-it-qat: CPU-only with 8 threads gives the same
+    # 9 tok/s as the Radeon 890M, uses ~2 GB less RAM, keeps the iGPU (which also draws the
+    # screen) free and loads reliably, so the local .env sets 0.
+    chat_num_gpu_default: int | None = Field(default=None, ge=0)
+    # CPU threads for generation (None = Ollama decides; 8 leaves cores for the desktop).
+    chat_num_thread: int | None = Field(default=None, ge=1, le=64)
+
+    def num_gpu_for(self, model: str) -> int | None:
+        return self.chat_num_gpu_by_model.get(model, self.chat_num_gpu_default)
 
     # Protection (stage 3)
     policy_dir: Path = _DEFAULT_POLICY_DIR

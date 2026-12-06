@@ -138,3 +138,20 @@ def test_num_gpu_setting_is_forwarded(settings: Settings, auth: dict[str, str]) 
         other = new_conversation(client, auth, "gemma4:12b-it-qat")
         send(client, auth, other, "salut")
     assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384}  # no override for this model
+
+
+def test_cpu_default_and_threads_are_forwarded(settings: Settings, auth: dict[str, str]) -> None:
+    from tests.conftest import ollama_handler
+
+    cpu = settings.model_copy(
+        update={
+            "chat_num_gpu_default": 0,
+            "chat_num_thread": 8,
+            "chat_num_gpu_by_model": {"big:35b": 0},
+        }
+    )
+    app = create_app(cpu, TOKEN, ollama=make_ollama(ollama_handler))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        conv_id = new_conversation(client, auth, "gemma4:12b-it-qat")
+        send(client, auth, conv_id, "salut")
+    assert CHAT_REQUESTS[-1]["options"] == {"num_ctx": 16384, "num_gpu": 0, "num_thread": 8}

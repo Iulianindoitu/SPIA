@@ -152,6 +152,17 @@ docs/                             ARCHITECTURE, WIREFRAMES, PROMPT_INITIAL, spec
 
 Cu modelul încărcat rămân ~8 GB RAM liberi (din 17,5 GB fără model).
 
+**Plasarea modelului, remăsurată 2026-12-06** (Iulian: „RAM-ul și GPU-ul intern sunt consumate mult, aș vrea să folosim și CPU-ul, ca să nu frâneze”):
+
+| Configurație | Generare | Prompt | RAM | CPU | iGPU | Încărcare |
+|---|---|---|---|---|---|---|
+| GPU 890M (auto) | 9,2 tok/s | 88 tok/s | ~9,4 GB | — | ocupat | **nesigură**: azi un timeout de 5 min la reîncărcare |
+| CPU, toate firele | 8,8 | 41 | 7,5 GB | 48% | 2% | 10 s |
+| **CPU, 8 fire (ales)** | **9,1** | 32 | **7,6 GB** | **36%** | **2%** | **9 s** |
+| Mixt 24/48 straturi pe GPU | 6,7 | 54 | 9,5 GB | 39% | 32% | 17 s |
+
+Decizie: toate modelele rulează implicit pe procesor, cu 8 fire. Viteza e aceeași, se ocupă ~2 GB RAM mai puțin, iar placa video integrată (care desenează și ecranul) rămâne liberă. Costul: promptul lung se procesează mai lent (relevant în E9).
+
 Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Modelul rulează pe procesor (`SPIA_CHAT_NUM_GPU=0` în `.env` local), iar aplicațiile mari (browsere) trebuie închise la demonstrație. Procesarea promptului pe procesor e lentă: documentele lungi (E9) vor adăuga zeci de secunde la răspuns, fără să afecteze latența SPIA (RNF01 exclude inferența).
 
 **Etapa 3 (2026-12-05, branch `etapa-3`) — pipeline SPIA v1:**
@@ -227,6 +238,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-05 | NPU: nu ajută la modelul mare (aceeași memorie RAM, Ollama nu îl folosește). Propus ca opțiune măsurată: S2 pe NPU (E5) și furnizor FastFlowLM/Lemonade compatibil OpenAI (E8) — **CM-12, confirmat de Iulian** | analiză, Iulian a cerut folosirea NPU |
 | 2026-12-05 | Etapa 2 aprobată și unită în `main`; CM-12 (NPU) confirmat | Iulian: „aprob etapa 2 și confirm CM-12” |
 | 2026-12-05 | Etapa 3: REVIEW e rezervat apelurilor de unelte (E6); în chat deciziile sunt ALLOW/WARN/BLOCK/ERROR. Fragmentele salvate sunt mascate și în cardul din interfață (consecvență între live și istoric) | decizie tehnică E3 |
+| 2026-12-06 | Modelele de chat rulează implicit pe procesor cu 8 fire (`SPIA_CHAT_NUM_GPU_DEFAULT=0`, `SPIA_CHAT_NUM_THREAD=8`), pe baza măsurătorilor de mai sus | cererea lui Iulian + măsurători |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**

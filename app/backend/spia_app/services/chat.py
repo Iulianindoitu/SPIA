@@ -223,7 +223,8 @@ class ChatService:
                 num_ctx=self._settings.chat_num_ctx,
                 think=self._settings.chat_think,
                 timeout_s=self._settings.chat_timeout_s,
-                num_gpu=self._settings.chat_num_gpu_by_model.get(conv.model),
+                num_gpu=self._settings.num_gpu_for(conv.model),
+                num_thread=self._settings.chat_num_thread,
             )
             async for chunk in stream:
                 if chunk.delta:
