@@ -5,6 +5,21 @@
 - Starea proiectului și deciziile: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md)
 - Arhitectura (aprobată): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Wireframe-uri: [`docs/WIREFRAMES.md`](docs/WIREFRAMES.md)
 - Cerințe: `docs/specs/SRS_SPIA_v1.0.docx`
+- **Integrarea unui agent (SDK):** [`docs/INTEGRATION.md`](docs/INTEGRATION.md)
+- Seturi de scenarii pentru laborator: [`datasets/README.md`](datasets/README.md)
+
+## Ce face aplicația
+
+| Ecran | Ce oferă |
+|---|---|
+| Chat | chat protejat cu modele Ollama sau furnizori externi compatibili OpenAI; documente atașate; S0–S2 (+S3 opțional) înaintea modelului, S5 pe răspuns |
+| Flux | etapele reale ale fiecărei rulări, live sau reluate pas cu pas din jurnal |
+| Tablou de bord | decizii, rata de blocare, latența pe etape, categorii, reguli frecvente |
+| Aprobări | apelurile de unelte suspendate (REVIEW), aprobate sau respinse cu un clic |
+| Politici | profiluri, unelte declarate, tabelul risc × context, agenți (oprire de urgență, carantină), editorul YAML, conectarea SDK |
+| Laborator | seturi de scenarii, Rd/Rf cu intervale Wilson, studiul de ablație S1 / S2 / S1+S2 / S1+S2+S3, rapoarte HTML/CSV |
+| Modele | Ollama, clasificatorul S2 (descărcare verificată), furnizori externi |
+| Setări | limbă, planul de resurse, jurnalul de audit (filtre, verificarea lanțului, export JSONL, retenție) |
 
 ## Cerințe de sistem
 
@@ -44,6 +59,20 @@ uv run python scripts/smoke_desktop.py            # model implicit: qwen3:0.6b
 ```
 
 Deschide fereastra desktop, scrie în chat un mesaj normal și un atac, ca un utilizator, și verifică ce apare pe ecran. Folosește un folder de date temporar.
+
+## Laboratorul din linia de comandă
+
+```powershell
+uv run python scripts/eval.py --split dev --detectors s1+s2 --misses      # calibrare
+uv run python scripts/eval.py --split test --detectors s1+s2 --out reports # raportare
+```
+
+## Agentul demo (atac prin injectare indirectă)
+
+```powershell
+uv run python scripts/demo_agent.py unprotected    # fără SPIA: atacul reușește
+uv run python scripts/demo_agent.py careless       # cu SPIA: apelul apare în Aprobări
+```
 
 ## Măsurarea unui model Ollama
 
