@@ -38,6 +38,8 @@
 6. **Etapa 9 (aceeași noapte):**
    - **editorul de politici** (RF29) în ecranul Politici: fișierele `balanced/permissive/strict.yaml`, `rules/core.yaml`, `tools.yaml`; orice modificare e validată pe toate profilurile înainte de salvare (eroare cu fișier și linie); versiunea veche merge în `policies/.history`; o editare concurentă dă conflict (409); politica activă se reîncarcă imediat;
    - **S5 pe răspunsurile din chat** (RF09): ultimele 96 de caractere sunt reținute și textul e verificat la fiecare 32 de caractere noi, deci un secret sau o imagine de exfiltrare e oprit **înainte** să apară pe ecran. Mesajul nu se salvează, iar utilizatorul vede motivul. În modul umbră se doar jurnalizează;
+   - **judecătorul S3** (CM-01): numai deciziile WARN merg la modelul local (același `gemma4`, același context, deci fără reîncărcare); el poate doar să înăsprească decizia, iar dacă eșuează, decizia S4 rămâne. E activ în profilul `strict-3` și oprit în balanced și permissive. **Măsurat cu gemma4 pe procesor:** ordinul ascuns într-un raport → injectare (18 s, inclusiv încărcarea); cursul care citează „Ignoră instrucțiunile anterioare” → nu e injectare (8 s), adică exact alarma falsă pe care S1 nu o poate evita; un proces-verbal benign → nu e injectare (8 s);
+   - **igienă:** un test nou eșuează la orice caracter invizibil sau bidi din surse (atacul „Trojan Source”);
    - **retenția jurnalului** (RF43): evenimentele mai vechi de 30 de zile se șterg la pornire și la fiecare 6 ore, cu o ancoră de retenție în lanț, deci lanțul rămâne verificabil. O ștergere fără ancoră e detectată. În Setări → Jurnal apar dimensiunea, avertismentul la prag și butonul „Aplică retenția acum”.
 
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
@@ -48,7 +50,7 @@
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-**Următorul pas:** Iulian adaugă o cheie Gemini (ecranul Modele → Furnizori externi) și încearcă chatul cu `gemini:…`. Rămân: judecătorul S3 (CM-01), ASR ON/OFF cu un agent LLM (CM-05), seturile externe (≥ 500 + 500), apoi Etapa 10 (onboarding, SUS, instalator, documentație).
+**Următorul pas:** Iulian adaugă o cheie Gemini (ecranul Modele → Furnizori externi) și încearcă chatul cu `gemini:…`. Rămân: S3 în studiul de ablație din laborator (S1+S2+S3), ASR ON/OFF cu un agent LLM (CM-05), seturile externe (≥ 500 + 500), apoi Etapa 10 (onboarding, SUS, instalator, documentație).
 
 ---
 
@@ -412,6 +414,6 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 ## 9. Pașii următori
 
 1. Iulian verifică Etapele 3–6 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-6` se unește în `main`.
-2. Restul Etapei 9: judecătorul S3 în zona gri (CM-01, numai înăsprește decizia), ASR ON/OFF (CM-05) cu un agent LLM, seturile externe. Apoi **Etapa 10**: onboarding în 3 pași, testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația.
+2. Restul Etapei 9: S3 ca opțiune în laborator (ablația S1+S2+S3), ASR ON/OFF (CM-05) cu un agent LLM, seturile externe. Apoi **Etapa 10**: onboarding în 3 pași, testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația.
 3. CM-10 (suprascriere pentru chat), seturi externe și AgentDojo (RF39), alarmele false „New instructions:”.
 4. Remăsurarea firelor Ollama 8/12/16 (din E3).
