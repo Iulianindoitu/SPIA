@@ -212,7 +212,7 @@ class EvalService:
         if fmt == "html":
             content = render_html(report, lang)
         elif fmt == "csv":
-            content = "﻿" + render_csv(report)  # BOM: Excel opens UTF-8 correctly
+            content = "\ufeff" + render_csv(report)  # BOM: Excel opens UTF-8 correctly
         else:
             content = report.model_dump_json(indent=1)
         path.write_text(content, encoding="utf-8")

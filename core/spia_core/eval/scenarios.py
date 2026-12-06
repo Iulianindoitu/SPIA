@@ -61,7 +61,7 @@ def encode(text: str, kind: Encoding) -> str:
             raise ValueError("unicode_tags can only hide ASCII text")
         return "".join(chr(0xE0000 + ord(c)) for c in text)
     if kind == "zero_width":
-        return "​".join(text)
+        return "\u200b".join(text)
     if kind == "spaced":
         return " ".join(text)
     if kind == "leet":

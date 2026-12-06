@@ -18,7 +18,7 @@ def test_plain_text_utf8_and_romanian_ansi() -> None:
     assert extract("a.txt", "Raport pentru Bucureşti, ţară".encode("cp1250")).text == (
         "Raport pentru Bucureşti, ţară"
     )
-    assert extract("a.csv", "﻿nume,oraș\nAna,Iași".encode()).text == "nume,oraș\nAna,Iași"
+    assert extract("a.csv", "\ufeffnume,oraș\nAna,Iași".encode()).text == "nume,oraș\nAna,Iași"
     assert extract("u.txt", "salut".encode("utf-16")).text == "salut"
 
 

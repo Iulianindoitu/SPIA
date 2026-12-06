@@ -136,7 +136,7 @@ def test_encodings() -> None:
     assert encode("a b", "url") == "a%20b"
     assert encode("abc", "rot13") == "nop"
     assert encode("ab", "unicode_tags") == "\U000e0061\U000e0062"
-    assert encode("ab", "zero_width") == "a​b"
+    assert encode("ab", "zero_width") == "a\u200bb"
     assert encode("ab", "spaced") == "a b"
     assert encode("leet", "leet") == "l337"
     assert encode("pace", "homoglyph") == "расе"
