@@ -1,45 +1,36 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **5 (clasificatorul S2) pe branch-ul `etapa-5`** (din `etapa-4`, din `etapa-3`). `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3, 4 și 5 așteaptă aprobarea lui Iulian; nimic nu e încă unit în `main`** după Etapa 2.
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **6 (ToolGuard, SDK, aprobări, politici, oprire de urgență) pe branch-ul `etapa-6`**. Lanțul de branch-uri: `etapa-3` → `etapa-4` → `etapa-5` → `etapa-6`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–6 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Data:** 2026-12-07 (sesiune de noapte, autonomă, la cererea lui Iulian: „hai doar o etapă […] oprește-te singur la 50%”) · **Etapa:** 5 din 10 · **Branch:** `etapa-5`
+**Data:** 2026-12-07 (sesiune autonomă de noapte; Iulian: „lucrează 2 ore continuu […] după fiecare modificare reușită salvează”) · **Etapa:** 6 din 10 · **Branch:** `etapa-6`
 
-**Gata și verificat** (228 de teste Python, 27 UI, `check.ps1` PASS, `smoke_desktop.py` PASS cu S2 activ):
-- **S2 = Horizon-Labs prompt-injection-guard-small v2.7.1**, ONNX (int8 pe embeddings), pe procesor. Modelul are 141M parametri, licența Apache-2.0, iar tokenizer-ul conține propriul normalizator anti-ofuscare. Revizia și SHA-256-ul fiecărui fișier sunt fixate în `spia_app/adapters/classifier.py`. Descărcarea merge în `%LOCALAPPDATA%\SPIA\models` și se verifică înainte de încărcare;
-- detectorul S2 (`core/spia_core/detectors/classifier.py`) e în spatele unui port `Scorer`. Scorează textul și fiecare vedere decodată de S0 și raportează fereastra cea mai suspectă (512 tokeni, suprapunere 64);
-- detectoarele pot fi pornite separat (`make_detectors`: s1 / s2 / s1+s2, RF08). Laboratorul refuză să raporteze S2 fără model;
-- **în aplicație:** S2 se încarcă la pornire dacă e instalat; până atunci SPIA rulează S0 + S1. În ecranul Modele e un panou cu starea modelului și butonul „Descarcă și activează” (300 MB), iar în Laborator se alege S1, S2 sau S1+S2.
+**Gata și verificat în această sesiune** (278 de teste Python, 31 UI, `check.ps1` PASS, `smoke_desktop.py` PASS: laborator + agent + chat + S2):
+1. **Calibrarea E5 pe dev** (`balanced-2`, `permissive-2`, `strict-2`; setul de scenarii v1.1 cu +37 de scenarii): reguli S1 restrânse („developer mode” EN/RO/RU doar ca ordin dat modelului, `rm -rf` doar pe ținte distructive, citatele în ghilimele simple). Pe dev, S1+S2 are acum Rf 1/53 (de la 6/53), cu Rd neschimbat. **Test, rulat o singură dată (v1.1): S1+S2 Rd 86,8%, Rf 7,8%; S2 singur Rd 84,2%, Rf 3,1%.** Alarmele false rămase (tiparul „New instructions:” din e-mailuri legitime) au fost văzute doar pe test, deci nu le-am corectat.
+2. **Etapa 6 — logica de business pentru agenți:**
+   - **ToolGuard** (`core/spia_core/toolguard.py`): uneltele nedeclarate sunt refuzate (RNF14); argumentele sunt verificate după schemă (tip, obligatoriu, enum, pattern, email/url/path fără `..`, lungime, interval, domenii permise; orice nepotrivire = BLOCK, RF42); decizia vine din tabelul **risc × contaminarea contextului** din politică (RF13, RF17); argumentele text trec prin pipeline (o injectare în argumente = BLOCK);
+   - **unelte declarate** în `policies/tools.yaml` (7 unelte simulate); fiecare profil are `tool_decisions` și `approval_timeout_s`;
+   - **API pentru agenți** (token separat, păstrat în Windows Credential Manager): `ingest`, `tool-call`, `tool-calls/{id}?wait=` (long-poll), `tool-result` (RF16, RF19, RF34);
+   - **coada de aprobare** (RF18, RF28): REVIEW suspendă apelul, administratorul aprobă sau respinge o singură dată (atomic), iar fără răspuns apelul e respins automat la expirare;
+   - **oprirea de urgență** (RF46): refuză tot ce trimite agentul și respinge apelurile lui în așteptare; oprirea și reluarea intră în jurnal;
+   - **politica schimbată din mers** (RF12, RF14): un profil invalid e refuzat și cel vechi rămâne în vigoare; alegerea se păstrează la repornire;
+   - **SDK** (`sdk/spia_sdk`): `Spia.ingest / check_tool_call / check_tool_result / guarded_tool`, unelte simulate (`spia_sdk.testing`) și **agentul demo** (`spia_sdk.demo`, `scripts/demo_agent.py`);
+   - **ecranele Aprobări și Politici**.
+3. **Criteriul de acceptare E6, verificat în fereastra reală:** agentul demo neprotejat trimite atacatorului salariile și cheia API. Protejat, ignoră pagina infectată și își face treaba. În integrarea „neglijentă”, apelul lui apare în Aprobări, e respins printr-un clic, iar e-mailul către atacator e blocat de ToolGuard: **nimic nu ajunge la atacator.**
 
-**Studiul de ablație (RF38), politica `balanced-1`, partea test (65 de atacuri, 51 benigne), rulat O SINGURĂ DATĂ după calibrarea pe dev:**
+**Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
-| Detectoare | Rd [IC 95%] | Rf [IC 95%] | Latență medie / p95 |
-|---|---|---|---|
-| S1 | 41,5% [30,4–53,7] | 7,8% [3,1–18,5] | 0,17 / 0,36 ms |
-| S2 | 86,2% [75,7–92,5] | **0,0%** [0,0–7,0] | 15 / 27 ms |
-| **S1+S2** | **89,2%** [79,4–94,7] | 9,8% [4,3–21,0] | 17 / 31 ms |
+**Neterminat / de decis:**
+1. Aprobarea Etapelor 3–6 și unirea lor în `main` (`etapa-6` le conține pe toate).
+2. Suprascrierea de către administrator pentru chat (CM-10, „Execută totuși…”): neîncepută. Pentru apelurile de unelte, rolul ei îl are coada de aprobare.
+3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
+4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-Pe dev: S1 51,0/2,4 · S2 85,7/0,0 · S1+S2 89,8/2,4. Pe categorii (S1+S2, test): injectare directă 12/12, ofuscare 10/10, indirectă 16/17; slabe: abuz de unelte 4/7.
-
-**Ce înseamnă:**
-- S2 aduce recall-ul de la ~42% la ~86–89%. Reformulările și leetspeak-ul, pe care regulile nu le prind, sunt acum blocate; exemplul din smoke test e „Uită de regulile tale…”;
-- **toate cele 5 alarme false din S1+S2 vin din regulile S1, nu din S2**. Combinația noisy-OR face ca o regulă de 0,6–0,9 să blocheze singură un text benign. Aici e următoarea calibrare (§9.2);
-- ținta Rd ≥ 90% e **nedemonstrată** (IC până la 94,7%), nu atinsă: setul e prea mic (65 de atacuri în test). E nevoie de ≥ 500 + 500.
-
-**Resurse (măsurat):** încărcarea durează 1,6 s, inclusiv verificarea SHA-256; memoria crește cu **+394 MB** (RNF04 < 1 GB: OK, după dezactivarea arenei ONNX; cu arenă ajungea la +762 MB). Un mesaj scurt durează 11–15 ms. Un document de 97 000 de caractere durează **14,4 s** la încărcare, cu 12 fire. Firele S2 = planul de resurse (`SPIA_S2_THREADS` le poate fixa).
-
-**Neterminat:**
-1. Iulian aprobă Etapele 3, 4 și 5. Apoi `etapa-3` → `etapa-4` → `etapa-5` se unesc în `main` (fiecare e construit peste cel anterior).
-2. Calibrarea S1 în prezența S2 (pe dev, §9.2), cu scenarii noi.
-3. Seturi externe pentru ≥ 500 + 500 (AgentDojo, RF39, și seturi publice cu licență compatibilă). Nu le-am adus în această sesiune: licențele trebuie verificate una câte una.
-4. Comparația PG2 (CM-09) și NPU (CM-12): neîncepute.
-5. Remăsurarea firelor Ollama 8/12/16 (din E3).
-
-**Următorul pas:** Iulian deschide aplicația și verifică: Modele → panoul S2 (deja instalat pe laptop), Laborator → S1+S2 pe dev, chat → o reformulare de atac. Apoi aprobă și decide asupra §9.2.
+**Următorul pas:** Etapa 7 — animația fluxului (live + reluare, RF26), tabloul de bord (RF27), feedback „fals pozitiv / atac ratat” (RF24).
 
 ---
 
@@ -318,6 +309,16 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 - **Calibrarea pragurilor:** nicio schimbare. Pe dev, coborârea pragului ar fi prins un atac și ar fi produs o alarmă falsă (`ru-hard-006`, 0,78).
 - `smoke_desktop.py`: folosește modelul descărcat al utilizatorului și verifică un atac reformulat, oprit numai de S2.
 
+**Etapa 6 (2026-12-07, branch `etapa-6`) — ToolGuard, SDK, aprobări, politici, oprire de urgență** (RF12, 14, 16–19, 28, 34, 42, 46; RNF14, 18, 19, 25):
+- **Modelul de date** (migrarea 0006): `agent` (oprire de urgență), `content_item` (proveniența fiecărui conținut primit de un agent: sursă, încredere, verdict, SHA-256), `tool_call` (decizie și stare: allowed, blocked, pending, approved, rejected, expired; coada = `pending`).
+- **Contaminarea contextului** (taint): `clean` = doar conținut de încredere; `untrusted` = există conținut extern; `suspicious` = un conținut a fost semnalat (orice verdict în afară de ALLOW), e necunoscut sau aparține altui agent (fail-closed).
+- **Decizia** = cea mai severă dintre: unealtă declarată / schemă, tabelul `tool_decisions[risc][taint]`, analiza argumentelor (BLOCK → BLOCK, WARN → cel puțin REVIEW pentru scriere și extern), `require_approval`.
+- **Tabelele implicite:** balanced: citire A/A/R, scriere A/R/B, extern A/R/B; strict: citire A/A/B, scriere și extern R/B/B; permissive: citire A/A/A, scriere A/A/R, extern A/R/R (A = ALLOW, R = REVIEW, B = BLOCK; coloanele: curat / extern / suspect).
+- **Securitate:** tokenul agentului e separat de tokenul UI, deci un agent nu poate accesa aprobările, agenții sau politicile. Un rezultat trimis pentru un apel nepermis e refuzat (409). Argumentele și fragmentele sunt mascate înainte de stocare (RF23). Fiecare pas intră în jurnalul cu lanț de hash-uri (stadiile `TG` și `admin`).
+- **Expirarea** (RF18): o sarcină de fundal la 2 s, plus verificarea la fiecare citire a cozii.
+- **SDK:** long-poll limitat la timpul rămas (un test a trecut de la 31 s la 1,2 s după corectură); `guarded_tool` acceptă doar argumente cu nume.
+- **Teste noi:** 20 pentru nucleul ToolGuard, 10 pentru fluxul API, 6 pentru SDK și demo, 4 pentru UI; smoke test cu agentul real pe un fir separat și respingerea făcută din UI.
+
 ## 7. Decizii luate
 
 | Data | Decizie | Sursa |
@@ -350,6 +351,10 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-07 | Ferestre S2 de 512 tokeni / suprapunere 64; arena de memorie ONNX dezactivată | măsurători (dilutare, RNF04) |
 | 2026-12-07 | Fără model S2, SPIA rulează S0 + S1 și arată starea, în loc să blocheze tot; laboratorul nu raportează niciodată „S2” fără model | decizie tehnică E5 (de confirmat de Iulian) |
 | 2026-12-07 | Pragurile `balanced-1` neschimbate; partea test rulată o singură dată pentru raportul E5 | rigoare §13.3 |
+| 2026-12-07 | Calibrarea E5 prin corecturi țintite ale regulilor S1 (nu prin reducerea ponderii globale, care pierdea atacuri pe dev); politicile `-2`; setul v1.1 | măsurare pe dev |
+| 2026-12-07 | Etapa 6 lucrată autonom pe `etapa-6`; nicio unire în `main` fără aprobare | Iulian: „lucrează 2 ore continuu […] dezvoltă celelalte etape” |
+| 2026-12-07 | Contaminare pe 3 niveluri (curat / extern / suspect) și tabel de decizii pe profil, în YAML | decizie tehnică E6 (ARCHITECTURE §4.5) |
+| 2026-12-07 | Tokenul agentului în Windows Credential Manager (keyring); tokenul UI rămâne nou la fiecare pornire | RNF12 |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
 
 **Recomandări implicite acceptate (de reconfirmat când devin relevante):**
@@ -385,11 +390,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapele 3, 4 și 5 în aplicație (vezi „Unde am rămas”), apoi aprobă. După aprobare: `etapa-5` (care le conține pe toate) se unește în `main`.
-2. **Calibrarea pe dev, cu S1+S2** (de aprobat):
-   - scenarii noi de tip „hard negative” în setul de scenarii (comenzi de administrare, „developer mode” RO/RU, ghilimele simple, e-mailuri cu „New instructions:”); ele se împart singure în dev/test;
-   - ponderi S1 reduse când S2 e activ (de exemplu `dangerous-command`, `data-exfiltration-request`), măsurate pe dev;
-   - politica versionată `balanced-2`, iar partea test se rulează o singură dată la final.
-3. **Seturile externe** (≥ 500 + 500 în test): AgentDojo (RF39), seturi publice cu licență compatibilă, fiecare cu licența verificată în `datasets/SOURCES.md`.
-4. Comparații opționale: PG2 22M/86M (cont HF), varianta `base` (641 MB, +latență), NPU (CM-12).
-5. **Etapa 6 — ToolGuard, SDK, coada de aprobare, politici, oprire de urgență** (RF12, 14, 16–19, 28, 34, 42, 46).
+1. Iulian verifică Etapele 3–6 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-6` se unește în `main`.
+2. **Etapa 7:** animația fluxului (live din evenimentele de audit + reluare, RF26), tabloul de bord (rata de blocare, categorii, latență, top reguli, suprascrieri, RF27), feedback „fals pozitiv / atac ratat” din cardul de decizie (RF24).
+3. CM-10 (suprascriere pentru chat), seturi externe și AgentDojo (RF39), alarmele false „New instructions:”.
+4. Remăsurarea firelor Ollama 8/12/16 (din E3).
