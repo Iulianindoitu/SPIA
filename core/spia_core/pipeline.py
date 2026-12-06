@@ -71,7 +71,7 @@ def split_text(text: str, size: int, overlap: int) -> list[tuple[int, str]]:
         start = nl + 1 if nl >= 0 else end - overlap
 
 
-DetectorSet = Literal["s1", "s2", "s1+s2"]
+DetectorSet = Literal["s1", "s2", "s1+s2", "s1+s2+s3"]
 
 
 def make_detectors(
@@ -83,9 +83,9 @@ def make_detectors(
     numbers that were computed without the classifier.
     """
     detectors: list[Detector] = []
-    if use in ("s1", "s1+s2"):
+    if use in ("s1", "s1+s2", "s1+s2+s3"):
         detectors.append(RuleDetector(policy.rules, policy.citation_factor))
-    if use in ("s2", "s1+s2"):
+    if use in ("s2", "s1+s2", "s1+s2+s3"):
         if scorer is None:
             raise ValueError("the S2 classifier is not available")
         detectors.append(ClassifierDetector(scorer, policy.classifier_floor))

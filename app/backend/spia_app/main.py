@@ -153,7 +153,7 @@ def create_app(
     app.state.resources = plan
     app.state.classifier = classifier
     app.state.eval_service = EvalService(
-        EvalRepository(db), settings, scorer=lambda: classifier.scorer
+        EvalRepository(db), settings, scorer=lambda: classifier.scorer, judge=judge
     )
     app.state.chat_service = ChatService(
         chat_repo,

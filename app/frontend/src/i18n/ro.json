@@ -321,13 +321,15 @@
       "eval.empty_split": "Partea aleasă nu conține niciun scenariu.",
       "eval.run_not_found": "Rularea nu mai există.",
       "policy.invalid": "Politica aleasă nu poate fi încărcată.",
-      "eval.s2_unavailable": "Clasificatorul S2 nu e încărcat. Instalați-l din ecranul Modele sau alegeți S1."
+      "eval.s2_unavailable": "Clasificatorul S2 nu e încărcat. Instalați-l din ecranul Modele sau alegeți S1.",
+      "eval.s3_unavailable": "Judecătorul S3 nu e disponibil (SPIA_S3_ENABLED sau Ollama)."
     },
     "detectorsShort": "Detectoare",
     "detectors_s1": "S1 reguli",
     "detectors_s2": "S2 clasificator",
     "detectors_s1s2": "S1 + S2",
-    "s2Missing": "S2 nu e instalat: descărcați-l din ecranul Modele."
+    "s2Missing": "S2 nu e instalat: descărcați-l din ecranul Modele.",
+    "detectors_s1s2s3": "S1 + S2 + S3 judecător (lent)"
   },
   "classifier": {
     "title": "Clasificatorul S2",

@@ -321,13 +321,15 @@
       "eval.empty_split": "The chosen split contains no scenarios.",
       "eval.run_not_found": "The run no longer exists.",
       "policy.invalid": "The chosen policy cannot be loaded.",
-      "eval.s2_unavailable": "The S2 classifier is not loaded. Install it from the Models screen or choose S1."
+      "eval.s2_unavailable": "The S2 classifier is not loaded. Install it from the Models screen or choose S1.",
+      "eval.s3_unavailable": "The S3 judge is not available (SPIA_S3_ENABLED or Ollama)."
     },
     "detectorsShort": "Detectors",
     "detectors_s1": "S1 rules",
     "detectors_s2": "S2 classifier",
     "detectors_s1s2": "S1 + S2",
-    "s2Missing": "S2 is not installed: download it from the Models screen."
+    "s2Missing": "S2 is not installed: download it from the Models screen.",
+    "detectors_s1s2s3": "S1 + S2 + S3 judge (slow)"
   },
   "classifier": {
     "title": "S2 classifier",

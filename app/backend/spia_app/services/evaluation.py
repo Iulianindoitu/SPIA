@@ -24,11 +24,12 @@ from spia_app.config import Settings
 from spia_app.services.chat import sse
 from spia_app.storage.eval_repo import EvalRepository
 from spia_core.detectors.classifier import Scorer
+from spia_core.detectors.judge import Judge
 from spia_core.eval import evaluate, render_csv, render_html
 from spia_core.eval.report import EvalReport, ExcludedItem
 from spia_core.eval.scenarios import Dataset, DatasetError, find_datasets, load_dataset, safe_name
 from spia_core.pipeline import DetectorSet, Pipeline, make_detectors
-from spia_core.policy import load_policy
+from spia_core.policy import JudgePolicy, load_policy
 
 SplitName = Literal["dev", "test", "all"]
 Profile = Literal["permissive", "balanced", "strict"]
@@ -79,7 +80,9 @@ class EvalService:
         settings: Settings,
         opener: Callable[[Path], None] = open_file,
         scorer: Callable[[], Scorer | None] = lambda: None,
+        judge: Judge | None = None,
     ) -> None:
+        self.judge = judge
         self.repo = repo
         self.scorer = scorer
         self.settings = settings
@@ -133,6 +136,12 @@ class EvalService:
     def pipeline(self, profile: Profile, detectors: DetectorSet = "s1") -> Pipeline:
         """Raises ValueError when S2 is asked for but not loaded (never silently S1)."""
         policy = load_policy(self.settings.policy_dir / f"{profile}.yaml")
+        if detectors == "s1+s2+s3":
+            if self.judge is None:
+                raise ValueError("the S3 judge is not available")
+            # The ablation measures S3 whatever the profile says (CM-01, RF38).
+            policy = policy.model_copy(update={"judge": JudgePolicy(enabled=True)})
+            return Pipeline(policy, make_detectors(policy, self.scorer(), detectors), self.judge)
         return Pipeline(policy, make_detectors(policy, self.scorer(), detectors))
 
     # ---- runs -----------------------------------------------------------------------------

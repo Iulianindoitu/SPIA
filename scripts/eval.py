@@ -40,7 +40,7 @@ def main() -> int:
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--profile", choices=["permissive", "balanced", "strict"], default="balanced")
     ap.add_argument("--out", type=Path, help="folder for report.html, results.csv, report.json")
-    ap.add_argument("--detectors", choices=["s1", "s2", "s1+s2"], default="s1+s2")
+    ap.add_argument("--detectors", choices=["s1", "s2", "s1+s2", "s1+s2+s3"], default="s1+s2")
     ap.add_argument("--threads", type=int, default=12, help="ONNX Runtime threads for S2")
     ap.add_argument("--lang", choices=["ro", "en"], default="ro")
     ap.add_argument("--misses", action="store_true", help="list missed attacks and false alarms")
@@ -54,7 +54,26 @@ def main() -> int:
         from spia_app.config import Settings
 
         scorer = OnnxClassifier(Settings().models_dir, threads=args.threads)
-    pipeline = Pipeline(policy, make_detectors(policy, scorer, args.detectors))
+    judge = None
+    if args.detectors == "s1+s2+s3":
+        from spia_app.adapters.judge import OllamaJudge
+        from spia_app.config import Settings
+        from spia_app.resources import make_plan
+        from spia_core.policy import JudgePolicy
+
+        cfg = Settings()
+        plan = make_plan(cfg)
+        judge = OllamaJudge(
+            cfg.ollama_url,
+            cfg.chat_model,
+            num_ctx=cfg.chat_num_ctx,
+            num_thread=plan.num_thread,
+            num_gpu=cfg.num_gpu_for(cfg.chat_model),
+            keep_alive=plan.keep_alive,
+            timeout_s=300,
+        )
+        policy = policy.model_copy(update={"judge": JudgePolicy(enabled=True)})
+    pipeline = Pipeline(policy, make_detectors(policy, scorer, args.detectors), judge)
     report = evaluate(dataset, pipeline, args.split, loader=load_document, detectors=args.detectors)
     m = report.metrics
 

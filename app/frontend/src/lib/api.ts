@@ -435,7 +435,7 @@ export interface EvalReport {
   excluded: ExcludedItem[]
 }
 
-export type DetectorSet = 's1' | 's2' | 's1+s2'
+export type DetectorSet = 's1' | 's2' | 's1+s2' | 's1+s2+s3'
 
 export interface EvalRunSummary {
   id: string

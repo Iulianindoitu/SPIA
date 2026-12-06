@@ -32,7 +32,7 @@ import {
 
 const PROFILES: PolicyProfile[] = ['permissive', 'balanced', 'strict']
 const SPLITS: SplitName[] = ['dev', 'test', 'all']
-const DETECTORS: DetectorSet[] = ['s1+s2', 's1', 's2']
+const DETECTORS: DetectorSet[] = ['s1+s2', 's1', 's2', 's1+s2+s3']
 
 function usePct() {
   const { i18n } = useTranslation()
@@ -289,7 +289,7 @@ export function LabScreen() {
                       onChange={() => setDetectors(d)}
                       className="sr-only"
                     />
-                    {t(`lab.detectors_${d === 's1+s2' ? 's1s2' : d}`)}
+                    {t(`lab.detectors_${d.replaceAll('+', '')}`)}
                   </label>
                 )
               })}

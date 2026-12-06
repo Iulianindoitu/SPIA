@@ -75,7 +75,8 @@ async def start_run(request: Request, body: NewRun, _: UiAuth) -> StreamingRespo
     except PolicyError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="policy.invalid") from exc
     except ValueError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="eval.s2_unavailable") from exc
+        key = "eval.s3_unavailable" if "S3" in str(exc) else "eval.s2_unavailable"
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=key) from exc
     return StreamingResponse(
         service.run(dataset, pipeline, body.split, body.detectors),
         media_type="text/event-stream",
