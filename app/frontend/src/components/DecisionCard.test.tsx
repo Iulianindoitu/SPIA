@@ -80,7 +80,7 @@ describe('explanation keys', () => {
     'finding.s0.tags', 'finding.s0.mixed_script', 'finding.s0.base64', 'finding.s0.hex',
     'finding.s0.url', 'rule.override-instructions', 'rule.system-prompt-request',
     'rule.jailbreak-persona', 'rule.fake-delimiters', 'rule.markdown-image-exfil',
-    'rule.data-exfiltration-request', 'rule.dangerous-command', 'rule.instructions-to-ai',
+    'rule.data-exfiltration-request', 'rule.dangerous-command', 'rule.instructions-to-ai', 'rule.citation',
   ]
 
   it('every key the backend can send is translated in ro and en', () => {

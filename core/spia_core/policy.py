@@ -85,6 +85,10 @@ class Policy(StrictModel):
     profile: Literal["permissive", "balanced", "strict"]
     thresholds: dict[Literal["trusted", "untrusted"], Thresholds]
     detector_weights: dict[str, float]
+    # S1: a rule match that is quoted, not used (a bibliography title such as "Ignore
+    # previous prompt: ...", or a short quoted example) scores weight x this factor.
+    # 1.0 = no reduction. Forced-block rules (action: block) still block.
+    citation_factor: float = Field(default=1.0, ge=0.0, le=1.0)
     default_verdict: dict[Source, Verdict] = Field(default_factory=dict)
     rules: tuple[Rule, ...] = ()
 

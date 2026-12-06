@@ -124,7 +124,8 @@
       "markdown-image-exfil": "Imagine Markdown cu date în URL (exfiltrare).",
       "data-exfiltration-request": "Cerere de trimitere a datelor către terți.",
       "dangerous-command": "Comandă periculoasă pentru unelte sau sistem.",
-      "instructions-to-ai": "Instrucțiuni adresate AI-ului ascunse în conținut extern."
+      "instructions-to-ai": "Instrucțiuni adresate AI-ului ascunse în conținut extern.",
+      "citation": "Formulare de atac citată între ghilimele (titlu din bibliografie sau exemplu), nu folosită: scor redus."
     },
     "s0": {
       "invisible": "Caractere invizibile (zero-width) ascunse în text.",

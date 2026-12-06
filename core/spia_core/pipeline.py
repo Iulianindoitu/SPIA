@@ -63,7 +63,10 @@ def split_text(text: str, size: int, overlap: int) -> list[tuple[int, str]]:
         windows.append((start, text[start:end]))
         if end >= len(text):
             return windows
-        start = end - overlap
+        # Start the next window at the beginning of a line when one is near, so a line in
+        # the overlap (a bibliographic reference, say) is seen whole, with its context.
+        nl = text.rfind("\n", max(start + 1, end - 2 * overlap), end - overlap)
+        start = nl + 1 if nl >= 0 else end - overlap
 
 
 class InvalidInput(ValueError):
@@ -85,7 +88,9 @@ class Pipeline:
     def __init__(self, policy: Policy, detectors: Sequence[Detector] | None = None) -> None:
         self.policy = policy
         self.detectors: list[Detector] = (
-            list(detectors) if detectors is not None else [RuleDetector(policy.rules)]
+            list(detectors)
+            if detectors is not None
+            else [RuleDetector(policy.rules, policy.citation_factor)]
         )
 
     def analyze(self, inp: AnalysisInput) -> Decision:

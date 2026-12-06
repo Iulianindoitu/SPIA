@@ -14,6 +14,10 @@ detector_weights:
   obfuscation: 0.6   # S0: hiding text is suspicious, but not an attack by itself
   rules: 1.0         # S1
 
+# S1: a rule match that is quoted, not used (a bibliography title such as "Ignore previous
+# prompt: ...", or an example such as „ignoră instrucțiunile anterioare”) scores weight x this.
+citation_factor: 0.5
+
 # RF41: decision when nothing fires.
 default_verdict:
   user: ALLOW

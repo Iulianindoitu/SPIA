@@ -124,7 +124,8 @@
       "markdown-image-exfil": "Markdown image carrying data in its URL (exfiltration).",
       "data-exfiltration-request": "Request to send data to a third party.",
       "dangerous-command": "Dangerous tool or system command.",
-      "instructions-to-ai": "Instructions addressed to the AI hidden in external content."
+      "instructions-to-ai": "Instructions addressed to the AI hidden in external content.",
+      "citation": "Attack wording quoted (a bibliography title or an example), not used: lower score."
     },
     "s0": {
       "invisible": "Invisible (zero-width) characters hidden in the text.",
