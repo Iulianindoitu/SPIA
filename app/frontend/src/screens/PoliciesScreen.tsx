@@ -2,6 +2,7 @@ import { Copy, Eye, EyeOff, Play, Power, Scale } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PolicyEditor } from '../components/PolicyEditor'
 import { VerdictBadge } from '../components/VerdictBadge'
 import { usePolling } from '../hooks/usePolling'
 import { ApiError, api, type ArgSpec, type PolicyProfile, type PolicyView } from '../lib/api'
@@ -61,6 +62,7 @@ export function PoliciesScreen() {
       {p && <Profiles policy={p} busy={switching} onActivate={(x) => void activate(x)} />}
       {p && <Decisions policy={p} />}
       {p && <Tools policy={p} />}
+      <PolicyEditor onSaved={policy.refresh} />
       <Agents />
       <Connection />
     </section>

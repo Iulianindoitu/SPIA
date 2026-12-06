@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -9,6 +10,13 @@ from pydantic import BaseModel, Field
 
 from spia_app.security import UiAuth
 from spia_app.services.agents import AgentKilled, AgentService, CallNotFound, CallNotPending
+from spia_app.services.policy_editor import (
+    PolicyEditor,
+    PolicyFile,
+    StaleFile,
+    UnknownFile,
+    ValidationResult,
+)
 from spia_app.services.protection import PROFILES, Profile, Protection
 from spia_app.storage.agents_repo import AgentView, ToolCallView
 from spia_core.policy import PolicyError, ToolSpec
@@ -194,3 +202,55 @@ def activate(request: Request, body: ActivateRequest, _: UiAuth) -> PolicyView:
         payload={"from": previous, "to": policy.version},
     )
     return _view(protection)
+
+
+# ---- policy editor (RF29) --------------------------------------------------------------------
+
+
+class EditRequest(BaseModel):
+    content: str = Field(max_length=600_000)
+    base_sha256: str | None = None
+
+
+def _editor(request: Request) -> PolicyEditor:
+    editor: PolicyEditor = request.app.state.policy_editor
+    return editor
+
+
+@router.get("/policies/files")
+def policy_files(request: Request, _: UiAuth) -> list[PolicyFile]:
+    return _editor(request).files()
+
+
+@router.post("/policies/files/validate")
+def validate_policy(request: Request, _: UiAuth, body: EditRequest, name: str) -> ValidationResult:
+    """Check an edit against every profile before it is saved (RF29)."""
+    try:
+        return _editor(request).validate(name, body.content)
+    except UnknownFile as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="policy.file_not_editable") from exc
+
+
+@router.put("/policies/files")
+def save_policy(request: Request, _: UiAuth, body: EditRequest, name: str) -> ValidationResult:
+    editor = _editor(request)
+    before = editor.protection.policy.version
+    try:
+        result = editor.save(name, body.content, body.base_sha256 or "")
+    except UnknownFile as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="policy.file_not_editable") from exc
+    except StaleFile as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="policy.file_changed") from exc
+    if result.ok:
+        request.app.state.audit.append(
+            run_id=None,
+            stage="admin",
+            type="policy_edited",
+            payload={
+                "file": name,
+                "sha256": hashlib.sha256(body.content.encode()).hexdigest(),
+                "from": before,
+                "to": editor.protection.policy.version,
+            },
+        )
+    return result

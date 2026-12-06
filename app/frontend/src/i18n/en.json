@@ -543,5 +543,18 @@
       "unreachable": "The provider cannot be reached.",
       "bad_response": "The provider answered with an error."
     }
+  },
+  "editor": {
+    "title": "Policy editor",
+    "intro": "Edit the YAML files. Every change is checked against all profiles before it is saved; the previous version is kept in policies/.history and the active policy reloads at once.",
+    "file": "File",
+    "content": "File content",
+    "unsaved": "unsaved changes",
+    "validate": "Validate",
+    "save": "Save",
+    "validateFirst": "Validate the change first.",
+    "valid": "Valid for every profile: {{profiles}}",
+    "saved": "Saved and applied.",
+    "conflict": "The file changed meanwhile. Reload the page and redo the change."
   }
 }

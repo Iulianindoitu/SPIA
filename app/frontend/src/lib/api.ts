@@ -669,6 +669,18 @@ export interface ExternalProvider {
   has_key: boolean
 }
 
+export interface PolicyFileView {
+  name: string
+  content: string
+  sha256: string
+}
+
+export interface PolicyValidation {
+  ok: boolean
+  issues: { file: string | null; line: number | null; message: string }[]
+  profiles: Record<string, string>
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -691,6 +703,14 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
+  policyFiles: () => apiGet<PolicyFileView[]>('/policies/files'),
+  validatePolicyFile: (name: string, content: string) =>
+    apiJson<PolicyValidation>('POST', `/policies/files/validate${query({ name })}`, { content }),
+  savePolicyFile: (name: string, content: string, baseSha256: string) =>
+    apiJson<PolicyValidation>('PUT', `/policies/files${query({ name })}`, {
+      content,
+      base_sha256: baseSha256,
+    }),
   externalProviders: () => apiGet<ExternalProvider[]>('/providers/external'),
   addExternalProvider: (body: { name: string; base_url: string; api_key: string | null }) =>
     apiJson<ProviderStatus>('POST', '/providers/external', body),

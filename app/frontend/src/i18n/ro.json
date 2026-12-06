@@ -543,5 +543,18 @@
       "unreachable": "Furnizorul nu poate fi contactat.",
       "bad_response": "Furnizorul a răspuns cu o eroare."
     }
+  },
+  "editor": {
+    "title": "Editorul de politici",
+    "intro": "Modificați fișierele YAML. Fiecare modificare e verificată pe toate profilurile înainte de salvare; versiunea veche se păstrează în policies/.history, iar politica activă se reîncarcă imediat.",
+    "file": "Fișier",
+    "content": "Conținutul fișierului",
+    "unsaved": "modificări nesalvate",
+    "validate": "Validează",
+    "save": "Salvează",
+    "validateFirst": "Validați întâi modificarea.",
+    "valid": "Valid pentru toate profilurile: {{profiles}}",
+    "saved": "Salvat și aplicat.",
+    "conflict": "Fișierul a fost schimbat între timp. Reîncărcați pagina și refaceți modificarea."
   }
 }

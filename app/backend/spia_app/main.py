@@ -32,6 +32,7 @@ from spia_app.services.chat import ChatService
 from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
 from spia_app.services.insights import InsightsService
+from spia_app.services.policy_editor import PolicyEditor
 from spia_app.services.protection import Protection
 from spia_app.services.providers import ProviderRegistry
 from spia_app.storage.agents_repo import AgentRepository
@@ -113,6 +114,7 @@ def create_app(
     app.state.providers = providers
     app.state.chat_repo = chat_repo
     app.state.protection = protection
+    app.state.policy_editor = PolicyEditor(protection)
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
     app.state.insights = InsightsService(db)
