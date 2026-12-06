@@ -1,5 +1,5 @@
 # SPIA policy profile: strict — block early, especially external content.
-version: strict-1
+version: strict-2
 profile: strict
 rules_file: rules/core.yaml
 

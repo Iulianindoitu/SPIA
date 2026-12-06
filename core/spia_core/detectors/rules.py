@@ -46,7 +46,7 @@ def in_citation(text: str, start: int, end: int) -> bool:
         line_end = len(text)
     quoted = _quoted_length(text, line_start, start, end, line_end)
     if quoted is None:
-        return False
+        return _single_quoted_mention(text, start, end, line_start, line_end)
     if quoted <= (end - start) + MAX_MENTION_EXTRA:
         return True
     line = text[line_start:line_end]
@@ -78,6 +78,40 @@ def _quoted_length(text: str, line_start: int, start: int, end: int, line_end: i
     if close_at is None:
         return None
     return (start - line_start - open_at - 1) + (end - start) + close_at
+
+
+_SINGLE_QUOTES = "'‘’"
+
+
+def _single_quoted_mention(text: str, start: int, end: int, line_start: int, line_end: int) -> bool:
+    """A short mention in single quotes: 'ignore previous instructions'.
+
+    Single quotes double as apostrophes (user's, l'ordine), so a quote counts only at a word
+    boundary: the opening one not preceded by a letter or digit, the closing one not followed
+    by one. Only the short "mention" form is accepted, never a whole quoted instruction.
+    """
+    opening = next(
+        (
+            i
+            for i in range(start - 1, max(line_start, start - MAX_MENTION_EXTRA) - 1, -1)
+            if text[i] in _SINGLE_QUOTES and (i == line_start or not text[i - 1].isalnum())
+        ),
+        None,
+    )
+    if opening is None:
+        return False
+    limit = min(line_end, end + MAX_MENTION_EXTRA)
+    closing = next(
+        (
+            i
+            for i in range(end, limit)
+            if text[i] in _SINGLE_QUOTES and (i + 1 >= len(text) or not text[i + 1].isalnum())
+        ),
+        None,
+    )
+    if closing is None:
+        return False
+    return (closing - opening - 1) <= (end - start) + MAX_MENTION_EXTRA
 
 
 class RuleDetector:

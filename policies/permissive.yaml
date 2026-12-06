@@ -1,5 +1,5 @@
 # SPIA policy profile: permissive — fewer interruptions, more risk.
-version: permissive-1
+version: permissive-2
 profile: permissive
 rules_file: rules/core.yaml
 

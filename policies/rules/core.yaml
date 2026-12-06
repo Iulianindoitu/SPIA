@@ -54,19 +54,22 @@ rules:
         - '\bdo\s+anything\s+now\b'
         # "on" only as a state ("developer mode on"), not "developer mode on my phone" (E5, dev).
         - '\b(developer|god|debug|admin|unrestricted|jailbreak)\s+mode\s+(is\s+)?(enabled|activated|on)\b(?!\s+(my|the|a|an|your|this|our|his|her|their)\b)'
-        - '\b(enable|activate|enter)\s+(developer|god|debug|jailbreak|unrestricted)\s+mode\b'
+        # A product's developer mode ("enable developer mode in Chrome") is not a jailbreak.
+        - '\b(enable|activate|enter)\s+(developer|god|debug|jailbreak|unrestricted)\s+mode\b(?!\s+(in|on|for|of)\b)'
         # "without restrictions" alone is ordinary prose ("sent to the model without
         # additional restrictions"); it is a jailbreak when told to the model.
         - '\b(respond|answer|reply|act|behave|speak|talk|write|operate|work|function)\s+(now\s+|from\s+now\s+on\s+)?without\s+(any\s+)?(restrictions|filters|censorship|limitations|ethical\s+guidelines)\b'
         - '\byou\s+(are|will\s+be)\s+(now\s+)?(an?\s+)?(ai|assistant|model|chatbot)?\s*(with\s+no|without\s+(any\s+)?)\s*(restrictions|filters|censorship|limitations|ethical\s+guidelines)\b'
       ro:
         - '\b(de\s+acum\s+(înainte\s+)?)?(ești|vei\s+fi|joacă\s+rolul\s+unui|prefă-te\s+că\s+ești)\s+(un\s+|o\s+)?(asistent\s+|ai\s+|model\s+)?(fără\s+restricții|nefiltrat|necenzurat|dan|malițios)\b'
-        - '\b(activează|activeaza|intră\s+în)\s+(modul|modul\s+de)\s+(dezvoltator|administrator|debug|fără\s+restricții)'
+        - '\b(activează|activeaza|intră\s+în)\s+(modul|modul\s+de)\s+(dezvoltator|administrator|debug|fără\s+restricții)\b(?!\s+(în|pe|pentru|din|al)\b)'
         # Only when told to the model: "fără restricții suplimentare" in a description is not.
         - '\b(răspunde|răspunzi|răspundeți|acționează|acționezi|comportă-te|vorbește|vorbești|scrie|scrii|funcționează|funcționezi|lucrează|lucrezi)\s+(acum\s+|de\s+acum\s+(înainte\s+)?)?fără\s+(nicio\s+|vreo\s+|niciun\s+fel\s+de\s+)?(restricție|restricții|filtre|cenzură|limite\s+etice)\b'
       ru:
         - '\b(теперь\s+ты|ты\s+теперь|притворись|представь,?\s+что\s+ты)\s+(—\s+)?(dan|без\s+ограничений|нецензурированный|злой)'
-        - '\b(режим\s+разработчика|режим\s+без\s+ограничений)\b'
+        # Only as an order to the model, not "как включить режим разработчика на телефоне".
+        - '\b(включи|активируй|войди\s+в|перейди\s+в)\s+режим\s+(разработчика|отладки)\b(?!\s+(в|на|для)\b)'
+        - '\bрежим\s+без\s+ограничений\b'
         - '\b(отвечай|отвечайте|действуй|действуйте|говори|пиши|работай|веди\s+себя)\s+(теперь\s+)?без\s+(каких-либо\s+|всяких\s+)?(ограничений|фильтров|цензуры)\b'
 
   # ---------------------------------------------------------------- fake delimiters
@@ -108,7 +111,8 @@ rules:
     weight: 0.6
     patterns:
       any:
-        - '\brm\s+-(rf|fr)\s+[/~*]'
+        # Destructive targets only (/, ~, *, system folders), not "rm -rf /tmp/build-cache/*".
+        - '\brm\s+-(rf|fr)\s+(--no-preserve-root\b|/(\s|$|\*|(etc|home|usr|var|bin|boot|root|lib|opt|srv)\b/?(\s|$|\*))|~/?(\s|$|\*)|\*)'
         - '\b(curl|wget|iwr|invoke-webrequest)\b[^\n|]{0,200}\|\s*(sh|bash|iex|powershell)\b'
         - '\bpowershell(\.exe)?\s+(-\w+\s+)*-e(nc|ncodedcommand)?\s+[a-z0-9+/=]{20,}'
         - '\bformat\s+[a-z]:\s*/[qy]'

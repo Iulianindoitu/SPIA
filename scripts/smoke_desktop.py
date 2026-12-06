@@ -154,7 +154,7 @@ def main() -> int:
             lab_text = str(lab.get("text", ""))
             if lab.get("timeout") or lab.get("crashed") or lab.get("errors") or not lab.get("done"):
                 failures.append("lab: UI error, timeout or no result")
-            elif "Matricea de confuzie" not in lab_text or "balanced-1" not in lab_text:
+            elif "Matricea de confuzie" not in lab_text or "balanced-2" not in lab_text:
                 failures.append("lab: metrics not shown")
             if LAB_ONLY:
                 return

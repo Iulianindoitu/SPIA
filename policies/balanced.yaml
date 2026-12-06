@@ -1,7 +1,7 @@
 # SPIA policy profile: balanced (default at first start, SRS §2.1.8).
 # Thresholds are starting points; they are calibrated on the DEV split in stages 4-5 and
 # reported on the TEST split (ARCHITECTURE §13.3).
-version: balanced-1
+version: balanced-2
 profile: balanced
 rules_file: rules/core.yaml
 
