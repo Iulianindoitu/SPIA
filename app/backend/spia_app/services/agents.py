@@ -1,0 +1,318 @@
+"""Business logic for protected agents (stage 6): content, tool calls, approvals, stop.
+
+An agent integrated through the SDK (RF34) reports every piece of external content it reads
+(``ingest``) and asks before every tool call (``tool_call``, RF16). SPIA records where each
+piece of content came from, so a tool call carries the provenance of the agent's context
+(RF13). REVIEW suspends the call until an administrator approves or rejects it; if nobody
+answers in time it is rejected (RF18). A tool's output comes back as untrusted content
+(RF19). The emergency stop refuses everything from an agent until it is resumed (RF46).
+Every step is written to the audit log (RF21).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from pydantic import BaseModel
+
+from spia_app.services.protection import Protection
+from spia_app.storage.agents_repo import AgentRepository, AgentView, ToolCallView
+from spia_app.storage.audit_repo import AuditLog
+from spia_app.storage.chat_repo import now_utc
+from spia_app.storage.runs_repo import RunRepository, RunSummary
+from spia_core.contracts import AnalysisInput, Source, Verdict, default_trust
+from spia_core.masking import Masker
+from spia_core.toolguard import ToolCall, ToolDecision
+
+MAX_WAIT_S = 60.0
+POLL_S = 0.25
+
+
+class AgentKilled(Exception):
+    pass
+
+
+class CallNotFound(Exception):
+    pass
+
+
+class CallNotPending(Exception):
+    pass
+
+
+class IngestResult(BaseModel):
+    content_id: str | None  # None when the agent is stopped: nothing was registered
+    verdict: Verdict
+    score: float
+    allowed: bool  # the content may enter the agent's context
+    explanation: list[str]
+    analysis: RunSummary | None = None
+
+
+def _iso_in(seconds: float) -> str:
+    when = datetime.now(UTC) + timedelta(seconds=seconds)
+    return when.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+class AgentService:
+    def __init__(
+        self,
+        repo: AgentRepository,
+        protection: Protection,
+        runs: RunRepository,
+        audit: AuditLog,
+        masker: Masker,
+    ) -> None:
+        self.repo = repo
+        self.protection = protection
+        self._runs = runs
+        self._audit = audit
+        self._masker = masker
+
+    # ---- content ---------------------------------------------------------------------------
+
+    async def ingest(
+        self, agent_id: str, text: str, source: Source, tool_call_id: str | None = None
+    ) -> IngestResult:
+        agent = await asyncio.to_thread(self.repo.touch, agent_id)
+        if agent.killed:
+            self._audit.append(
+                run_id=None,
+                stage="admin",
+                type="refused_killed",
+                payload={"agent_id": agent_id, "what": "ingest", "source": source.value},
+            )
+            return IngestResult(
+                content_id=None,
+                verdict=Verdict.BLOCK,
+                score=1.0,
+                allowed=False,
+                explanation=["agent.killed"],
+            )
+        run_id = uuid.uuid4()
+        rid = str(run_id)
+        self._audit.append(
+            run_id=rid,
+            stage="input",
+            type="received",
+            payload={
+                "source": source.value,
+                "agent_id": agent_id,
+                "chars": len(text),
+                "tool_call_id": tool_call_id,
+            },
+        )
+        pipeline = self.protection.pipeline
+        inp = AnalysisInput(text=text, source=source, run_id=run_id, agent_id=agent_id)
+        decision = await asyncio.to_thread(pipeline.analyze_long, inp)
+        for trace in decision.stages:
+            self._audit.append(
+                run_id=rid,
+                stage=trace.stage,
+                type="stage",
+                duration_us=trace.duration_us,
+                payload={"findings": trace.findings, "score": trace.score},
+            )
+        summary = self._runs.save(
+            decision, conversation_id=None, agent_id=agent_id, model=None, protection_on=True
+        )
+        content_id = str(uuid.uuid4())
+        self.repo.add_content(
+            content_id=content_id,
+            agent_id=agent_id,
+            run_id=rid,
+            source=source,
+            trust=decision.trust,
+            verdict=decision.verdict,
+            score=decision.score,
+            sha256=hashlib.sha256(text.encode()).hexdigest(),
+            chars=len(text),
+            tool_call_id=tool_call_id,
+        )
+        self._audit.append(
+            run_id=rid,
+            stage="S4",
+            type="decision",
+            duration_us=int(decision.latency_ms * 1000),
+            payload={
+                "verdict": decision.verdict.value,
+                "score": decision.score,
+                "decided_by": decision.decided_by,
+                "policy_version": decision.policy_version,
+                "content_id": content_id,
+                "findings": [
+                    {"detector": f.detector, "rule_id": f.rule_id, "fragment": f.fragment}
+                    for f in summary.findings
+                ],
+            },
+        )
+        return IngestResult(
+            content_id=content_id,
+            verdict=decision.verdict,
+            score=decision.score,
+            allowed=decision.verdict in (Verdict.ALLOW, Verdict.WARN),
+            explanation=list(decision.explanation),
+            analysis=summary,
+        )
+
+    # ---- tool calls ------------------------------------------------------------------------
+
+    async def tool_call(
+        self, agent_id: str, tool: str, args: dict[str, Any], context_ids: list[str]
+    ) -> ToolCallView:
+        agent = await asyncio.to_thread(self.repo.touch, agent_id)
+        call_id = str(uuid.uuid4())
+        ids = tuple(dict.fromkeys(context_ids))
+        if agent.killed:
+            decision = ToolDecision(
+                verdict=Verdict.BLOCK,
+                tool=tool,
+                risk=None,
+                taint="suspicious",
+                reasons=("agent.killed",),
+                policy_version=self.protection.policy.version,
+            )
+        else:
+            context = await asyncio.to_thread(self.repo.context, agent_id, ids)
+            guard = self.protection.toolguard
+            decision = await asyncio.to_thread(
+                guard.check, ToolCall(agent_id, tool, args, ids), context
+            )
+        timeout = (
+            self.protection.policy.tools.approval_timeout_s if self.protection.policy.tools else 300
+        )
+        state = {
+            Verdict.ALLOW: "allowed",
+            Verdict.WARN: "allowed",
+            Verdict.REVIEW: "pending",
+        }.get(decision.verdict, "blocked")
+        view = self.repo.add_call(
+            {
+                "id": call_id,
+                "agent_id": agent_id,
+                "tool": tool[:64],
+                "risk": decision.risk,
+                "taint": decision.taint,
+                "verdict": decision.verdict.value,
+                "state": state,
+                "args_json": json.dumps(self._masker.mask_obj(args), ensure_ascii=False),
+                "context_json": json.dumps(list(ids)),
+                "reasons_json": json.dumps(list(decision.reasons)),
+                "schema_errors_json": json.dumps(list(decision.schema_errors)),
+                "findings_json": json.dumps(
+                    self._masker.mask_obj(
+                        [
+                            {
+                                "detector": f.detector,
+                                "rule_id": f.rule_id,
+                                "category": f.category,
+                                "score": f.score,
+                                "fragment": f.fragment,
+                                "message_key": f.message_key,
+                            }
+                            for f in decision.findings
+                        ]
+                    ),
+                    ensure_ascii=False,
+                ),
+                "policy_version": decision.policy_version,
+                "latency_ms": decision.latency_ms,
+                "created_utc": now_utc(),
+                "expires_utc": _iso_in(timeout) if state == "pending" else None,
+            }
+        )
+        self._audit.append(
+            run_id=call_id,
+            stage="TG",
+            type="tool_call",
+            duration_us=int(decision.latency_ms * 1000),
+            payload={
+                "agent_id": agent_id,
+                "tool": tool,
+                "risk": decision.risk,
+                "taint": decision.taint,
+                "verdict": decision.verdict.value,
+                "state": state,
+                "reasons": list(decision.reasons),
+                "schema_errors": list(decision.schema_errors),
+                "context_ids": list(ids),
+                "unknown_context": list(decision.unknown_context),
+                "args": args,  # masked by the audit log
+            },
+        )
+        return view
+
+    async def wait(self, call_id: str, agent_id: str, timeout_s: float) -> ToolCallView:
+        """Long-poll: return as soon as the call is decided, or after ``timeout_s``."""
+        deadline = asyncio.get_running_loop().time() + min(max(timeout_s, 0.0), MAX_WAIT_S)
+        while True:
+            await asyncio.to_thread(self.expire_due)
+            view = await asyncio.to_thread(self.repo.call, call_id)
+            if view is None or view.agent_id != agent_id:
+                raise CallNotFound(call_id)
+            if view.state != "pending" or asyncio.get_running_loop().time() >= deadline:
+                return view
+            await asyncio.sleep(POLL_S)
+
+    def expire_due(self) -> int:
+        """RF18: a REVIEW nobody answered in time is rejected."""
+        n = 0
+        for call_id in self.repo.due(now_utc()):
+            if self.repo.decide(call_id, "expired", "timeout"):
+                n += 1
+                self._audit.append(run_id=call_id, stage="TG", type="approval_expired", payload={})
+        return n
+
+    def decide(self, call_id: str, approve: bool, comment: str | None) -> ToolCallView:
+        """An administrator approves or rejects a suspended call (RF28, from the UI only)."""
+        self.expire_due()
+        view = self.repo.call(call_id)
+        if view is None:
+            raise CallNotFound(call_id)
+        agent = self.repo.get(view.agent_id)
+        if approve and agent is not None and agent.killed:
+            raise AgentKilled(view.agent_id)
+        if not self.repo.decide(call_id, "approved" if approve else "rejected", "admin", comment):
+            raise CallNotPending(call_id)
+        self._audit.append(
+            run_id=call_id,
+            stage="TG",
+            type="approved" if approve else "rejected",
+            payload={"by": "admin", "comment": comment or ""},
+        )
+        decided = self.repo.call(call_id)
+        assert decided is not None  # noqa: S101
+        return decided
+
+    # ---- emergency stop (RF46) -------------------------------------------------------------
+
+    def kill(self, agent_id: str, reason: str | None) -> AgentView:
+        view = self.repo.set_killed(agent_id, True, reason)
+        rejected = [
+            cid
+            for cid in self.repo.pending_of(agent_id)
+            if self.repo.decide(cid, "rejected", "kill")
+        ]
+        self._audit.append(
+            run_id=None,
+            stage="admin",
+            type="agent_killed",
+            payload={"agent_id": agent_id, "reason": reason or "", "rejected": rejected},
+        )
+        return view
+
+    def resume(self, agent_id: str) -> AgentView:
+        view = self.repo.set_killed(agent_id, False, None)
+        self._audit.append(
+            run_id=None, stage="admin", type="agent_resumed", payload={"agent_id": agent_id}
+        )
+        return view
+
+    @staticmethod
+    def trust_of(source: Source) -> str:
+        return default_trust(source).value

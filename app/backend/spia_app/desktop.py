@@ -18,6 +18,7 @@ import webview
 from spia_app.config import Settings
 from spia_app.main import create_app
 from spia_app.security import new_token
+from spia_app.tokens import load_or_create_agent_token
 
 STARTUP_TIMEOUT_S = 15.0
 
@@ -70,7 +71,7 @@ def main() -> None:
         sys.exit(2)
 
     token = new_token()
-    app = create_app(settings, token)
+    app = create_app(settings, token, agent_token=load_or_create_agent_token())
     server = uvicorn.Server(
         uvicorn.Config(app, host=settings.host, port=settings.port, log_level="warning")
     )

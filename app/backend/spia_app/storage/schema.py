@@ -212,3 +212,64 @@ eval_result = Table(
     Column("fragment", Text),  # from the scenario set, not user data
     Index("ix_eval_result_eval_run_id", "eval_run_id"),
 )
+
+# --- stage 6: agents, their content (provenance) and their tool calls (approval queue) -----
+
+agent = Table(
+    "agent",
+    metadata,
+    Column("id", String(100), primary_key=True),
+    Column("created_utc", String(30), nullable=False),
+    Column("last_seen_utc", String(30), nullable=False),
+    Column("killed", Boolean, nullable=False),  # RF46: emergency stop
+    Column("killed_utc", String(30)),
+    Column("kill_reason", String(300)),
+)
+
+content_item = Table(
+    "content_item",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("agent_id", String(100), ForeignKey("agent.id", ondelete="CASCADE"), nullable=False),
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="SET NULL")),
+    Column("source", String(30), nullable=False),
+    Column("trust", String(20), nullable=False),
+    Column("verdict", String(10), nullable=False),
+    Column("score", Float, nullable=False),
+    Column("sha256", String(64), nullable=False),
+    Column("chars", Integer, nullable=False),
+    Column("tool_call_id", String(36)),  # set for a tool result (RF19)
+    Column("created_utc", String(30), nullable=False),
+    Index("ix_content_item_agent_id", "agent_id"),
+)
+
+tool_call = Table(
+    "tool_call",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("agent_id", String(100), ForeignKey("agent.id", ondelete="CASCADE"), nullable=False),
+    Column("tool", String(64), nullable=False),
+    Column("risk", String(10)),  # NULL for an undeclared tool
+    Column("taint", String(12), nullable=False),
+    Column("verdict", String(10), nullable=False),  # ToolGuard's decision
+    # allowed | blocked | pending | approved | rejected | expired
+    Column("state", String(10), nullable=False),
+    Column("args_json", Text, nullable=False),  # masked (RF23)
+    Column("context_json", Text, nullable=False),
+    Column("reasons_json", Text, nullable=False),
+    Column("schema_errors_json", Text, nullable=False),
+    Column("findings_json", Text, nullable=False),  # masked fragments
+    Column("policy_version", String(100), nullable=False),
+    Column("latency_ms", Float, nullable=False),
+    Column("created_utc", String(30), nullable=False),
+    Column("expires_utc", String(30)),  # only for REVIEW (RF18)
+    Column("decided_utc", String(30)),
+    Column("decided_by", String(20)),  # admin | timeout | kill
+    Column("comment", String(500)),
+    CheckConstraint(
+        "state IN ('allowed', 'blocked', 'pending', 'approved', 'rejected', 'expired')",
+        name="state",
+    ),
+    Index("ix_tool_call_state", "state"),
+    Index("ix_tool_call_agent_id", "agent_id"),
+)

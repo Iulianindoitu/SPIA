@@ -17,6 +17,7 @@ dependencies = [
     "defusedxml>=0.7",
     "onnxruntime>=1.32.0",
     "tokenizers>=0.23.3",
+    "keyring>=25.7.0",
 ]
 
 [project.scripts]

@@ -15,25 +15,28 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from spia_app import __version__
 from spia_app.adapters.ollama import OllamaClient
+from spia_app.api import admin as admin_api
+from spia_app.api import agent as agent_api
 from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
 from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
+from spia_app.security import new_token
+from spia_app.services.agents import AgentService
 from spia_app.services.chat import ChatService
 from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
+from spia_app.services.protection import Protection
+from spia_app.storage.agents_repo import AgentRepository
 from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
 from spia_app.storage.eval_repo import EvalRepository
 from spia_app.storage.runs_repo import RunRepository
-from spia_core.detectors.classifier import Scorer
 from spia_core.masking import Masker
-from spia_core.pipeline import Pipeline, make_detectors
-from spia_core.policy import load_policy
 
 API_PREFIX = "/api/v1"
 
@@ -43,33 +46,41 @@ def create_app(
     ui_token: str,
     ollama: OllamaClient | None = None,
     engine: Engine | None = None,
+    agent_token: str | None = None,
 ) -> FastAPI:
     ollama_client = ollama or OllamaClient(settings.ollama_url, settings.ollama_timeout_s)
     db = engine or make_engine(settings.database_url)
     chat_repo = ChatRepository(db)
     # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
-    policy = load_policy(settings.policy_file)
     # S0 + S1 until the S2 model is verified and loaded (lifespan), then S0 + S1 + S2.
-    pipeline = Pipeline(policy, make_detectors(policy, None, "s1"))
+    protection = Protection(settings)
     masker = Masker(load_or_create_key(settings.data_dir))
     audit_log = AuditLog(db, masker)
     runs = RunRepository(db, masker)
     attachments = AttachmentRepository(db)
     plan = make_plan(settings)
 
-    def use_classifier(scorer: Scorer | None) -> None:
-        app.state.pipeline = Pipeline(
-            policy, make_detectors(policy, scorer, "s1+s2" if scorer else "s1")
-        )
+    classifier = ClassifierManager(
+        settings, settings.s2_threads or plan.num_thread, protection.set_scorer
+    )
+    agents = AgentService(AgentRepository(db), protection, runs, audit_log, masker)
 
-    classifier = ClassifierManager(settings, settings.s2_threads or plan.num_thread, use_classifier)
+    async def expire_approvals() -> None:
+        while True:  # RF18: an unanswered REVIEW is rejected when its time is over
+            await asyncio.sleep(2)
+            try:
+                await asyncio.to_thread(agents.expire_due)
+            except Exception:  # noqa: S112 - keep the loop alive; the next tick retries
+                continue
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         migrate(db)
         chat_repo.mark_streaming_interrupted()
         await asyncio.to_thread(classifier.load)  # verify hashes + load ONNX (~3 s)
+        expiry = asyncio.create_task(expire_approvals())
         yield
+        expiry.cancel()
         await ollama_client.aclose()
         db.dispose()
 
@@ -83,9 +94,14 @@ def create_app(
     )
     app.state.settings = settings
     app.state.ui_token = ui_token
+    # Separate token for agents (SDK). The desktop passes the persisted one (keyring);
+    # without it a fresh token is made for this run.
+    app.state.agent_token = agent_token or new_token()
     app.state.ollama = ollama_client
     app.state.chat_repo = chat_repo
-    app.state.pipeline = pipeline
+    app.state.protection = protection
+    protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
+    app.state.agent_service = agents
     app.state.audit = audit_log
     app.state.runs = runs
     app.state.attachments = attachments
@@ -117,6 +133,8 @@ def create_app(
     app.include_router(audit_api.router, prefix=API_PREFIX)
     app.include_router(evaluation_api.router, prefix=API_PREFIX)
     app.include_router(classifier_api.router, prefix=API_PREFIX)
+    app.include_router(agent_api.router, prefix=API_PREFIX)
+    app.include_router(admin_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

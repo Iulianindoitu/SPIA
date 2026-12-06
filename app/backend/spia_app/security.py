@@ -44,3 +44,22 @@ def require_ui_token(
 
 
 UiAuth = Annotated[None, Depends(require_ui_token)]
+
+
+def require_agent_token(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    """Agent routes (SDK) use their own token: an agent can never call admin routes such as
+    approvals, so a hijacked agent cannot approve its own actions (ARCHITECTURE §5.4)."""
+    expected: str = request.app.state.agent_token
+    supplied = _bearer(authorization)
+    if supplied is None or not hmac.compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid_token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+AgentAuth = Annotated[None, Depends(require_agent_token)]
