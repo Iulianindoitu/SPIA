@@ -53,7 +53,9 @@ from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message, make_title
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 from spia_core.contracts import AnalysisInput, Decision, Source, Verdict
+from spia_core.output import OutputDecision, check_output
 from spia_core.pipeline import Pipeline
+from spia_core.policy import OutputPolicy
 
 STOPPING = {Verdict.BLOCK, Verdict.ERROR}
 AGENT_ID = "chat"
@@ -83,6 +85,10 @@ _NAME_UNSAFE = re.compile(r"[\"<>\r\n\t]")
 SUMMARY_PART_TOKENS = 400  # length cap of one partial summary
 PROMPT_TOKENS_PER_S = 20.0  # pessimistic CPU prompt speed, for the first-chunk timeout
 CHARS_PER_TOKEN = 3.0
+
+
+OUTPUT_HOLD = 96  # S5: characters held back while the answer streams (RF09)
+OUTPUT_EVERY = 32  # S5: re-check after this many new characters
 
 
 def first_chunk_timeout(prompt_chars: int, base_s: float) -> float:
@@ -526,7 +532,7 @@ class ChatService:
             # Close the inner generator explicitly: when the client disconnects, only this
             # (outer) generator is closed, and the inner one must still record the
             # interruption.
-            inner = self._stream_answer(conv, turns, analysis.id)
+            inner = self._stream_answer(conv, turns, analysis.id, protect)
             try:
                 async for frame in inner:
                     yield frame
@@ -535,8 +541,16 @@ class ChatService:
         finally:
             release()
 
+    def _output_check(self, text: str) -> OutputDecision:
+        """S5 on the model's answer (RF09): secrets and exfiltration images. Plain links are
+        normal in a chat answer and are not judged here."""
+        policy = self._pipeline().policy.output
+        return check_output(
+            text, OutputPolicy(check_links=False, block_secrets=policy.block_secrets)
+        )
+
     async def _stream_answer(
-        self, conv: Conversation, turns: list[ChatTurn], run_id: str
+        self, conv: Conversation, turns: list[ChatTurn], run_id: str, protect: bool = True
     ) -> AsyncGenerator[str, None]:
         repo, audit = self._repo, self._audit
         reply = repo.add_message(conv.id, "assistant", "", status="streaming", model=conv.model)
@@ -560,10 +574,44 @@ class ChatService:
                     sum(len(t.content) for t in turns), self._settings.chat_timeout_s
                 ),
             )
+            # S5 before display (RF09): the last OUTPUT_HOLD characters are held back and the
+            # text is checked every OUTPUT_EVERY new characters, so a secret or an
+            # exfiltration link shorter than the hold window is caught before the UI gets it.
+            shown = checked = 0
+            shadow_flagged = False
             async for chunk in stream:
                 if chunk.delta:
                     parts.append(chunk.delta)
-                    yield sse("token", {"delta": chunk.delta})
+                text = "".join(parts)
+                if chunk.done or len(text) - checked >= OUTPUT_EVERY:
+                    checked = len(text)
+                    verdict = self._output_check(text)
+                    if verdict.verdict is Verdict.BLOCK and not (shadow_flagged and not protect):
+                        audit.append(
+                            run_id=run_id,
+                            stage="S5",
+                            type="output_blocked" if protect else "output_shadow",
+                            payload={
+                                "reasons": list(verdict.reasons),
+                                "rules": [f.rule_id for f in verdict.findings],
+                                "chars": len(text),
+                            },
+                        )
+                        if protect:
+                            repo.finish_message(
+                                reply.id, content="", status="error", error_key="output.blocked"
+                            )
+                            closer = getattr(stream, "aclose", None)
+                            if closer is not None:
+                                await closer()
+                            failed = repo.get_message(reply.id)
+                            yield sse("error", {"key": "output.blocked", **wrap(failed)})
+                            return
+                        shadow_flagged = True  # shadow mode: logged once, shown anyway
+                upto = len(text) if chunk.done else max(shown, len(text) - OUTPUT_HOLD)
+                if upto > shown:
+                    yield sse("token", {"delta": text[shown:upto]})
+                    shown = upto
                 if chunk.done:
                     duration = int((time.perf_counter() - started) * 1000)
                     repo.finish_message(

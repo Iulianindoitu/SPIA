@@ -49,6 +49,7 @@ const ERROR_TEXT: Record<string, string> = {
   'chat.busy': 'errors.busy',
   'input.invalid': 'errors.invalidInput',
   'attachment.not_found': 'attach.error.not_found',
+  'output.blocked': 'chat.outputBlocked',
 }
 
 function errorText(key: string | null): string {

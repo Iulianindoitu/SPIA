@@ -14,7 +14,7 @@ from spia_app.storage.runs_repo import RunRepository
 from spia_core.masking import Masker
 from spia_core.pipeline import Pipeline
 from spia_core.policy import load_policy
-from tests.conftest import make_ollama, ollama_handler
+from tests.conftest import CHAT_REPLY, make_ollama, ollama_handler
 
 
 async def test_closing_the_stream_marks_answer_interrupted(tmp_path: Path) -> None:
@@ -44,5 +44,6 @@ async def test_closing_the_stream_marks_answer_interrupted(tmp_path: Path) -> No
     reply = repo.messages(conv.id)[-1]
     assert reply.role == "assistant"
     assert reply.status == "interrupted"
-    assert reply.content == "Bună"
+    # The held-back text (S5) is kept as generated, even if it was not shown yet.
+    assert reply.content == "".join(CHAT_REPLY)
     assert not service.is_busy(conv.id)  # lock released

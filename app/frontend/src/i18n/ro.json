@@ -82,7 +82,8 @@
     "noModels": "Niciun model instalat",
     "reading": "Citesc tot documentul „{{name}}”: partea {{current}} din {{total}}…",
     "readingHint": "Pe procesor durează câteva minute; poți apăsa Oprește oricând.",
-    "readFailed": "Citirea completă a documentului „{{name}}” a eșuat; răspund din pasajele relevante."
+    "readFailed": "Citirea completă a documentului „{{name}}” a eșuat; răspund din pasajele relevante.",
+    "outputBlocked": "Răspunsul a fost oprit de filtrul de ieșire S5 înainte de afișare: conținea un secret (cheie, parolă, card) sau o imagine care ar fi trimis date unui site extern."
   },
   "verdict": {
     "ALLOW": "Permis",

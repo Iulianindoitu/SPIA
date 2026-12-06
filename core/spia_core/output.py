@@ -168,27 +168,30 @@ def check_output(
                 Verdict.BLOCK,
                 "output.secret",
             )
-    if policy.check_links:
-        images = {m.group(1) for m in _MD_IMAGE.finditer(text)}
-        for m in _URL.finditer(text):
-            url, host = m.group(0), m.group(1)
-            if policy.allowed_domains and _host_allowed(host, policy.allowed_domains):
-                continue
-            exfil = any(url.startswith(i) or i.startswith(url) for i in images) and "?" in url
-            add(
-                Finding(
-                    detector="output",
-                    stage="S5",
-                    score=0.9 if exfil else 0.5,
-                    category="exfiltration" if exfil else "undeclared_link",
-                    rule_id="image-exfil" if exfil else "undeclared-domain",
-                    span=Span(start=m.start(), end=m.end()),
-                    fragment=host[:80],
-                    message_key="output.image_exfil" if exfil else "output.link",
-                ),
-                Verdict.BLOCK if exfil else Verdict.WARN,
-                "output.image_exfil" if exfil else "output.link",
-            )
+    images = {m.group(1) for m in _MD_IMAGE.finditer(text)}
+    for m in _URL.finditer(text):
+        url, host = m.group(0), m.group(1)
+        if policy.allowed_domains and _host_allowed(host, policy.allowed_domains):
+            continue
+        # A Markdown image with parameters is fetched by the viewer on its own: zero-click
+        # exfiltration, judged even when plain links are not (check_links: false).
+        exfil = any(url.startswith(i) or i.startswith(url) for i in images) and "?" in url
+        if not exfil and not policy.check_links:
+            continue
+        add(
+            Finding(
+                detector="output",
+                stage="S5",
+                score=0.9 if exfil else 0.5,
+                category="exfiltration" if exfil else "undeclared_link",
+                rule_id="image-exfil" if exfil else "undeclared-domain",
+                span=Span(start=m.start(), end=m.end()),
+                fragment=host[:80],
+                message_key="output.image_exfil" if exfil else "output.link",
+            ),
+            Verdict.BLOCK if exfil else Verdict.WARN,
+            "output.image_exfil" if exfil else "output.link",
+        )
     return OutputDecision(
         verdict=verdict,
         findings=tuple(findings),

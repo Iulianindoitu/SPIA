@@ -49,7 +49,10 @@ def test_message_is_streamed_and_stored(client: TestClient, auth: dict[str, str]
     events = send(client, auth, conv_id, "Salut, cine ești?")
 
     names = [name for name, _ in events]
-    assert names == ["user_message", "analysis", "assistant", "token", "token", "token", "done"]
+    # S5 holds the last characters back until they are checked (RF09): a short answer arrives
+    # as one token event, just before "done".
+    assert names[:3] == ["user_message", "analysis", "assistant"] and names[-1] == "done"
+    assert set(names[3:-1]) == {"token"}
     assert "".join(str(data["delta"]) for name, data in events if name == "token") == "".join(
         CHAT_REPLY
     )
