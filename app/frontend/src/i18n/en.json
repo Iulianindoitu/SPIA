@@ -141,6 +141,9 @@
     },
     "classifier": {
       "injection": "The S2 classifier recognises this text as a prompt injection attempt."
+    },
+    "judge": {
+      "injection": "The S3 judge (local language model) confirmed an injection attempt."
     }
   },
   "category": {
@@ -161,7 +164,8 @@
   "detector": {
     "rules": "Rules (S1)",
     "obfuscation": "Normalization (S0)",
-    "classifier": "Classifier (S2)"
+    "classifier": "Classifier (S2)",
+    "judge": "Judge (S3)"
   },
   "decision": {
     "score": "score {{score}}",
@@ -434,7 +438,9 @@
     "copied": "Copied",
     "quarantined": "in quarantine (gets fake results only)",
     "quarantine": "Quarantine",
-    "release": "Release"
+    "release": "Release",
+    "s3On": "active",
+    "honeypotLabel": "honeypot"
   },
   "dashboard": {
     "title": "Dashboard",

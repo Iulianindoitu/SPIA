@@ -147,6 +147,8 @@ class PolicyView(BaseModel):
     tool_decisions: dict[str, dict[str, str]]
     approval_timeout_s: int | None
     s2_active: bool
+    s3_enabled: bool = False
+    honeypot: bool = False
 
 
 class ActivateRequest(BaseModel):
@@ -178,6 +180,8 @@ def _view(protection: Protection) -> PolicyView:
         ),
         approval_timeout_s=tools.approval_timeout_s if tools else None,
         s2_active=protection.scorer is not None,
+        s3_enabled=policy.judge.enabled and protection.judge is not None,
+        honeypot=bool(tools and tools.honeypot),
     )
 
 

@@ -95,7 +95,10 @@ def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 def settings(tmp_path: Path) -> Settings:
     CHAT_REQUESTS.clear()
     return Settings(
-        frontend_dist=tmp_path / "no-dist", data_dir=tmp_path / "data", secrets="memory"
+        frontend_dist=tmp_path / "no-dist",
+        data_dir=tmp_path / "data",
+        secrets="memory",
+        s3_enabled=False,  # never call the real local model from the test suite
     )
 
 

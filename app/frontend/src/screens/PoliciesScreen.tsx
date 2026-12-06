@@ -122,7 +122,9 @@ function Profiles({
           warn: policy.thresholds.untrusted?.warn,
           block: policy.thresholds.untrusted?.block,
         })}{' '}
-        · S2: {policy.s2_active ? t('classifier.state_ready') : t('policies.s2Off')}
+        · S2: {policy.s2_active ? t('classifier.state_ready') : t('policies.s2Off')} · S3:{' '}
+        {policy.s3_enabled ? t('policies.s3On') : t('policies.s2Off')} · {t('policies.honeypotLabel')}:{' '}
+        {policy.honeypot ? t('policies.s3On') : t('policies.s2Off')}
       </p>
     </Card>
   )

@@ -22,8 +22,9 @@ from spia_core.contracts import (
 )
 from spia_core.detectors import Detector
 from spia_core.detectors.classifier import ClassifierDetector, Scorer
+from spia_core.detectors.judge import Judge, judge_finding
 from spia_core.detectors.rules import RuleDetector
-from spia_core.engine import aggregate, decide
+from spia_core.engine import EngineResult, aggregate, decide
 from spia_core.normalize import NormalizedInput, normalize
 from spia_core.policy import Policy
 
@@ -107,8 +108,14 @@ def validate(text: str) -> None:
 
 
 class Pipeline:
-    def __init__(self, policy: Policy, detectors: Sequence[Detector] | None = None) -> None:
+    def __init__(
+        self,
+        policy: Policy,
+        detectors: Sequence[Detector] | None = None,
+        judge: Judge | None = None,
+    ) -> None:
         self.policy = policy
+        self.judge = judge  # S3, used only when the policy enables it (CM-01)
         self.detectors: list[Detector] = (
             list(detectors)
             if detectors is not None
@@ -163,6 +170,7 @@ class Pipeline:
                     timed(detector.stage, lambda d=detector: d.analyze(normalized, inp))  # type: ignore[misc]
                 )
             result = timed("S4", lambda: decide(findings, self.policy, inp.source, trust))
+            result = self._grey_zone(inp, findings, result, traces)
             return self._decision(
                 inp,
                 result.verdict,
@@ -184,6 +192,42 @@ class Pipeline:
                 traces,
                 started,
             )
+
+    def _grey_zone(
+        self,
+        inp: AnalysisInput,
+        findings: list[Finding],
+        result: EngineResult,
+        traces: list[StageTrace],
+    ) -> EngineResult:
+        """S3 (CM-01): a WARN goes to the judge, which can only make the decision stricter."""
+        cfg = self.policy.judge
+        if self.judge is None or not cfg.enabled or result.verdict is not Verdict.WARN:
+            return result
+        t0 = time.perf_counter_ns()
+        try:
+            opinion = self.judge.judge(inp.text, inp.source)
+        except Exception:
+            traces.append(
+                StageTrace(
+                    stage="S3", duration_us=(time.perf_counter_ns() - t0) // 1000, findings=0
+                )
+            )
+            return result  # the judge never relaxes; without it the S4 decision stands
+        finding = judge_finding(opinion, cfg.weight)
+        traces.append(
+            StageTrace(
+                stage="S3",
+                duration_us=(time.perf_counter_ns() - t0) // 1000,
+                findings=1 if finding else 0,
+                score=finding.score if finding else 0.0,
+            )
+        )
+        if finding is None:
+            return result
+        findings.append(finding)
+        again = decide(findings, self.policy, inp.source, inp.effective_trust)
+        return again if SEVERITY[again.verdict] > SEVERITY[result.verdict] else result
 
     def analyze_long(self, inp: AnalysisInput, overlap: int = CHUNK_OVERLAP) -> Decision:
         """Analyse a text of any length (an attached document) as one decision.

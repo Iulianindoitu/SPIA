@@ -50,3 +50,9 @@ output:
   allowed_domains: [example.com, wikipedia.org, utm.md, gov.md]
   check_links: true
   block_secrets: true
+
+# S3 LLM judge (CM-01): only WARN decisions are sent to the local model (8-20 s on the CPU,
+# outside the RNF01 budget); it can only make a decision stricter.
+judge:
+  enabled: false
+  weight: 1.0

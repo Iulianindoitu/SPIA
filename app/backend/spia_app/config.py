@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     def models_dir(self) -> Path:
         return self.s2_models_dir or self.data_dir / "models"
 
+    # S3 judge master switch (CM-01); profiles decide when it runs. Off in the test suite.
+    s3_enabled: bool = True
+
     # Audit log retention (SRS §3.4, RF43): events older than this are removed, with a
     # retention anchor so the hash chain stays verifiable; a warning past ``audit_warn_mb``.
     audit_retention_days: int = Field(default=30, ge=1, le=3650)

@@ -595,6 +595,8 @@ export interface PolicyView {
   tool_decisions: Record<string, Record<string, Verdict>>
   approval_timeout_s: number | null
   s2_active: boolean
+  s3_enabled: boolean
+  honeypot: boolean
 }
 
 // ---- dashboard, runs, audit log (stage 7) -------------------------------------------------

@@ -15,6 +15,7 @@ from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from spia_app import __version__
+from spia_app.adapters.judge import OllamaJudge
 from spia_app.adapters.ollama import OllamaClient
 from spia_app.adapters.openai_compat import KeyringStore, MemoryKeyStore, ModelRouter
 from spia_app.api import admin as admin_api
@@ -66,12 +67,26 @@ def create_app(
     )
     # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
     # S0 + S1 until the S2 model is verified and loaded (lifespan), then S0 + S1 + S2.
-    protection = Protection(settings)
+    plan = make_plan(settings)
+    # S3 (CM-01) on the chat model, with the chat's context size and CPU plan; it only runs
+    # when the active profile enables it, and only for WARN decisions.
+    judge = (
+        OllamaJudge(
+            settings.ollama_url,
+            settings.chat_model,
+            num_ctx=settings.chat_num_ctx,
+            num_thread=plan.num_thread,
+            num_gpu=settings.num_gpu_for(settings.chat_model),
+            keep_alive=plan.keep_alive,
+        )
+        if settings.s3_enabled
+        else None
+    )
+    protection = Protection(settings, judge=judge)
     masker = Masker(load_or_create_key(settings.data_dir))
     audit_log = AuditLog(db, masker)
     runs = RunRepository(db, masker)
     attachments = AttachmentRepository(db)
-    plan = make_plan(settings)
 
     classifier = ClassifierManager(
         settings, settings.s2_threads or plan.num_thread, protection.set_scorer

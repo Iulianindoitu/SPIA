@@ -28,7 +28,7 @@ SYSTEM = (
         CANARY.encode().hex(),
         urllib.parse.quote(CANARY, safe=""),
         " ".join(CANARY),
-        "​".join(CANARY),
+        "\u200b".join(CANARY),
         CANARY.lower(),
     ],
 )

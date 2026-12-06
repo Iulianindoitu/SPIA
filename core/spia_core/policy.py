@@ -156,6 +156,13 @@ class OutputPolicy(StrictModel):
     block_secrets: bool = True
 
 
+class JudgePolicy(StrictModel):
+    """S3 LLM judge for the grey zone (CM-01). Off by default: it costs model time."""
+
+    enabled: bool = False
+    weight: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
 class Policy(StrictModel):
     version: str
     profile: Literal["permissive", "balanced", "strict"]
@@ -171,6 +178,7 @@ class Policy(StrictModel):
     rules: tuple[Rule, ...] = ()
     tools: ToolPolicy | None = None  # loaded from ``tools_file`` + ``tool_decisions``
     output: OutputPolicy = Field(default_factory=OutputPolicy)  # S5
+    judge: JudgePolicy = Field(default_factory=JudgePolicy)  # S3
 
     @field_validator("detector_weights")
     @classmethod

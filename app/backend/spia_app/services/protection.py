@@ -14,6 +14,7 @@ from typing import Literal
 from spia_app.config import Settings
 from spia_core.contracts import Verdict
 from spia_core.detectors.classifier import Scorer
+from spia_core.detectors.judge import Judge
 from spia_core.pipeline import DetectorSet, Pipeline, make_detectors
 from spia_core.policy import Policy, PolicyError, ToolPolicy, load_policy
 from spia_core.toolguard import ToolGuard
@@ -34,8 +35,11 @@ NO_TOOLS = ToolPolicy.model_validate(
 
 
 class Protection:
-    def __init__(self, settings: Settings, profile: Profile | None = None) -> None:
+    def __init__(
+        self, settings: Settings, profile: Profile | None = None, judge: Judge | None = None
+    ) -> None:
         self.settings = settings
+        self.judge = judge  # S3, used when the active profile enables it (CM-01)
         self.profile: Profile = profile or self._saved_profile() or settings.policy_profile
         try:
             self.policy: Policy = load_policy(self.path(self.profile))
@@ -66,7 +70,9 @@ class Protection:
 
     def _rebuild(self) -> None:
         use: DetectorSet = "s1+s2" if self.scorer is not None else "s1"
-        self.pipeline = Pipeline(self.policy, make_detectors(self.policy, self.scorer, use))
+        self.pipeline = Pipeline(
+            self.policy, make_detectors(self.policy, self.scorer, use), judge=self.judge
+        )
         self.toolguard = ToolGuard(
             self.policy.tools or NO_TOOLS, self.policy.version, self.pipeline.analyze
         )
