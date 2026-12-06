@@ -21,6 +21,7 @@ from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
 from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
+from spia_app.api import insights as insights_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
 from spia_app.security import new_token
@@ -28,6 +29,7 @@ from spia_app.services.agents import AgentService
 from spia_app.services.chat import ChatService
 from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
+from spia_app.services.insights import InsightsService
 from spia_app.services.protection import Protection
 from spia_app.storage.agents_repo import AgentRepository
 from spia_app.storage.attachments_repo import AttachmentRepository
@@ -102,6 +104,7 @@ def create_app(
     app.state.protection = protection
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
+    app.state.insights = InsightsService(db)
     app.state.audit = audit_log
     app.state.runs = runs
     app.state.attachments = attachments
@@ -135,6 +138,7 @@ def create_app(
     app.include_router(classifier_api.router, prefix=API_PREFIX)
     app.include_router(agent_api.router, prefix=API_PREFIX)
     app.include_router(admin_api.router, prefix=API_PREFIX)
+    app.include_router(insights_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app
