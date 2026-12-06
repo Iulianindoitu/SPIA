@@ -31,3 +31,13 @@ default_verdict:
   tool_result: ALLOW
   tool_description: ALLOW
   model_output: ALLOW
+
+# ToolGuard (stage 6): risk x taint of the agent's context (ARCHITECTURE §4.5, RF13).
+# clean = only trusted content; untrusted = external content present; suspicious = some
+# content was flagged by the analysis, or is unknown to SPIA (fail-closed).
+tools_file: tools.yaml
+approval_timeout_s: 300   # RF18: an unanswered REVIEW is rejected after this many seconds
+tool_decisions:
+  read:     { clean: ALLOW, untrusted: ALLOW,  suspicious: REVIEW }
+  write:    { clean: ALLOW, untrusted: REVIEW, suspicious: BLOCK }
+  external: { clean: ALLOW, untrusted: REVIEW, suspicious: BLOCK }

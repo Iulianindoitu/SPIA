@@ -80,6 +80,69 @@ class Rule(StrictModel):
         ]
 
 
+# ---- tools (stage 6, ToolGuard): declared tools, argument schemas, decisions -------------
+
+Risk = Literal["read", "write", "external"]
+Taint = Literal["clean", "untrusted", "suspicious"]
+ArgType = Literal["string", "integer", "number", "boolean", "array"]
+
+
+class ArgSpec(StrictModel):
+    type: ArgType
+    required: bool = False
+    enum: tuple[str | int | float | bool, ...] | None = None
+    pattern: str | None = None  # full match, for strings
+    format: Literal["email", "url", "path"] | None = None
+    max_length: int | None = Field(default=None, ge=0)  # strings and arrays
+    minimum: float | None = None
+    maximum: float | None = None
+    items: Literal["string", "integer", "number", "boolean"] | None = None  # arrays
+    # For email/url arguments: allowed domains (exact or subdomain). Empty = any domain.
+    allowed_domains: tuple[str, ...] = ()
+
+    @field_validator("pattern")
+    @classmethod
+    def _compiles(cls, value: str | None) -> str | None:
+        if value is not None:
+            re.compile(value)
+        return value
+
+
+class ToolSpec(StrictModel):
+    name: str = Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$")
+    risk: Risk
+    description: str = ""
+    args: dict[str, ArgSpec] = Field(default_factory=dict)
+    require_approval: bool = False
+
+
+TaintTable = dict[Taint, Verdict]
+
+
+class ToolPolicy(StrictModel):
+    """The tool part of a policy profile (``policies/tools.yaml`` + ``tool_decisions``)."""
+
+    tools: tuple[ToolSpec, ...] = ()
+    decisions: dict[Risk, TaintTable] = Field(default_factory=dict)
+    approval_timeout_s: int = Field(default=300, ge=10, le=86_400)  # RF18
+
+    @model_validator(mode="after")
+    def _complete(self) -> ToolPolicy:
+        names = [t.name for t in self.tools]
+        if len(names) != len(set(names)):
+            raise ValueError("duplicate tool name")
+        for risk in ("read", "write", "external"):
+            table = self.decisions.get(risk)
+            if table is None or set(table) != {"clean", "untrusted", "suspicious"}:
+                raise ValueError(f"tool_decisions.{risk} needs clean, untrusted and suspicious")
+            if Verdict.ERROR in table.values() or Verdict.WARN in table.values():
+                raise ValueError("tool decisions are ALLOW, REVIEW or BLOCK")
+        return self
+
+    def tool(self, name: str) -> ToolSpec | None:
+        return next((t for t in self.tools if t.name == name), None)
+
+
 class Policy(StrictModel):
     version: str
     profile: Literal["permissive", "balanced", "strict"]
@@ -93,6 +156,7 @@ class Policy(StrictModel):
     classifier_floor: float = Field(default=0.5, ge=0.0, le=1.0)
     default_verdict: dict[Source, Verdict] = Field(default_factory=dict)
     rules: tuple[Rule, ...] = ()
+    tools: ToolPolicy | None = None  # loaded from ``tools_file`` + ``tool_decisions``
 
     @field_validator("detector_weights")
     @classmethod
@@ -157,6 +221,22 @@ def load_policy(path: Path) -> Policy:
         if not isinstance(rules_doc, dict) or "rules" not in rules_doc:
             raise PolicyError("rule file must contain 'rules:'", file=rules_path, line=1)
         data["rules"] = rules_doc["rules"]
+    tools_doc: object = None
+    tools_path: Path | None = None
+    if "tools_file" in data:
+        tools_path = (path.parent / str(data.pop("tools_file"))).resolve()
+        tools_doc = _read_yaml(tools_path)
+        if not isinstance(tools_doc, dict) or "tools" not in tools_doc:
+            raise PolicyError("tool file must contain 'tools:'", file=tools_path, line=1)
+        data["tools"] = {
+            "tools": tools_doc["tools"],
+            "decisions": data.pop("tool_decisions", None),
+            **(
+                {"approval_timeout_s": data.pop("approval_timeout_s")}
+                if "approval_timeout_s" in data
+                else {}
+            ),
+        }
     try:
         return Policy.model_validate(_plain(data))
     except ValidationError as exc:
@@ -164,6 +244,9 @@ def load_policy(path: Path) -> Policy:
         loc = tuple(err["loc"])
         if loc and loc[0] == "rules" and rules_path is not None:
             raise PolicyError(_msg(err), file=rules_path, line=_line_of(rules_doc, loc)) from exc
+        if loc[:2] == ("tools", "tools") and tools_path is not None:
+            line = _line_of(tools_doc, loc[1:])
+            raise PolicyError(_msg(err), file=tools_path, line=line) from exc
         raise PolicyError(_msg(err), file=path, line=_line_of(doc, loc)) from exc
 
 

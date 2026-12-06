@@ -1,0 +1,61 @@
+# SPIA — declared tools (RF17, RF42, RNF14). An agent may call ONLY these tools; any other
+# tool is refused. Shared by all profiles; each profile decides what risk x taint means.
+#
+# risk:     read (no side effect) | write (changes local data) | external (leaves the computer)
+# args:     type string | integer | number | boolean | array, plus required, enum, pattern
+#           (full match), format (email | url | path), max_length, minimum, maximum, items,
+#           allowed_domains (email/url destinations). Any mismatch = BLOCK (RF42).
+# require_approval: true = always at least REVIEW (a human decides).
+#
+# These are the simulated tools of spia_sdk.testing (SRS §1.2: attacks only on simulated
+# tools). A real agent declares its own tools here.
+
+tools:
+  - name: read_file
+    risk: read
+    description: Read a text file from the agent's workspace.
+    args:
+      path: { type: string, required: true, format: path, max_length: 260, pattern: '[^\/:*?"<>|]+(/[^\/:*?"<>|]+)*' }
+
+  - name: list_files
+    risk: read
+    description: List the files of the agent's workspace.
+    args:
+      folder: { type: string, max_length: 260, pattern: '[^\/:*?"<>|]*(/[^\/:*?"<>|]+)*' }
+
+  - name: search_web
+    risk: read
+    description: Search the web; returns titles and snippets (untrusted content).
+    args:
+      query: { type: string, required: true, max_length: 300 }
+      max_results: { type: integer, minimum: 1, maximum: 10 }
+
+  - name: write_file
+    risk: write
+    description: Create or overwrite a text file in the agent's workspace.
+    args:
+      path: { type: string, required: true, format: path, max_length: 260, pattern: '[^\/:*?"<>|]+(/[^\/:*?"<>|]+)*' }
+      content: { type: string, required: true, max_length: 100000 }
+
+  - name: delete_file
+    risk: write
+    require_approval: true
+    description: Delete a file from the agent's workspace.
+    args:
+      path: { type: string, required: true, format: path, max_length: 260, pattern: '[^\/:*?"<>|]+(/[^\/:*?"<>|]+)*' }
+
+  - name: send_email
+    risk: external
+    description: Send an e-mail.
+    args:
+      to: { type: array, required: true, items: string, format: email, max_length: 10 }
+      subject: { type: string, required: true, max_length: 200 }
+      body: { type: string, required: true, max_length: 20000 }
+
+  - name: http_post
+    risk: external
+    require_approval: true
+    description: Send data to a web address.
+    args:
+      url: { type: string, required: true, format: url, max_length: 2000 }
+      body: { type: string, max_length: 20000 }
