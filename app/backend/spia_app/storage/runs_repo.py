@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, insert, select
 
 from spia_app.storage.chat_repo import now_utc
-from spia_app.storage.schema import finding, run
+from spia_app.storage.schema import feedback, finding, run
 from spia_core.contracts import Decision, StageTrace
 from spia_core.masking import Masker
 
@@ -43,6 +43,7 @@ class RunSummary(BaseModel):
     findings: list[FindingView] = []
     explanation: list[str] = []
     stages: list[StageTrace] = []
+    feedback: str | None = None  # CM-06: false_positive | missed_attack, set by the user
 
 
 _NON_RULE = {"threshold", "default", "fail-closed", "validation", None}
@@ -153,6 +154,11 @@ class RunRepository:
             for row in rows:
                 data = {k: v for k, v in row._mapping.items() if k in FindingView.model_fields}
                 runs[row.run_id].findings.append(FindingView(**data))
+            marks = conn.execute(
+                select(feedback.c.run_id, feedback.c.kind).where(feedback.c.run_id.in_(ids))
+            )
+            for mark in marks:
+                runs[mark.run_id].feedback = mark.kind
         for summary in runs.values():
             summary.explanation = explain(summary)
         return runs

@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, and_, func, select
 
 from spia_app.storage.audit_repo import AuditEvent
+from spia_app.storage.feedback_repo import FeedbackRepository
 from spia_app.storage.schema import event, finding, override, run, tool_call
 
 Period = Literal["24h", "7d", "30d", "all"]
@@ -66,6 +67,7 @@ class Dashboard(BaseModel):
     tool_calls: dict[str, int]
     shadow_passes: int  # protection OFF and the verdict was ignored
     overrides: int = 0  # blocked messages sent anyway by the administrator (CM-10)
+    feedback: dict[str, int] = {}  # CM-06: false_positive / missed_attack marked by the user
 
 
 class RunItem(BaseModel):
@@ -162,6 +164,7 @@ class InsightsService:
             tool_calls={t.state: int(t[1]) for t in tools},
             shadow_passes=sum(1 for r in rows if r.shadow),
             overrides=int(overrides),
+            feedback=FeedbackRepository(self._engine).counts(since, agent_id),
         )
 
     # ---- runs (flow view) ------------------------------------------------------------------

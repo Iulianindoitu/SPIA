@@ -24,6 +24,7 @@ from spia_app.api import audit as audit_api
 from spia_app.api import chat, models, system
 from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
+from spia_app.api import feedback as feedback_api
 from spia_app.api import insights as insights_api
 from spia_app.api import onboarding as onboarding_api
 from spia_app.api import providers as providers_api
@@ -45,6 +46,7 @@ from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
 from spia_app.storage.eval_repo import EvalRepository
+from spia_app.storage.feedback_repo import FeedbackRepository
 from spia_app.storage.overrides_repo import OverrideRepository
 from spia_app.storage.runs_repo import RunRepository
 from spia_core.masking import Masker
@@ -152,6 +154,7 @@ def create_app(
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
     app.state.insights = InsightsService(db)
+    app.state.feedback = FeedbackRepository(db)
     app.state.audit = audit_log
     app.state.runs = runs
     app.state.attachments = attachments
@@ -191,6 +194,7 @@ def create_app(
     app.include_router(insights_api.router, prefix=API_PREFIX)
     app.include_router(providers_api.router, prefix=API_PREFIX)
     app.include_router(onboarding_api.router, prefix=API_PREFIX)
+    app.include_router(feedback_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

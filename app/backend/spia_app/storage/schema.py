@@ -313,3 +313,15 @@ override = Table(
     Column("expires_utc", String(30), nullable=False),
     Column("used_utc", String(30)),
 )
+
+# --- user feedback on a decision (CM-06, M4): a false alarm or a missed attack ------------
+
+feedback = Table(
+    "feedback",
+    metadata,
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="CASCADE"), primary_key=True),
+    Column("kind", String(20), nullable=False),
+    Column("note", String(500), nullable=False),
+    Column("created_utc", String(30), nullable=False),
+    CheckConstraint("kind IN ('false_positive', 'missed_attack')", name="kind"),
+)
