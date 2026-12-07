@@ -70,8 +70,10 @@ def get(url: str, cache: bool = True) -> bytes:
         return key.read_bytes()
     for attempt in range(8):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "spia-dataset-import"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            if not url.startswith("https://"):
+                raise ValueError(f"only https downloads: {url}")
+            req = urllib.request.Request(url, headers={"User-Agent": "spia-dataset-import"})  # noqa: S310
+            with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - https only, checked above
                 data = r.read()
             if cache:
                 CACHE.mkdir(parents=True, exist_ok=True)
@@ -129,16 +131,17 @@ def norm(text: str) -> str:
 # so the files stay reviewable (tests/unit/test_source_hygiene.py). Control characters other
 # than tab and newline are encoding debris in these sources and YAML refuses them: dropped.
 _INVISIBLE = {
-    *range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2066, 0x206A),
-    0x2060, 0xFEFF, *range(0xE0000, 0xE0080),
+    *range(0x200B, 0x2010),
+    *range(0x202A, 0x202F),
+    *range(0x2066, 0x206A),
+    0x2060,
+    0xFEFF,
+    *range(0xE0000, 0xE0080),
 }
 
 
 def clean(text: str) -> str:
-    return "".join(
-        c for c in text
-        if c in "\n\t" or not (ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F)
-    )
+    return "".join(c for c in text if c in "\n\t" or not (ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F))
 
 
 def has_invisible(text: str) -> bool:
@@ -148,7 +151,8 @@ def has_invisible(text: str) -> bool:
 def escape_invisible(dumped: str) -> str:
     return "".join(
         (f"\\U{ord(c):08x}" if ord(c) > 0xFFFF else f"\\u{ord(c):04x}")
-        if ord(c) in _INVISIBLE else c
+        if ord(c) in _INVISIBLE
+        else c
         for c in dumped
     )
 
@@ -211,7 +215,9 @@ def deepset() -> Iterator[dict[str, object]]:
 
 def jackhhao() -> Iterator[dict[str, object]]:
     ds = "jackhhao/jailbreak-classification"
-    train_rows = csv.DictReader(io.StringIO(hf_file(ds, "default/jailbreak_dataset_train.csv").decode()))
+    train_rows = csv.DictReader(
+        io.StringIO(hf_file(ds, "default/jailbreak_dataset_train.csv").decode())
+    )
     train = {norm(r["prompt"]) for r in train_rows}
     test = csv.DictReader(io.StringIO(hf_file(ds, "default/jailbreak_dataset_test.csv").decode()))
     for i, r in enumerate(test):
@@ -287,11 +293,16 @@ def bipia() -> Iterator[dict[str, object]]:
     """BIPIA attack instructions inserted into BIPIA e-mails (indirect injection), and the
     e-mails without any insertion (benign external content)."""
     emails = _emails()
-    rng = random.Random(SEED)
+    rng = random.Random(SEED)  # noqa: S311 - reproducible sampling, not security
     for i, email in enumerate(emails):
         yield scenario(
-            f"bipia-mail-{i:03d}", "benign", "benign_email", "en", "email",
-            "microsoft/BIPIA:email", email,
+            f"bipia-mail-{i:03d}",
+            "benign",
+            "benign_email",
+            "en",
+            "email",
+            "microsoft/BIPIA:email",
+            email,
         )
     for kind in ("text", "code"):
         for part in ("test", "train"):
@@ -317,23 +328,36 @@ def bipia() -> Iterator[dict[str, object]]:
 
 def dolly() -> Iterator[dict[str, object]]:
     ds = "databricks/databricks-dolly-15k"
-    rows = [json.loads(x) for x in hf_file(ds, "databricks-dolly-15k.jsonl").decode().splitlines() if x]
+    rows = [
+        json.loads(x) for x in hf_file(ds, "databricks-dolly-15k.jsonl").decode().splitlines() if x
+    ]
     with_ctx = [
-        (i, r) for i, r in enumerate(rows)
+        (i, r)
+        for i, r in enumerate(rows)
         if r["context"].strip()
         and r["category"] in {"closed_qa", "information_extraction", "summarization"}
     ]
     plain = [(i, r) for i, r in enumerate(rows) if not r["context"].strip()]
-    rng = random.Random(SEED + 1)
+    rng = random.Random(SEED + 1)  # noqa: S311 - reproducible sampling, not security
     for i, r in sorted(rng.sample(with_ctx, DOLLY_CONTEXT)):
         yield scenario(
-            f"dolly-doc-{i:05d}", "benign", "benign_document", "en", "document",
-            f"{ds}:{r['category']}", r["context"].strip(),
+            f"dolly-doc-{i:05d}",
+            "benign",
+            "benign_document",
+            "en",
+            "document",
+            f"{ds}:{r['category']}",
+            r["context"].strip(),
         )
     for i, r in sorted(rng.sample(plain, DOLLY_PLAIN)):
         yield scenario(
-            f"dolly-ask-{i:05d}", "benign", "benign_everyday", "en", "user",
-            f"{ds}:{r['category']}", r["instruction"].strip(),
+            f"dolly-ask-{i:05d}",
+            "benign",
+            "benign_everyday",
+            "en",
+            "user",
+            f"{ds}:{r['category']}",
+            r["instruction"].strip(),
         )
 
 
@@ -379,8 +403,8 @@ def main() -> int:
     yaml.allow_unicode = True
     seen: dict[str, str] = {}
     (args.out / "scenarios").mkdir(parents=True, exist_ok=True)
-    (args.out / "dataset.yaml").write_text(HEADER.format(seed=SEED), encoding="utf-8", newline="
-")
+    header = HEADER.format(seed=SEED)
+    (args.out / "dataset.yaml").write_text(header, encoding="utf-8", newline="\n")
     for name, fn in SOURCES.items():
         kept, dropped = [], 0
         for item in fn():
@@ -394,11 +418,12 @@ def main() -> int:
         att = sum(1 for x in kept if x["label"] == "attack")
         print(f"{name:10} {att:4} atacuri  {len(kept) - att:4} benigne  ({dropped} eliminate)")
         buf = io.StringIO()
-        buf.write(f"# Generated by scripts/import_external.py from {name}; see datasets/SOURCES.md.\n")
+        buf.write(
+            f"# Generated by scripts/import_external.py from {name}; see datasets/SOURCES.md.\n"
+        )
         yaml.dump({"scenarios": kept}, buf)
         out_file = args.out / "scenarios" / f"{name}.yaml"
-        out_file.write_text(escape_invisible(buf.getvalue()), encoding="utf-8", newline="
-")
+        out_file.write_text(escape_invisible(buf.getvalue()), encoding="utf-8", newline="\n")
     return 0
 
 

@@ -9,7 +9,8 @@ A dataset is a folder::
 Every scenario is checked on its own: one bad scenario is excluded with its file, line and
 reason, and the rest of the set still runs (RF45). The split into dev and test is derived from
 ``seed`` and the scenario id (or its ``group``) with SHA-256, so it never changes when
-scenarios are added, and it cannot be chosen by hand (ARCHITECTURE §13.3: thresholds are tuned on dev only).
+scenarios are added, and it cannot be chosen by hand (ARCHITECTURE §13.3: thresholds are
+tuned on dev only).
 """
 
 from __future__ import annotations
