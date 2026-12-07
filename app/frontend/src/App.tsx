@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
+import { DemoModeBanner } from './components/DemoModePanel'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
@@ -75,6 +76,7 @@ export default function App() {
       )}
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
       <main className={`min-w-0 flex-1 ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        <DemoModeBanner />
         <ErrorBoundary key={`${screen}-${generation}`}>
           <div key={screen} className="animate-fade-in h-full">
           {screen === 'chat' && <ChatScreen />}

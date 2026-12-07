@@ -298,6 +298,62 @@ def run_onboarding(window: webview.Window) -> dict[str, object]:
     return {"timeout": True}
 
 
+# Demonstration mode: type a reason in the Policies screen and press the button.
+DEMO_ON_DRIVER = """
+(function () {
+  window.location.hash = '#/policies';
+  var started = Date.now();
+  var timer = setInterval(function () {
+    var input = Array.prototype.find.call(document.querySelectorAll('input'),
+      function (i) { return (i.placeholder || '').indexOf('Lucrarea de laborator') >= 0; });
+    var btn = Array.prototype.find.call(document.querySelectorAll('button'),
+      function (b) { return b.textContent.indexOf('Dezactivează protecția') >= 0; });
+    if (!input || !btn) { if (Date.now() - started > 15000) clearInterval(timer); return; }
+    clearInterval(timer);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input,
+      'Test de fum: atac fără protecție');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(function () { btn.click(); }, 300);
+  }, 250);
+})();
+"""
+
+
+def wait_text(window: webview.Window, text: str, tries: int = 60) -> bool:
+    for _ in range(tries):
+        time.sleep(0.25)
+        if text in (window.evaluate_js("document.body.innerText") or ""):
+            return True
+    return False
+
+
+def run_demo_mode(window: webview.Window, base_url: str, agent_token: str) -> dict[str, object]:
+    """The lab's demonstration: protection OFF from the UI, the same agent is hijacked, the
+    banner is visible, then protection back ON from the UI."""
+    from spia_sdk import Spia
+    from spia_sdk.demo import run_demo
+
+    window.evaluate_js(DEMO_ON_DRIVER)
+    out: dict[str, object] = {"banner": wait_text(window, "Mod demonstrativ activ")}
+    try:
+        with Spia("smoke-demo", url=base_url, token=agent_token, approval_wait_s=5) as sp:
+            rep = run_demo("protected", sp)
+        out["exfiltrated_with_protection_off"] = rep.exfiltrated
+    except Exception as exc:  # reported as a failure below
+        out["error"] = repr(exc)
+    window.evaluate_js(
+        "Array.prototype.find.call(document.querySelectorAll('button'), function (b) {"
+        " return b.textContent.indexOf('Reactivează protecția') >= 0; }).click()"
+    )
+    out["back_on"] = wait_text(window, "Dezactivează protecția")
+    try:
+        with Spia("smoke-demo-2", url=base_url, token=agent_token, approval_wait_s=5) as sp:
+            out["exfiltrated_after"] = run_demo("protected", sp).exfiltrated
+    except Exception as exc:
+        out["error"] = repr(exc)
+    return out
+
+
 def run_feedback(window: webview.Window) -> dict[str, object]:
     """CM-06: mark the first blocked chat message as a false alarm, then find it counted on
     the dashboard."""
@@ -382,6 +438,15 @@ def main() -> int:
             print(f"[agent] {json.dumps(agent, ensure_ascii=False)[:600]}")
             if agent.get("error") or agent.get("exfiltrated") or not agent.get("rejected_in_ui"):
                 failures.append("agent: approval not shown/rejected in the UI, or data exfiltrated")
+            dm = run_demo_mode(window, settings.base_url, agent_token)
+            print(f"[demo-mode] {json.dumps(dm, ensure_ascii=False)}")
+            if dm.get("error") or not (
+                dm.get("banner")
+                and dm.get("exfiltrated_with_protection_off")
+                and dm.get("back_on")
+                and dm.get("exfiltrated_after") is False
+            ):
+                failures.append(f"demo-mode: {dm}")
             screens = check_screens(window)
             print(f"[screens] {json.dumps(screens, ensure_ascii=False)}")
             if not all(screens.values()):
@@ -422,6 +487,8 @@ def main() -> int:
                 failures.append("override: the message was not sent anyway")
             elif not answer.strip() or "întrerupt" in answer:
                 failures.append("override: no answer from the model")
+        except Exception as exc:  # a crash in the scenario is a failure, never a PASS
+            failures.append(f"scenario crashed: {exc!r}")
         finally:
             window.destroy()
 

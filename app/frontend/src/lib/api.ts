@@ -291,6 +291,15 @@ export async function streamOverride(
   await readEvents(await request('POST', `${base}/${granted.id}/send`, undefined, signal), onEvent)
 }
 
+/** Demonstration mode: protection OFF for agents, simulated tools only. */
+export interface DemoStatus {
+  allowed: boolean
+  active: boolean
+  until_utc: string | null
+  reason: string | null
+  started_utc: string | null
+}
+
 // ---- first-run guide (WIREFRAMES §9) -------------------------------------------------------
 
 export interface OnboardingState {
@@ -787,6 +796,9 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   onboarding: () => apiGet<OnboardingState>('/onboarding'),
+  demoMode: () => apiGet<DemoStatus>('/demo-mode'),
+  setDemoMode: (active: boolean, minutes: number, reason: string) =>
+    apiJson<DemoStatus>('PUT', '/demo-mode', { active, minutes, reason }),
   setFeedback: (runId: string, kind: FeedbackKind, note = '') =>
     apiJson<{ kind: FeedbackKind }>('PUT', `/runs/${runId}/feedback`, { kind, note }),
   clearFeedback: (runId: string) => apiJson<void>('DELETE', `/runs/${runId}/feedback`),

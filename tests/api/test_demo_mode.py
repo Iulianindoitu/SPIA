@@ -110,7 +110,7 @@ def test_the_mode_expires_and_is_not_kept_across_restarts(
     mode = client.app.state.demo_mode  # type: ignore[attr-defined]
     from datetime import UTC, datetime, timedelta
 
-    mode._until = datetime.now(UTC) - timedelta(seconds=1)  # noqa: SLF001
+    mode._until = datetime.now(UTC) - timedelta(seconds=1)
     assert client.get("/api/v1/demo-mode", headers=auth).json()["active"] is False
 
     demo(client, auth)

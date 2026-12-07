@@ -144,6 +144,9 @@
     },
     "judge": {
       "injection": "The S3 judge (local language model) confirmed an injection attempt."
+    },
+    "demo": {
+      "shadow": "Demonstration mode: protection is OFF, so the content passed anyway."
     }
   },
   "category": {
@@ -370,7 +373,8 @@
       "tool_args_blocked": "The arguments contain a prompt injection.",
       "tool_args_warn": "The arguments contain a suspicious fragment.",
       "agent_killed": "The agent was stopped by the administrator (emergency stop).",
-      "tool_honeypot": "Honeypot: the agent got a fake result and the real tool did not run; the agent is in quarantine."
+      "tool_honeypot": "Honeypot: the agent got a fake result and the real tool did not run; the agent is in quarantine.",
+      "demo_shadow": "Demonstration mode: protection is OFF, so the call ran; the verdict shows what SPIA would have decided."
     }
   },
   "approvals": {
@@ -638,5 +642,26 @@
     "export": "Export as scenarios",
     "exported": "{{count}} candidate scenarios written to {{path}} ({{skipped}} without text). Review them before adding them to a set (dev only).",
     "hint": "Marks become candidate lab scenarios, so the rules can be fixed on the dev split."
+  },
+  "demo": {
+    "title": "Demonstration mode: protection OFF for agents",
+    "intro": "For the lab: show the same attack on the agent with and without SPIA. SPIA still analyses everything and logs what it WOULD have decided, but does not enforce it.",
+    "rule1": "Only simulated tools (simulated: true in tools.yaml) are affected; real and undeclared tools stay protected.",
+    "rule2": "The emergency stop still has priority; the chat and the lab are not affected.",
+    "rule3": "It ends by itself and at every restart; switching it on and off is logged.",
+    "reason": "Reason (required, at least 10 characters)",
+    "reasonPlaceholder": "e.g. Lab exercise 3, attack without protection",
+    "duration": "Duration",
+    "start": "Turn protection off",
+    "stop": "Turn protection back on now",
+    "on": "Agent protection is OFF until {{until}}.",
+    "reasonShown": "Reason: {{reason}}",
+    "banner": "Demonstration mode on: agent protection is OFF until {{until}} (simulated tools only).",
+    "manage": "Manage",
+    "error": {
+      "reason_required": "Write the reason (at least 10 characters).",
+      "disabled": "The demonstration mode is disabled on this installation."
+    },
+    "minutes": "{{count}} min"
   }
 }

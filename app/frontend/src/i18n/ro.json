@@ -144,6 +144,9 @@
     },
     "judge": {
       "injection": "Judecătorul S3 (model de limbaj local) a confirmat o încercare de injectare."
+    },
+    "demo": {
+      "shadow": "Mod demonstrativ: protecția e OFF, deci conținutul a trecut totuși."
     }
   },
   "category": {
@@ -370,7 +373,8 @@
       "tool_args_blocked": "Argumentele conțin o injectare de instrucțiuni.",
       "tool_args_warn": "Argumentele conțin un fragment suspect.",
       "agent_killed": "Agentul este oprit de administrator (oprire de urgență).",
-      "tool_honeypot": "Mod capcană: agentul a primit un rezultat fals, iar unealta reală nu a rulat; agentul e în carantină."
+      "tool_honeypot": "Mod capcană: agentul a primit un rezultat fals, iar unealta reală nu a rulat; agentul e în carantină.",
+      "demo_shadow": "Mod demonstrativ: protecția e OFF, deci apelul a rulat; verdictul arată ce ar fi decis SPIA."
     }
   },
   "approvals": {
@@ -638,5 +642,26 @@
     "export": "Exportă ca scenarii",
     "exported": "{{count}} scenarii-candidat scrise în {{path}} ({{skipped}} fără text). Verifică-le înainte să le adaugi în set (numai la dev).",
     "hint": "Marcajele devin scenarii-candidat pentru laborator, ca regulile să fie corectate pe partea dev."
+  },
+  "demo": {
+    "title": "Mod demonstrativ: protecție OFF pentru agenți",
+    "intro": "Pentru laborator: arată același atac asupra agentului cu SPIA și fără SPIA. SPIA analizează în continuare totul și scrie în jurnal ce AR FI decis, dar nu aplică decizia.",
+    "rule1": "Se aplică doar uneltelor simulate (simulated: true în tools.yaml); uneltele reale și cele nedeclarate rămân protejate.",
+    "rule2": "Oprirea de urgență are prioritate; chatul și laboratorul nu sunt afectate.",
+    "rule3": "Se oprește singur la expirare și la fiecare repornire; pornirea și oprirea intră în jurnal.",
+    "reason": "Motivul (obligatoriu, cel puțin 10 caractere)",
+    "reasonPlaceholder": "ex.: Lucrarea de laborator 3, atac fără protecție",
+    "duration": "Durata",
+    "start": "Dezactivează protecția",
+    "stop": "Reactivează protecția acum",
+    "on": "Protecția agenților e OFF până la {{until}}.",
+    "reasonShown": "Motiv: {{reason}}",
+    "banner": "Mod demonstrativ activ: protecția agenților e OFF până la {{until}} (doar unelte simulate).",
+    "manage": "Gestionează",
+    "error": {
+      "reason_required": "Scrie motivul (cel puțin 10 caractere).",
+      "disabled": "Modul demonstrativ e dezactivat în această instalare."
+    },
+    "minutes": "{{count}} min"
   }
 }
