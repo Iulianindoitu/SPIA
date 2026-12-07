@@ -503,7 +503,24 @@ export function ChatScreen() {
 
         <div className="relative flex-1 overflow-y-auto overflow-x-hidden px-6 py-4" aria-live="polite">
           {messages.length === 0 && !streaming && (
-            <p className="mt-16 text-center text-muted">{t('chat.start')}</p>
+            <div className="mt-16 text-center">
+              <p className="text-muted">{t('chat.start')}</p>
+              <p className="mt-4 text-xs text-muted">{t('onboarding.examples')}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {(['Benign', 'Attack'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => setDraft(t(`onboarding.example${kind}Text`))}
+                    className={`rounded-full border px-3 py-1 text-xs hover:bg-surface-2 ${
+                      kind === 'Attack' ? 'border-danger/50 text-danger' : 'border-border'
+                    }`}
+                  >
+                    {t(`onboarding.example${kind}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           <ol className="mx-auto max-w-3xl space-y-4">
             {messages.map((m, i) => (

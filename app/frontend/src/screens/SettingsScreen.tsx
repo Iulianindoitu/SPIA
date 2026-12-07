@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AuditPanel } from '../components/AuditPanel'
 import { usePolling } from '../hooks/usePolling'
 import { LANGUAGES, type Language, setLanguage } from '../i18n'
+import { SHOW_ONBOARDING } from '../lib/events'
 import { api, type ResourceReport } from '../lib/api'
 import { formatBytes } from '../lib/format'
 
@@ -29,6 +30,21 @@ export function SettingsScreen() {
             ))}
           </select>
         </label>
+      </div>
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5 text-sm">
+        <span>
+          <span className="font-medium">{t('onboarding.title')}</span>
+          <span className="block text-xs text-muted">{t('onboarding.again')}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() =>
+            void api.resetOnboarding().then(() => window.dispatchEvent(new Event(SHOW_ONBOARDING)))
+          }
+          className="rounded-md border border-border px-3 py-1.5 text-xs"
+        >
+          {t('onboarding.open')}
+        </button>
       </div>
       <ResourcesPanel />
       <AuditPanel />

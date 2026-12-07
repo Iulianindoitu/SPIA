@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
 import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
-import { api } from './lib/api'
+import { api, type OnboardingState } from './lib/api'
+import { SHOW_ONBOARDING } from './lib/events'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
@@ -30,8 +32,29 @@ function useHashScreen(): ScreenId {
   return screen
 }
 
+function useOnboarding(): [OnboardingState | null, () => void] {
+  const [state, setState] = useState<OnboardingState | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    const load = () =>
+      void api.onboarding().then(
+        (s) => !cancelled && setState(s),
+        () => {}, // the guide is optional: without it the app works as before
+      )
+    load()
+    window.addEventListener(SHOW_ONBOARDING, load)
+    return () => {
+      cancelled = true
+      window.removeEventListener(SHOW_ONBOARDING, load)
+    }
+  }, [])
+  return [state, () => setState((s) => (s ? { ...s, done: true } : s))]
+}
+
 export default function App() {
   const screen = useHashScreen()
+  const [onboarding, closeOnboarding] = useOnboarding()
+  const [generation, setGeneration] = useState(0)
   const { theme, toggle } = useTheme()
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
   const providers = usePolling(api.providers, 5_000)
@@ -40,9 +63,19 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden">
+      {onboarding && !onboarding.done && (
+        <Onboarding
+          initial={onboarding}
+          onDone={() => {
+            closeOnboarding()
+            setGeneration((g) => g + 1) // remount the screen: it picks up the chosen model
+            window.location.hash = '#/chat'
+          }}
+        />
+      )}
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
       <main className={`min-w-0 flex-1 ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-        <ErrorBoundary key={screen}>
+        <ErrorBoundary key={`${screen}-${generation}`}>
           <div key={screen} className="animate-fade-in h-full">
           {screen === 'chat' && <ChatScreen />}
           {screen === 'lab' && (

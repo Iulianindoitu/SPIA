@@ -287,6 +287,39 @@ export async function streamOverride(
   await readEvents(await request('POST', `${base}/${granted.id}/send`, undefined, signal), onEvent)
 }
 
+// ---- first-run guide (WIREFRAMES §9) -------------------------------------------------------
+
+export interface OnboardingState {
+  done: boolean
+  chat_model: string
+  profile: PolicyProfile
+  profiles: PolicyProfile[]
+}
+
+export type PullEvent =
+  | { type: 'progress'; status: string; completed: number | null; total: number | null }
+  | { type: 'done'; model: string }
+  | { type: 'error'; key: string; detail: string }
+
+/** Download an Ollama model; `onEvent` gets the progress until `done` or `error`. */
+export async function streamPull(
+  model: string,
+  onEvent: (event: PullEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await request('POST', '/models/pull', { model }, signal)
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      onEvent({ type: ev.event, ...(JSON.parse(ev.data) as object) } as PullEvent)
+    }
+  }
+}
+
 /** Upload one document as the raw body; the server extracts and analyses it right away. */
 export async function uploadAttachment(
   conversationId: string,
@@ -748,6 +781,10 @@ export const api = {
   deleteAttachment: (conversationId: string, id: string) =>
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
+  onboarding: () => apiGet<OnboardingState>('/onboarding'),
+  completeOnboarding: (chatModel: string, profile: PolicyProfile) =>
+    apiJson<OnboardingState>('POST', '/onboarding/complete', { chat_model: chatModel, profile }),
+  resetOnboarding: () => apiJson<OnboardingState>('POST', '/onboarding/reset'),
   classifier: () => apiGet<ClassifierStatus>('/classifier'),
   auditStorage: () =>
     apiGet<{

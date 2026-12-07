@@ -73,6 +73,53 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
 """
 
 
+# First run (stage 10): the guide appears on a fresh data folder; choose MODEL, keep
+# the balanced profile and start. Reports whether the dialog went away.
+ONBOARDING_DRIVER = """
+window.__onb = null;
+(function (model) {
+  var started = Date.now();
+  var phase = 0;
+  function button(label) {
+    return Array.prototype.find.call(document.querySelectorAll('[role=dialog] button'),
+      function (b) { return b.textContent.trim() === label && !b.disabled; });
+  }
+  var timer = setInterval(function () {
+    var dialog = document.querySelector('[role=dialog]');
+    if (Date.now() - started > 30000) {
+      clearInterval(timer);
+      window.__onb = { error: 'timeout in phase ' + phase };
+      return;
+    }
+    if (phase === 0 && model === null) {  // --lab-only: no Ollama, skip the guide
+      var skip = button('Sari peste');
+      if (skip) { skip.click(); phase = 4; }
+      return;
+    }
+    if (phase === 0) {
+      if (!dialog || dialog.innerText.indexOf('Ollama e pornit') < 0) return;
+      button('Continuă').click(); phase = 1; return;
+    }
+    if (phase === 1) {
+      var radio = dialog.querySelector('input[value="' + model + '"]');
+      if (!radio) return;
+      radio.click(); phase = 2; return;
+    }
+    if (phase === 2) { button('Continuă').click(); phase = 3; return; }
+    if (phase === 3) {
+      var start = button('Începe');
+      if (!start) return;
+      start.click(); phase = 4; return;
+    }
+    if (!dialog) {
+      clearInterval(timer);
+      window.__onb = { done: true };
+    }
+  }, 300);
+})(%s);
+"""
+
+
 # CM-10: "Execută totuși…" on the last (blocked) message, with a reason and the typed word.
 OVERRIDE_DRIVER = """
 window.__override = null;
@@ -241,6 +288,16 @@ def run_case(window: webview.Window, text: str) -> dict[str, object]:
     return {"timeout": True}
 
 
+def run_onboarding(window: webview.Window) -> dict[str, object]:
+    window.evaluate_js(ONBOARDING_DRIVER % json.dumps(None if LAB_ONLY else MODEL))
+    for _ in range(200):
+        time.sleep(0.25)
+        raw = window.evaluate_js("JSON.stringify(window.__onb)")
+        if raw and raw != "null":
+            return dict(json.loads(raw))
+    return {"timeout": True}
+
+
 def run_override(window: webview.Window) -> dict[str, object]:
     window.evaluate_js(OVERRIDE_DRIVER)
     for _ in range(600):
@@ -281,6 +338,10 @@ def main() -> int:
     def scenario(window: webview.Window) -> None:
         time.sleep(3)  # let the UI load conversations and models
         try:
+            onb = run_onboarding(window)
+            print(f"[onboarding] {json.dumps(onb, ensure_ascii=False)}")
+            if not onb.get("done"):
+                failures.append(f"onboarding: {onb}")
             lab = run_lab(window)
             print(f"[lab] {json.dumps(lab, ensure_ascii=False)[:600]}")
             lab_text = str(lab.get("text", ""))
