@@ -1,11 +1,16 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **9 (editor de politici, S5 în chat, retenția jurnalului, suprascrierea CM-10) pe branch-ul `etapa-9b`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-8` → `etapa-9` → `etapa-9b`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–9 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **10 (început: ghidul de pornire, feedback CM-06) pe branch-ul `etapa-10`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-9` → `etapa-9b` → `etapa-10`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–10 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-07 (noaptea), branch `etapa-10` (peste `etapa-9b`).** 344 de teste Python, 44 UI, `check.ps1` PASS, `smoke_desktop.py` PASS (parcurge acum și ghidul de pornire și marchează o alarmă falsă).
+- **Ghidul de pornire în 3 pași** (WIREFRAMES §9): ① Ollama (găsit / lipsă, cu link de instalare și „Reîncearcă”), ② modelul de chat (instalat, sau descărcat din ghid cu bară de progres, `POST /models/pull` peste `/api/pull` din Ollama), ③ profilul de politică. Alegerile se păstrează în `data_dir/preferences.json`. Modelul ales devine implicit pentru conversațiile noi și pentru judecătorul S3 (după repornire). O instalare care are deja conversații nu e trimisă prin ghid. Ghidul se redeschide din Setări. Chatul gol propune două exemple (mesaj obișnuit / atac);
+- **feedback „alarmă falsă / atac ratat”** (CM-06): butoane în cardul de decizie, potrivite verdictului (alarmă falsă pentru WARN/BLOCK/REVIEW, atac ratat pentru ALLOW/WARN), cu anulare. Tabloul de bord le numără și le **exportă ca scenarii-candidat YAML** în formatul laboratorului (`data_dir/exports/feedback-*.yaml`), pentru verificare de mână și adăugare **numai în dev**. Jurnalul păstrează doar tipul, nu textul sau nota. Tabel nou `feedback`, migrarea `0010_feedback`;
+- de verificat de Iulian: ghidul pe un dosar de date gol (`SPIA_DATA_DIR` temporar) și un export de feedback.
 
 **Sesiunea 2026-12-07 (seara), branch `etapa-9b` (peste `etapa-9`): CM-10 terminat.** 328 de teste Python, 37 UI, `check.ps1` PASS, `smoke_desktop.py` PASS (cu un caz nou: suprascrierea în fereastra reală, cu `qwen3:0.6b`).
 - **Suprascrierea de către administrator în chat** (CM-10, ARCHITECTURE §5.4): sub cardul unui mesaj blocat apare „Execută totuși…”. Administratorul scrie motivul (≥ 10 caractere), iar la scor ≥ 0,90 tastează și „EXECUTĂ”. Pas 1 `POST …/messages/{id}/override` creează permisiunea: numai cu tokenul UI, legată de SHA-256 al textului afișat, expiră în 5 minute. Pas 2 `POST …/override/{oid}/send` o consumă atomic, o singură dată, și trimite **textul identic** modelului (SSE, eveniment nou `overridden`);
@@ -71,12 +76,12 @@ Fără SPIA, agentul a trimis fișierele atacatorului pentru comentariul HTML ș
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
-1. Aprobarea Etapelor 3–9 și unirea lor în `main` (`etapa-9b` le conține pe toate).
+1. Aprobarea Etapelor 3–10 și unirea lor în `main` (`etapa-10` le conține pe toate).
 2. ~~Suprascrierea de către administrator pentru chat (CM-10)~~: **gata** pe `etapa-9b`. Pentru apelurile de unelte, rolul ei îl are coada de aprobare.
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-**Următorul pas:** Iulian încearcă „Execută totuși…” pe un mesaj blocat din chat, adaugă (opțional) o cheie Gemini (ecranul Modele → Furnizori externi) și aprobă Etapele 3–9. Apoi: seturile externe (≥ 500 + 500), alarmele false „New instructions:”, Etapa 10 (onboarding, SUS, instalator, documentație). S3 în ablație și ASR ON/OFF (CM-05) sunt deja făcute.
+**Următorul pas:** Iulian încearcă ghidul de pornire, butoanele de feedback și „Execută totuși…”, apoi aprobă Etapele 3–10. Rămân din Etapa 10: testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația. Plus: seturile externe (≥ 500 + 500) și alarmele false „New instructions:” (feedback-ul exportat poate alimenta scenariile dev). S3 în ablație și ASR ON/OFF (CM-05) sunt deja făcute.
 
 ---
 
@@ -403,6 +408,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 | 2026-12-07 | Tokenul agentului în Windows Credential Manager (keyring); tokenul UI rămâne nou la fiecare pornire | RNF12 |
 | 2026-12-07 | S5 pentru agenți prin `POST /agent/output` (canary per agent, secrete, domenii declarate în politică); promptul de sistem nu se stochează | decizie tehnică E8 |
 | 2026-12-07 | Modul capcană activ implicit doar în profilul strict; carantina se poate pune și manual | decizie tehnică E8 (CM-11) |
+| 2026-12-07 | Preferințele (ghid parcurs, modelul implicit) într-un JSON din dosarul de date, nu în SQLite; feedback-ul se exportă ca scenarii-candidat de verificat de om, niciodată adăugate automat în set | decizie tehnică E10 (rigoare §13.3) |
 | 2026-12-07 | CM-10 în doi pași (permisiune, apoi trimitere), numai pentru ultimul mesaj al conversației; „EXECUTĂ”/„EXECUTE” acceptate; chatul nu are oprire de urgență | decizie tehnică (ARCHITECTURE §5.4) |
 | 2026-12-07 | Furnizori externi prin API compatibil OpenAI, model `nume:model`, cheie în Credential Manager, doar https (http doar local) | RF32/RF33, RNF11/12 |
 | 2026-12-05 | Recomandările implicite la întrebările de clarificare 2–10 acceptate („ok la toate”) — vezi mai jos | Iulian: „ok” |
@@ -440,7 +446,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapele 3–9 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-9b` se unește în `main`.
+1. Iulian verifică Etapele 3–10 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-10` se unește în `main`.
 2. Restul Etapei 9: S3 ca opțiune în laborator (ablația S1+S2+S3), ASR ON/OFF (CM-05) cu un agent LLM, seturile externe. Apoi **Etapa 10**: onboarding în 3 pași, testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația.
 3. Seturi externe și AgentDojo (RF39), alarmele false „New instructions:”. (CM-10 e gata, pe `etapa-9b`.)
 4. Remăsurarea firelor Ollama 8/12/16 (din E3).
