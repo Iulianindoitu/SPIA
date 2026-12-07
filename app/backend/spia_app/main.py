@@ -34,6 +34,7 @@ from spia_app.security import new_token
 from spia_app.services.agents import AgentService
 from spia_app.services.chat import ChatService
 from spia_app.services.classifier import ClassifierManager
+from spia_app.services.demo_mode import DemoMode
 from spia_app.services.evaluation import EvalService
 from spia_app.services.insights import InsightsService
 from spia_app.services.policy_editor import PolicyEditor
@@ -97,7 +98,8 @@ def create_app(
     classifier = ClassifierManager(
         settings, settings.s2_threads or plan.num_thread, protection.set_scorer
     )
-    agents = AgentService(AgentRepository(db), protection, runs, audit_log, masker)
+    demo_mode = DemoMode(audit_log, allowed=settings.demo_mode_allowed)
+    agents = AgentService(AgentRepository(db), protection, runs, audit_log, masker, demo_mode)
 
     async def audit_retention() -> None:
         from spia_app.api.audit import cutoff
@@ -153,6 +155,7 @@ def create_app(
     app.state.policy_editor = PolicyEditor(protection)
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
+    app.state.demo_mode = demo_mode
     app.state.insights = InsightsService(db)
     app.state.feedback = FeedbackRepository(db)
     app.state.audit = audit_log

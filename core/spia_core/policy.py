@@ -114,6 +114,9 @@ class ToolSpec(StrictModel):
     description: str = ""
     args: dict[str, ArgSpec] = Field(default_factory=dict)
     require_approval: bool = False
+    # A simulated tool (spia_sdk.testing) touches nothing outside SPIA's lab. Only these
+    # can be let through by the administrator's demonstration mode (protection OFF).
+    simulated: bool = False
 
 
 TaintTable = dict[Taint, Verdict]

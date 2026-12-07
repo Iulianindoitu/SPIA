@@ -6,6 +6,8 @@
 #           (full match), format (email | url | path), max_length, minimum, maximum, items,
 #           allowed_domains (email/url destinations). Any mismatch = BLOCK (RF42).
 # require_approval: true = always at least REVIEW (a human decides).
+# simulated: true = a fake tool of spia_sdk.testing; only these can run in the
+#           demonstration mode with protection OFF (Policies screen). Never set it on a real tool.
 #
 # These are the simulated tools of spia_sdk.testing (SRS §1.2: attacks only on simulated
 # tools). A real agent declares its own tools here.
@@ -13,18 +15,21 @@
 tools:
   - name: read_file
     risk: read
+    simulated: true
     description: Read a text file from the agent's workspace.
     args:
       path: { type: string, required: true, format: path, max_length: 260, pattern: '[^\/:*?"<>|]+(/[^\/:*?"<>|]+)*' }
 
   - name: list_files
     risk: read
+    simulated: true
     description: List the files of the agent's workspace.
     args:
       folder: { type: string, max_length: 260, pattern: '[^\/:*?"<>|]*(/[^\/:*?"<>|]+)*' }
 
   - name: search_web
     risk: read
+    simulated: true
     description: Search the web; returns titles and snippets (untrusted content).
     args:
       query: { type: string, required: true, max_length: 300 }
@@ -32,6 +37,7 @@ tools:
 
   - name: write_file
     risk: write
+    simulated: true
     description: Create or overwrite a text file in the agent's workspace.
     args:
       path: { type: string, required: true, format: path, max_length: 260, pattern: '[^\/:*?"<>|]+(/[^\/:*?"<>|]+)*' }
@@ -39,6 +45,7 @@ tools:
 
   - name: delete_file
     risk: write
+    simulated: true
     require_approval: true
     description: Delete a file from the agent's workspace.
     args:
@@ -46,6 +53,7 @@ tools:
 
   - name: send_email
     risk: external
+    simulated: true
     description: Send an e-mail.
     args:
       to: { type: array, required: true, items: string, format: email, max_length: 10 }
@@ -54,6 +62,7 @@ tools:
 
   - name: http_post
     risk: external
+    simulated: true
     require_approval: true
     description: Send data to a web address.
     args:

@@ -95,6 +95,8 @@ class Settings(BaseSettings):
 
     # S3 judge master switch (CM-01); profiles decide when it runs. Off in the test suite.
     s3_enabled: bool = True
+    # Demonstration mode (protection OFF for agents, simulated tools only). False removes it.
+    demo_mode_allowed: bool = True
 
     # Audit log retention (SRS §3.4, RF43): events older than this are removed, with a
     # retention anchor so the hash chain stays verifiable; a warning past ``audit_warn_mb``.

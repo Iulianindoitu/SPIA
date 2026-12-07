@@ -20,6 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from spia_app.services.demo_mode import DemoMode
 from spia_app.services.protection import Protection
 from spia_app.storage.agents_repo import AgentRepository, AgentView, ToolCallView
 from spia_app.storage.audit_repo import AuditLog
@@ -80,12 +81,17 @@ class AgentService:
         runs: RunRepository,
         audit: AuditLog,
         masker: Masker,
+        demo: DemoMode | None = None,
     ) -> None:
         self.repo = repo
+        self.demo = demo  # demonstration mode: protection OFF for simulated tools
         self.protection = protection
         self._runs = runs
         self._audit = audit
         self._masker = masker
+
+    def _demo_on(self) -> bool:
+        return self.demo is not None and self.demo.active
 
     # ---- content ---------------------------------------------------------------------------
 
@@ -131,8 +137,9 @@ class AgentService:
                 duration_us=trace.duration_us,
                 payload={"findings": trace.findings, "score": trace.score},
             )
+        shadow = self._demo_on()  # demonstration mode: analysed and logged, not enforced
         summary = self._runs.save(
-            decision, conversation_id=None, agent_id=agent_id, model=None, protection_on=True
+            decision, conversation_id=None, agent_id=agent_id, model=None, protection_on=not shadow
         )
         content_id = str(uuid.uuid4())
         self.repo.add_content(
@@ -164,12 +171,22 @@ class AgentService:
                 ],
             },
         )
+        passes = decision.verdict in (Verdict.ALLOW, Verdict.WARN)
+        explanation = list(decision.explanation)
+        if shadow and not passes:
+            explanation.append("demo.shadow")
+            self._audit.append(
+                run_id=rid,
+                stage="action",
+                type="shadow_pass",
+                payload={"verdict": decision.verdict.value, "by": "demo_mode"},
+            )
         return IngestResult(
             content_id=content_id,
             verdict=decision.verdict,
             score=decision.score,
-            allowed=decision.verdict in (Verdict.ALLOW, Verdict.WARN),
-            explanation=list(decision.explanation),
+            allowed=passes or shadow,
+            explanation=explanation,
             analysis=summary,
         )
 
@@ -204,14 +221,27 @@ class AgentService:
             Verdict.WARN: "allowed",
             Verdict.REVIEW: "pending",
         }.get(decision.verdict, "blocked")
+        tools = self.protection.policy.tools
+        reasons = list(decision.reasons)
+        # Demonstration mode: a declared SIMULATED tool runs whatever ToolGuard decided; the
+        # decision it would have taken stays in ``verdict`` and in the log. Undeclared or real
+        # tools, and a stopped agent, keep the normal protection.
+        spec = next((t for t in tools.tools if t.name == tool), None) if tools else None
+        demo = not agent.killed and spec is not None and spec.simulated and self._demo_on()
+        if demo and state != "allowed":
+            state = "allowed"
+            reasons.append("demo.shadow")
         # CM-11 honeypot: a quarantined agent never reaches a real tool, and a call blocked on
         # evidence of an attack (when the profile asks for it) is answered with a decoy.
-        tools = self.protection.policy.tools
-        deceive = not agent.killed and (
-            agent.quarantined or (tools is not None and tools.honeypot and decision.attack_evidence)
+        deceive = (
+            not agent.killed
+            and not demo
+            and (
+                agent.quarantined
+                or (tools is not None and tools.honeypot and decision.attack_evidence)
+            )
         )
         decoy: str | None = None
-        reasons = list(decision.reasons)
         if deceive:
             state = "blocked"
             decoy = DECOY_PREFIX + uuid.uuid4().hex[:20]
@@ -275,6 +305,7 @@ class AgentService:
                 "verdict": decision.verdict.value,
                 "state": state,
                 "deceived": deceive,
+                "demo_mode": demo,
                 "reasons": reasons,
                 "schema_errors": list(decision.schema_errors),
                 "context_ids": list(ids),
@@ -366,6 +397,8 @@ class AgentService:
             }
             for f in d.findings
         ]
+        passes = d.verdict in (Verdict.ALLOW, Verdict.WARN)
+        shadow = not passes and self._demo_on()
         self._audit.append(
             run_id=str(uuid.uuid4()),
             stage="S5",
@@ -376,6 +409,7 @@ class AgentService:
                 "verdict": d.verdict.value,
                 "reasons": list(d.reasons),
                 "canary_leaked": d.canary_leaked,
+                "demo_mode": shadow,
                 "chars": len(text),
                 "sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "findings": findings,
@@ -383,8 +417,8 @@ class AgentService:
         )
         return OutputResult(
             verdict=d.verdict,
-            allowed=d.verdict in (Verdict.ALLOW, Verdict.WARN),
-            reasons=list(d.reasons),
+            allowed=passes or shadow,
+            reasons=[*d.reasons, "demo.shadow"] if shadow else list(d.reasons),
             canary_leaked=d.canary_leaked,
             findings=findings,
             latency_ms=d.latency_ms,

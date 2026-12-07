@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from spia_app.security import UiAuth
 from spia_app.services.agents import AgentKilled, AgentService, CallNotFound, CallNotPending
+from spia_app.services.demo_mode import MAX_MINUTES, DemoDisabled, DemoMode, DemoStatus
 from spia_app.services.policy_editor import (
     PolicyEditor,
     PolicyFile,
@@ -258,3 +259,36 @@ def save_policy(request: Request, _: UiAuth, body: EditRequest, name: str) -> Va
             },
         )
     return result
+
+
+# ---- demonstration mode: protection OFF for agents, simulated tools only --------------------
+
+
+class DemoRequest(BaseModel):
+    active: bool
+    minutes: int = Field(default=15, ge=1, le=MAX_MINUTES)
+    reason: str = Field(default="", max_length=300)
+
+
+def _demo(request: Request) -> DemoMode:
+    demo: DemoMode = request.app.state.demo_mode
+    return demo
+
+
+@router.get("/demo-mode")
+def demo_mode(request: Request, _: UiAuth) -> DemoStatus:
+    return _demo(request).status()
+
+
+@router.put("/demo-mode")
+def set_demo_mode(request: Request, body: DemoRequest, _: UiAuth) -> DemoStatus:
+    """Switch the demonstration mode on (with a reason and a duration) or off. UI token only."""
+    demo = _demo(request)
+    if not body.active:
+        return demo.stop()
+    if len(body.reason.strip()) < 10:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="demo.reason_required")
+    try:
+        return demo.start(body.minutes, body.reason.strip())
+    except DemoDisabled as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="demo.disabled") from exc
