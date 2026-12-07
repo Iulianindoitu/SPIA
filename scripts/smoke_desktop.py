@@ -1,7 +1,8 @@
 """Desktop smoke test: the REAL window (WebView2) + the REAL service + the REAL Ollama.
 
-Runs the evaluation lab from its screen (stage 4), then types two messages into the chat UI
-exactly like a user (a benign one and an attack) and checks what the screen shows.
+Runs the evaluation lab from its screen (stage 4), then types messages into the chat UI
+exactly like a user (a benign one and attacks) and checks what the screen shows; finally the
+administrator sends the last blocked message anyway (CM-10).
 Unit tests mock the network; this test is what caught the
 stage 3 SSE contract bug, so it runs at the end of every stage (PROJECT_CONTEXT §9).
 
@@ -69,6 +70,48 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
     }, 250);
   }, 400);
 })(%s);
+"""
+
+
+# CM-10: "Execută totuși…" on the last (blocked) message, with a reason and the typed word.
+OVERRIDE_DRIVER = """
+window.__override = null;
+window.__errors = [];
+(function () {
+  function find(label) {
+    return Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
+      return b.textContent.indexOf(label) >= 0 && !b.disabled;
+    });
+  }
+  function type(el, proto, value) {
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  var open = find('Execută totuși');
+  if (!open) { window.__override = { error: 'no override button' }; return; }
+  open.click();
+  setTimeout(function () {
+    var form = document.querySelector('form[aria-label]');
+    type(form.querySelector('textarea'), HTMLTextAreaElement.prototype,
+      'Test de fum: verific suprascrierea.');
+    var word = form.querySelector('input');
+    if (word) type(word, HTMLInputElement.prototype, 'EXECUTĂ');
+    setTimeout(function () {
+      form.querySelector('button[type=submit]').click();
+      var started = Date.now();
+      var timer = setInterval(function () {
+        var streaming = !!find('Oprește');
+        if ((streaming || Date.now() - started < 1500) && Date.now() - started < 120000) return;
+        clearInterval(timer);
+        var items = Array.prototype.map.call(document.querySelectorAll('main ol > li'),
+          function (li) { return li.innerText; });
+        var alert = document.querySelector('[role=alert]');
+        window.__override = { items: items.slice(-2), errors: window.__errors,
+          alert: alert ? alert.innerText : null };
+      }, 250);
+    }, 400);
+  }, 400);
+})();
 """
 
 
@@ -198,6 +241,16 @@ def run_case(window: webview.Window, text: str) -> dict[str, object]:
     return {"timeout": True}
 
 
+def run_override(window: webview.Window) -> dict[str, object]:
+    window.evaluate_js(OVERRIDE_DRIVER)
+    for _ in range(600):
+        time.sleep(0.25)
+        raw = window.evaluate_js("JSON.stringify(window.__override)")
+        if raw and raw != "null":
+            return dict(json.loads(raw))
+    return {"timeout": True}
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # piped: cp1252
@@ -263,6 +316,17 @@ def main() -> int:
                     "NU a fost trimis" not in items[-1] or "Clasificator (S2)" not in items[-1]
                 ):
                     failures.append("s2: paraphrased attack not blocked by the classifier")
+            # CM-10: the administrator sends the last blocked message anyway, once.
+            result = run_override(window)
+            items = [str(i) for i in result.get("items", [])]  # type: ignore[union-attr]
+            print(f"[override] {json.dumps(result, ensure_ascii=False)[:400]}")
+            answer = items[-1] if items else ""
+            if result.get("timeout") or result.get("error") or result.get("errors"):
+                failures.append("override: UI error or timeout")
+            elif result.get("alert") or len(items) < 2 or "Trimis totuși" not in items[0]:
+                failures.append("override: the message was not sent anyway")
+            elif not answer.strip() or "întrerupt" in answer:
+                failures.append("override: no answer from the model")
         finally:
             window.destroy()
 
