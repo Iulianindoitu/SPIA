@@ -15,7 +15,7 @@ import httpx
 import uvicorn
 import webview
 
-from spia_app.config import Settings
+from spia_app.config import Settings, seed_policies
 from spia_app.main import create_app
 from spia_app.security import new_token
 from spia_app.tokens import load_or_create_agent_token
@@ -56,6 +56,7 @@ def wait_until_healthy(base_url: str, timeout_s: float = STARTUP_TIMEOUT_S) -> b
 
 def main() -> None:
     settings = Settings()
+    seed_policies(settings.policy_dir)  # installed app: editable copy in the data folder
     if not port_is_free(settings.host, settings.port):
         print(
             f"Portul {settings.port} este ocupat. Setați SPIA_PORT la un port liber.",

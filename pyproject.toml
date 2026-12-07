@@ -25,6 +25,7 @@ dev = [
     "hypothesis>=6.100",
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
+    "pyinstaller>=6.22.3",
 ]
 
 [tool.ruff]

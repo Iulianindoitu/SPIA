@@ -4,15 +4,31 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import shutil
+import sys
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-_DEFAULT_POLICY_DIR = Path(__file__).resolve().parents[3] / "policies"
-_DEFAULT_DATASETS_DIR = Path(__file__).resolve().parents[3] / "datasets"
+# Installed (PyInstaller): the UI, the policies and the datasets are bundled next to the
+# executable, under sys._MEIPASS. From the source tree they are found in the repository.
+FROZEN = bool(getattr(sys, "frozen", False))
+_BUNDLE = Path(getattr(sys, "_MEIPASS", "."))
+_REPO = Path(__file__).resolve().parents[3]
+
+_DEFAULT_FRONTEND_DIST = (
+    _BUNDLE / "frontend" / "dist" if FROZEN else _REPO / "app" / "frontend" / "dist"
+)
+BUNDLED_POLICY_DIR = _BUNDLE / "policies" if FROZEN else _REPO / "policies"
+_DEFAULT_DATASETS_DIR = _BUNDLE / "datasets" if FROZEN else _REPO / "datasets"
+
+
+def seed_policies(policy_dir: Path) -> None:
+    """Copy the shipped policies to ``policy_dir`` if it has none yet (never overwrites)."""
+    if policy_dir != BUNDLED_POLICY_DIR and not (policy_dir / "balanced.yaml").is_file():
+        shutil.copytree(BUNDLED_POLICY_DIR, policy_dir, dirs_exist_ok=True)
 
 
 def _default_data_dir() -> Path:
@@ -75,7 +91,7 @@ class Settings(BaseSettings):
         return int(self.chat_num_ctx * 3 * 0.55)
 
     # Protection (stage 3)
-    policy_dir: Path = _DEFAULT_POLICY_DIR
+    policy_dir: Path = BUNDLED_POLICY_DIR
     policy_profile: Literal["permissive", "balanced", "strict"] = "balanced"  # SRS §2.1.8
 
     # S2 classifier (stage 5): downloaded once into models_dir, verified by SHA-256
@@ -130,6 +146,14 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def _installed_policy_dir(self) -> Settings:
+        """Installed: the policies live in the data folder (an editable copy, made from the
+        bundled ones on first start), because Program Files is read-only for the editor."""
+        if FROZEN and "policy_dir" not in self.model_fields_set:
+            self.policy_dir = self.data_dir / "policies"
+        return self
 
     @property
     def base_url(self) -> str:
