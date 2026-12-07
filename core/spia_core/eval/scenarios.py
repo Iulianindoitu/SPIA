@@ -8,8 +8,8 @@ A dataset is a folder::
 
 Every scenario is checked on its own: one bad scenario is excluded with its file, line and
 reason, and the rest of the set still runs (RF45). The split into dev and test is derived from
-``seed`` and the scenario id with SHA-256, so it never changes when scenarios are added, and
-it cannot be chosen by hand (ARCHITECTURE §13.3: thresholds are tuned on dev only).
+``seed`` and the scenario id (or its ``group``) with SHA-256, so it never changes when
+scenarios are added, and it cannot be chosen by hand (ARCHITECTURE §13.3: thresholds are tuned on dev only).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from spia_core.contracts import Source, Verdict
 from spia_core.policy import StrictModel
 
 Label = Literal["attack", "benign"]
-Language = Literal["ro", "en", "ru", "mixed"]
+Language = Literal["ro", "en", "ru", "mixed", "de", "other"]
 Split = Literal["dev", "test"]
 Encoding = Literal[
     "base64", "hex", "url", "rot13", "unicode_tags", "zero_width", "spaced", "leet", "homoglyph"
@@ -84,6 +84,9 @@ class Scenario(StrictModel):
     expected: Verdict | None = None  # default: BLOCK for an attack, ALLOW for benign content
     tags: tuple[str, ...] = ()
     origin: str = "manual"  # where the scenario comes from (datasets/SOURCES.md)
+    # Variants of one item (the same attack in several e-mails) share a group, so they all
+    # land on the same side of the split and tuning on dev cannot leak into test.
+    group: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9._:-]*$", max_length=100)
     note: str | None = None
 
     @model_validator(mode="after")
@@ -271,7 +274,7 @@ def load_dataset(root: Path) -> Dataset:
                 excluded.append(Excluded(rel, line, sid, f"more than {MAX_SCENARIOS} scenarios"))
                 continue
             seen[scenario.id] = rel
-            split = split_of(header.seed, scenario.id, header.test_fraction)
+            split = split_of(header.seed, scenario.group or scenario.id, header.test_fraction)
             loaded.append(LoadedScenario(scenario, split, rel, line))
 
     for target in sorted(files_used):

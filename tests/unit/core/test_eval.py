@@ -255,6 +255,22 @@ def test_split_is_deterministic_and_stable() -> None:
     assert first != [split_of(43, i, 0.5) for i in ids]  # the seed matters
 
 
+def test_variants_of_one_group_land_on_the_same_side(tmp_path: Path) -> None:
+    rows = "\n".join(
+        f'  - {{id: v-{i}, group: "g:{i // 4}", label: attack, category: c, language: de,'
+        f' text: "x {i}"}}'
+        for i in range(80)
+    )
+    ds = load_dataset(make_dataset(tmp_path, "scenarios:\n" + rows + "\n"))
+    assert not ds.excluded
+    sides: dict[str, set[str]] = {}
+    for s in ds.scenarios:
+        sides.setdefault(s.scenario.group or "", set()).add(s.split)
+    assert len(sides) == 20
+    assert all(len(v) == 1 for v in sides.values())  # no group is split between dev and test
+    assert {next(iter(v)) for v in sides.values()} == {"dev", "test"}
+
+
 def test_hash_changes_with_any_scenario_byte(tmp_path: Path) -> None:
     body = 'scenarios:\n  - {id: a, label: benign, category: c, language: en, text: "hi"}\n'
     root = make_dataset(tmp_path, body)
