@@ -76,6 +76,14 @@ class ChatChunk(BaseModel):
     total_duration_ms: int | None = None
 
 
+class PullProgress(BaseModel):
+    """One progress line of a model download (``status`` is Ollama's own text)."""
+
+    status: str
+    completed: int | None = None
+    total: int | None = None
+
+
 class ProviderError(Exception):
     """A provider failure, identified by an i18n key the UI can show (RF44, RNF08)."""
 
@@ -230,6 +238,45 @@ class OllamaClient:
                 )
             )
         return loaded
+
+    async def pull_stream(
+        self, model: str, silence_s: float = 120.0
+    ) -> AsyncIterator[PullProgress]:
+        """Download a model (``POST /api/pull``, NDJSON progress) for the first-run guide.
+
+        ``silence_s`` is the longest wait between two progress lines: a download can take
+        many minutes, but Ollama reports progress continuously, so silence means a problem.
+        """
+        timeout = httpx.Timeout(silence_s, connect=5.0)
+        try:
+            async with self._client.stream(
+                "POST", "/api/pull", json={"model": model, "stream": True}, timeout=timeout
+            ) as response:
+                if response.status_code >= 400:
+                    detail = (await response.aread()).decode("utf-8", "replace")[:300]
+                    raise ProviderError("provider.pull_failed", detail)
+                async for line in response.aiter_lines():
+                    if not line.strip():
+                        continue
+                    try:
+                        data = json.loads(line)
+                    except ValueError as exc:
+                        raise ProviderError("provider.bad_response", line[:200]) from exc
+                    if not isinstance(data, dict):
+                        continue
+                    if data.get("error"):
+                        raise ProviderError("provider.pull_failed", str(data["error"])[:300])
+                    yield PullProgress(
+                        status=str(data.get("status", ""))[:100],
+                        completed=_opt_int(data.get("completed")),
+                        total=_opt_int(data.get("total")),
+                    )
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise ProviderError("provider.unreachable") from exc
+        except httpx.TimeoutException as exc:
+            raise ProviderError("provider.timeout") from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("provider.bad_response", str(exc)) from exc
 
     def _down(self, state: ProviderState, key: str) -> ProviderStatus:
         return ProviderStatus(url=self._base_url, state=state, message_key=key)

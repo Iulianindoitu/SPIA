@@ -25,6 +25,7 @@ from spia_app.api import chat, models, system
 from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
 from spia_app.api import insights as insights_api
+from spia_app.api import onboarding as onboarding_api
 from spia_app.api import providers as providers_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
@@ -35,6 +36,7 @@ from spia_app.services.classifier import ClassifierManager
 from spia_app.services.evaluation import EvalService
 from spia_app.services.insights import InsightsService
 from spia_app.services.policy_editor import PolicyEditor
+from spia_app.services.preferences import PreferenceStore
 from spia_app.services.protection import Protection
 from spia_app.services.providers import ProviderRegistry
 from spia_app.storage.agents_repo import AgentRepository
@@ -69,15 +71,16 @@ def create_app(
     # An unusable policy stops the start-up: SPIA never runs unprotected by accident (RF12).
     # S0 + S1 until the S2 model is verified and loaded (lifespan), then S0 + S1 + S2.
     plan = make_plan(settings)
+    preferences = PreferenceStore(settings)
     # S3 (CM-01) on the chat model, with the chat's context size and CPU plan; it only runs
     # when the active profile enables it, and only for WARN decisions.
     judge = (
         OllamaJudge(
             settings.ollama_url,
-            settings.chat_model,
+            preferences.chat_model,  # the chat's model: already in memory, no reload
             num_ctx=settings.chat_num_ctx,
             num_thread=plan.num_thread,
-            num_gpu=settings.num_gpu_for(settings.chat_model),
+            num_gpu=settings.num_gpu_for(preferences.chat_model),
             keep_alive=plan.keep_alive,
         )
         if settings.s3_enabled
@@ -136,6 +139,7 @@ def create_app(
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
     app.state.settings = settings
+    app.state.preferences = preferences
     app.state.ui_token = ui_token
     # Separate token for agents (SDK). The desktop passes the persisted one (keyring);
     # without it a fresh token is made for this run.
@@ -186,6 +190,7 @@ def create_app(
     app.include_router(admin_api.router, prefix=API_PREFIX)
     app.include_router(insights_api.router, prefix=API_PREFIX)
     app.include_router(providers_api.router, prefix=API_PREFIX)
+    app.include_router(onboarding_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

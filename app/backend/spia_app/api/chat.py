@@ -75,7 +75,7 @@ def list_conversations(request: Request, _: UiAuth) -> list[Conversation]:
 
 @router.post("/conversations", status_code=status.HTTP_201_CREATED)
 def create_conversation(request: Request, body: NewConversation, _: UiAuth) -> Conversation:
-    model = body.model or request.app.state.settings.chat_model
+    model = body.model or request.app.state.preferences.chat_model
     return _repo(request).create_conversation(model=model)
 
 

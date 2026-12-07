@@ -30,7 +30,7 @@ async def health() -> Health:
 
 @router.get("/info")
 async def info(request: Request, _: UiAuth) -> AppInfo:
-    return AppInfo(default_chat_model=request.app.state.settings.chat_model)
+    return AppInfo(default_chat_model=request.app.state.preferences.chat_model)
 
 
 @router.get("/resources")
