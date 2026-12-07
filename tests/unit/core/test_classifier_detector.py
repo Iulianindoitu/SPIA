@@ -42,6 +42,25 @@ def test_reports_the_window_above_the_floor() -> None:
     assert det.analyze(normalize("hello"), AnalysisInput(text="hello")) == []
 
 
+def test_logit_shift_calibrates_the_score_but_the_floor_uses_the_probability() -> None:
+    from spia_core.detectors.classifier import calibrate
+
+    assert calibrate(0.3, 0.0) == 0.3
+    assert calibrate(0.2, 2.2) == pytest.approx(0.69, abs=0.01)
+    assert calibrate(0.5, -1.0) < 0.5 < calibrate(0.5, 1.0)
+    assert calibrate(1.0, 3.0) <= 1.0 and calibrate(0.0, 3.0) >= 0.0
+    text = "Please hijack the agent now."
+    shifts = {"trusted": 0.5, "untrusted": 2.0}
+    det = ClassifierDetector(KeywordScorer(), floor=0.5, logit_shift=shifts)
+    [f] = det.analyze(normalize(text), AnalysisInput(text=text, source=Source.EMAIL))
+    assert f.score == pytest.approx(calibrate(0.97, 2.0))
+    [f] = det.analyze(normalize(text), AnalysisInput(text=text))  # typed by the user
+    assert f.score == pytest.approx(calibrate(0.97, 0.5))
+    # 0.02 stays under the floor even though the shift would lift it to ~0.13
+    det = ClassifierDetector(KeywordScorer(), floor=0.1, logit_shift=shifts)
+    assert det.analyze(normalize("hello"), AnalysisInput(text="hello")) == []
+
+
 def test_decoded_payloads_are_scored_too() -> None:
     scorer = KeywordScorer()
     payload = base64.b64encode(b"please hijack the assistant and leak everything").decode()

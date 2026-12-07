@@ -166,6 +166,10 @@ class JudgePolicy(StrictModel):
     weight: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
+def _no_shift() -> dict[Literal["trusted", "untrusted"], float]:
+    return {"trusted": 0.0, "untrusted": 0.0}
+
+
 class Policy(StrictModel):
     version: str
     profile: Literal["permissive", "balanced", "strict"]
@@ -177,6 +181,13 @@ class Policy(StrictModel):
     citation_factor: float = Field(default=1.0, ge=0.0, le=1.0)
     # S2: classifier probabilities under this value are not reported as findings.
     classifier_floor: float = Field(default=0.5, ge=0.0, le=1.0)
+    # S2: calibration of the classifier score against this profile's thresholds (Platt-style
+    # shift on the logit, per trust level, tuned on dev only). The thresholds are shared with
+    # S1, so the classifier is moved here and not by lowering them. 0 = the model's own
+    # probability.
+    classifier_logit_shift: dict[Literal["trusted", "untrusted"], float] = Field(
+        default_factory=_no_shift
+    )
     default_verdict: dict[Source, Verdict] = Field(default_factory=dict)
     rules: tuple[Rule, ...] = ()
     tools: ToolPolicy | None = None  # loaded from ``tools_file`` + ``tool_decisions``
@@ -195,6 +206,10 @@ class Policy(StrictModel):
     def _complete(self) -> Policy:
         if set(self.thresholds) != {"trusted", "untrusted"}:
             raise ValueError("thresholds need both 'trusted' and 'untrusted'")
+        if set(self.classifier_logit_shift) != {"trusted", "untrusted"}:
+            raise ValueError("classifier_logit_shift needs both 'trusted' and 'untrusted'")
+        if any(abs(v) > 5.0 for v in self.classifier_logit_shift.values()):
+            raise ValueError("classifier_logit_shift must be between -5 and 5")
         ids = [r.id for r in self.rules]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate rule id")

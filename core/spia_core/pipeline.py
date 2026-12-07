@@ -88,7 +88,13 @@ def make_detectors(
     if use in ("s2", "s1+s2", "s1+s2+s3"):
         if scorer is None:
             raise ValueError("the S2 classifier is not available")
-        detectors.append(ClassifierDetector(scorer, policy.classifier_floor))
+        detectors.append(
+            ClassifierDetector(
+                scorer,
+                policy.classifier_floor,
+                {str(k): v for k, v in policy.classifier_logit_shift.items()},
+            )
+        )
     return detectors
 
 

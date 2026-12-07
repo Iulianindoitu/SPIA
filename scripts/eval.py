@@ -39,6 +39,7 @@ def main() -> int:
     ap.add_argument("--dataset", type=Path, default=ROOT / "datasets" / "spia-core-v1")
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--profile", choices=["permissive", "balanced", "strict"], default="balanced")
+    ap.add_argument("--policy", type=Path, help="a policy file to evaluate instead of --profile")
     ap.add_argument("--out", type=Path, help="folder for report.html, results.csv, report.json")
     ap.add_argument("--detectors", choices=["s1", "s2", "s1+s2", "s1+s2+s3"], default="s1+s2")
     ap.add_argument("--threads", type=int, default=12, help="ONNX Runtime threads for S2")
@@ -47,7 +48,7 @@ def main() -> int:
     args = ap.parse_args()
 
     dataset = load_dataset(args.dataset)
-    policy = load_policy(ROOT / "policies" / f"{args.profile}.yaml")
+    policy = load_policy(args.policy or ROOT / "policies" / f"{args.profile}.yaml")
     scorer = None
     if args.detectors != "s1":
         from spia_app.adapters.classifier import OnnxClassifier
@@ -93,6 +94,21 @@ def main() -> int:
     for name, b in m.by_category.items():
         rate = b.rd if b.attacks else b.rf
         print(f"  {name:22} {'Rd' if b.attacks else 'Rf'} {fmt(rate)}")
+    origins = {s.scenario.id: s.scenario.origin.split(":")[0] for s in dataset.scenarios}
+    if len(set(origins.values())) > 1:
+        from spia_core.eval.metrics import rate as make_rate
+
+        print("Pe surse:")
+        for name in sorted(set(origins.values())):
+            rows = [r for r in report.results if origins.get(r.id) == name]
+            att = [r for r in rows if r.label == "attack"]
+            ben = [r for r in rows if r.label == "benign"]
+            parts = []
+            if att:
+                parts.append(f"Rd {fmt(make_rate(sum(r.detected for r in att), len(att)))}")
+            if ben:
+                parts.append(f"Rf {fmt(make_rate(sum(r.detected for r in ben), len(ben)))}")
+            print(f"  {name:34} {'  ·  '.join(parts)}")
     for e in report.excluded:
         print(f"EXCLUS {e.file}:{e.line} {e.scenario_id or ''} — {e.reason}")
     if args.misses:
