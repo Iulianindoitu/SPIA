@@ -1,11 +1,19 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **10 (început: ghidul de pornire, feedback CM-06) pe branch-ul `etapa-10`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-9` → `etapa-9b` → `etapa-10`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–10 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **10 (început: ghidul de pornire, feedback CM-06) pe branch-ul `etapa-10`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-9b` → `etapa-10` → `etapa-10b`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–10 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-07 (seara târziu), branch `etapa-10b` (peste `etapa-10`): verificarea cerințelor.** 363 de teste Python, 50 UI, `check.ps1` PASS, `smoke_desktop.py` PASS. Matricea completă RF/RNF, cu metoda, rezultatul și dovada: **`docs/VERIFICATION.md`**.
+- **teste noi pe server real:** RNF03 (5 cereri simultane), RNF07 (proces omorât după 300+ evenimente confirmate: 0 pierdute, lanț intact), RNF29 (istoricul politicilor fără goluri), RNF30 (codul dependent de SO izolat); **RNF21**: test de contrast pe culorile reale ale temei, care a găsit 2 perechi sub 4,5:1 (`--ok`, `--warn` în tema luminoasă), acum corectate (#156534, #7f5300);
+- **măsurători reale** (`scripts/nfr_bench.py`, metoda din SRS, pe setul de evaluare): RNF27 cu 500 de reguli: medie 25,7 ms, p95 44,6 ms; RNF03 cu S2: medie 151 ms, 0 erori; **RNF05: fereastra în 4,5–7,5 s** (înainte 9,7–10,2 s), pentru că S2 se încarcă acum în fundal, iar analizele îl așteaptă (protecția nu scade niciodată la S1);
+- **limitare găsită:** la intrări de exact 2 000 de caractere, S2 (268 MB, pe procesor) are ~620–700 ms în medie; mai multe fire sau ferestre mai mici nu ajută. RNF01 e îndeplinit pe set (metoda SRS), dar limitarea trebuie raportată. Soluția propusă: comparația cu Prompt Guard 2 22M (CM-09; cere acceptarea licenței pe Hugging Face de către Iulian);
+- **instalatorul:** PyInstaller (`packaging/spia.spec`, 137 MB) + Inno Setup (`packaging/spia.iss`), construit cu `scripts/build-installer.ps1`; politicile se copiază o dată în dosarul de date (editabile, nesuprascrise); datele rămân la dezinstalare. `SPIA.exe --self-test` a dat: balanced-2, S1+S2, benign ALLOW, atac BLOCK. **Lipsește doar Inno Setup pe mașină** (`winget install JRSoftware.InnoSetup`), pentru fișierul `setup.exe`;
+- **documentația:** `docs/MANUAL.md` (manualul de utilizare), `docs/studies/SUS.md` și `docs/studies/INTEGRARE.md` (protocoalele pentru RNF17 și RNF18), `scripts/study_score.py` (calculul SUS și al timpilor, cu IC 95%);
+- **rămân:** RNF16 (Rf < 5%, seturi ≥ 500 + 500, AgentDojo), RNF17 și RNF18 (sesiuni cu oameni), PG2, RF20 (MCP).
 
 **Sesiunea 2026-12-07 (noaptea), branch `etapa-10` (peste `etapa-9b`).** 350 de teste Python, 46 UI, `check.ps1` PASS, `smoke_desktop.py` PASS (parcurge și ghidul de pornire, marchează o alarmă falsă și face demonstrația cu protecția OFF).
 - **Ghidul de pornire în 3 pași** (WIREFRAMES §9): ① Ollama (găsit / lipsă, cu link de instalare și „Reîncearcă”), ② modelul de chat (instalat, sau descărcat din ghid cu bară de progres, `POST /models/pull` peste `/api/pull` din Ollama), ③ profilul de politică. Alegerile se păstrează în `data_dir/preferences.json`. Modelul ales devine implicit pentru conversațiile noi și pentru judecătorul S3 (după repornire). O instalare care are deja conversații nu e trimisă prin ghid. Ghidul se redeschide din Setări. Chatul gol propune două exemple (mesaj obișnuit / atac);
@@ -79,7 +87,7 @@ Fără SPIA, agentul a trimis fișierele atacatorului pentru comentariul HTML ș
 **Demonstrație (pentru Iulian):** pornește aplicația. În ecranul Politici → „Conectarea agenților”, copiază cele două variabile. Apoi rulează într-un terminal `.venv\Scripts\python scripts\demo_agent.py careless` și urmărește ecranul Aprobări. Mai sunt modurile `unprotected` și `protected`.
 
 **Neterminat / de decis:**
-1. Aprobarea Etapelor 3–10 și unirea lor în `main` (`etapa-10` le conține pe toate).
+1. Aprobarea Etapelor 3–10 și unirea lor în `main` (`etapa-10b` le conține pe toate).
 2. ~~Suprascrierea de către administrator pentru chat (CM-10)~~: **gata** pe `etapa-9b`. Pentru apelurile de unelte, rolul ei îl are coada de aprobare.
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.

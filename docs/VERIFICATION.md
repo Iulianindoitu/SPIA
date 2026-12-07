@@ -75,12 +75,12 @@
 | RNF14 instrumente nedeclarate refuzate | | ✅ | `test_toolguard.py`, `test_demo_mode.py` (și în modul demonstrativ) |
 | RNF15 mascare și retenție de 30 de zile | | ✅ | `test_protection.py`, `test_retention.py` |
 | RNF16 Rd ≥ 90%, Rf < 5% | | ❌ | partea test v1.1: S1+S2 **Rd 86,8% [77,4–92,7], Rf 7,8% [3,4–17,0]**; cu S3 Rd 97,4%, dar Rf tot 7,8%. Setul are 140 de scenarii de test, iar AgentDojo nu e importat |
-| RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ | testul cu utilizatori nu e făcut |
-| RNF18 integrare < 30 min | | ⏳ | ghidul există (`docs/INTEGRATION.md`); sesiunile cronometrate nu sunt făcute |
+| RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ | protocolul, sarcinile și chestionarul: `docs/studies/SUS.md`; calculul: `scripts/study_score.py sus`. Sesiunile cu oameni nu sunt făcute |
+| RNF18 integrare < 30 min | | ⏳ | ghidul `docs/INTEGRATION.md`, protocolul `docs/studies/INTEGRARE.md`, calculul `scripts/study_score.py integration`. Sesiunile nu sunt făcute |
 | RNF19 aprobare în ≤ 2 acțiuni | | ✅ | ecranul Aprobări: un clic (comentariul e opțional); `ApprovalsScreen.test.tsx` |
 | RNF20 explicație la 100% din deciziile restrictive | | ✅ | `test_pipeline.py::test_decision_is_explained_rnf20` |
 | RNF21 română, două teme, contrast ≥ 4,5:1 | | ✅ | `src/test/contrast.test.ts` pe culorile reale ale temei, inclusiv fundalurile colorate; `src/test/i18n.test.ts` |
-| RNF22 Windows 10/11, Python ≥ 3.12 | | ✅ | dezvoltat și testat pe Windows 11, Python 3.12 (`.python-version`) |
+| RNF22 Windows 10/11, Python ≥ 3.12 | | ✅ | dezvoltat și testat pe Windows 11, Python 3.12; pachetul instalabil (PyInstaller + Inno Setup) se verifică cu `SPIA.exe --self-test` |
 | RNF23 adrese și porturi configurabile | | ✅ | `SPIA_PORT`, `SPIA_OLLAMA_URL` (`config.py`); portul implicit 8765, fără conflict cu 11434 |
 | RNF24 detector nou fără modificarea nucleului | | ✅ | interfața comună a detectoarelor (`core/spia_core/detectors`); S2 și S3 adăugate fără schimbarea pipeline-ului |
 | RNF25 praguri și reguli în YAML, linia erorii | | ✅ | `test_policy.py::test_invalid_threshold_reports_the_line` |
@@ -93,6 +93,6 @@
 ## Ce rămâne
 
 1. **RNF16 (Must):** Rf < 5% nu e demonstrat, iar Rd ≥ 90% e atins doar cu S3. E nevoie de seturi mai mari (≥ 500 + 500), de importul AgentDojo și de o rundă de calibrare pe dev. Dacă ținta tot nu se atinge, SRS-ul cere revizuirea obiectivului împreună cu coordonatorul.
-2. **RNF17 și RNF18 (Must):** testul SUS și sesiunile de integrare cronometrate, cu oameni reali.
+2. **RNF17 și RNF18 (Must):** testul SUS și sesiunile de integrare cronometrate, cu oameni reali; protocoalele și scriptul de calcul sunt gata (`docs/studies/`).
 3. **Latența S2 pe texte lungi (limitarea de la RNF01):** comparația cu Prompt Guard 2 22M (modelul cere acceptarea licenței pe Hugging Face).
 4. **Could:** RF20 (MCP), RF39 (AgentDojo).
