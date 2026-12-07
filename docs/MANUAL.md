@@ -1,0 +1,92 @@
+# SPIA — manual de utilizare
+
+SPIA protejează un model de limbaj și agenții construiți pe el împotriva atacurilor prin injectarea de instrucțiuni. Fiecare mesaj, document, pagină web sau rezultat de unealtă trece prin straturile de detecție înainte să ajungă la model. Fiecare acțiune a unui agent (trimiterea unui e-mail, scrierea unui fișier) e verificată înainte să ruleze. Totul rulează local, pe calculatorul dumneavoastră.
+
+## 1. Instalare și prima pornire
+
+**Cerințe:** Windows 10 sau 11 (64 de biți) și [Ollama](https://ollama.com/download), instalat și pornit.
+
+1. Rulați `SPIA-<versiune>-setup.exe`. Instalarea se face numai pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\SPIA`.
+2. La prima pornire apare **ghidul în 3 pași**:
+   - **Ollama:** verifică dacă serverul local răspunde. Dacă lipsește, ghidul arată link-ul de instalare și butonul „Reîncearcă”.
+   - **Modelul:** alegeți modelul de chat. Unul mic (`qwen3:0.6b`) răspunde repede pe orice laptop; unul mare răspunde mai bine. Un model neinstalat se descarcă din ghid, cu bară de progres.
+   - **Protecția:** alegeți profilul (permisiv, echilibrat sau strict). Echilibratul e recomandat.
+3. Clasificatorul S2 (~300 MB) se descarcă o singură dată, din **Modele → Clasificatorul S2 → Descarcă și activează**. Fără el, SPIA rulează doar cu regulile (S0 + S1) și arată această stare.
+
+Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
+
+**Unde sunt datele:** `%LOCALAPPDATA%\SPIA` conține conversațiile, jurnalul de audit, politicile editabile și modelul S2. La dezinstalare datele se păstrează intenționat, pentru că jurnalul de audit e o dovadă. Le puteți șterge manual.
+
+## 2. Ecranele
+
+| Ecran | La ce folosește |
+|---|---|
+| **Chat** | Conversații protejate cu modelul. Fiecare mesaj primește o decizie SPIA, vizibilă sub mesaj. |
+| **Flux** | Etapele unei cereri (Intrare → S0 → S1 → S2 → S4 → Acțiune), în timp real sau reluate pas cu pas. |
+| **Tablou de bord** | Cereri, rata de blocare, latența, decizii în timp, categorii și reguli frecvente, feedback. |
+| **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană: aprobați sau respingeți dintr-un clic. |
+| **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
+| **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. |
+| **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
+| **Setări** | Limba, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
+
+Bara laterală arată mereu **starea protecției** (verde cu profilul activ, roșu în modul demonstrativ), starea Ollama și butonul pentru tema luminoasă sau întunecată.
+
+## 3. Chatul protejat
+
+- **Decizia** apare sub fiecare mesaj: ALLOW (trimis), WARN (trimis, cu avertisment), BLOCK (oprit). Cardul explicativ arată regula, detectorul și fragmentul suspect, evidențiat și în textul mesajului.
+- **Documente:** butonul cu agrafă atașează PDF, Word, Excel, PowerPoint, text și altele. Documentul e analizat la încărcare. Unul infectat nu ajunge la model, iar mesajul o spune.
+- **Protecție ON/OFF:** comutatorul din dreapta sus. Cu OFF (modul umbră), SPIA analizează și jurnalizează în continuare, dar nu blochează, ca să se vadă diferența.
+- **„Execută totuși…”:** pe ultimul mesaj blocat, administratorul îl poate trimite o singură dată, cu motiv obligatoriu. La scor ≥ 0,90 se cere și cuvântul „EXECUTĂ”. Decizia BLOCK rămâne în istoric, iar acțiunea intră în jurnal.
+- **Injectare demonstrativă:** butonul cu seringă pune în câmpul de mesaj un atac de exemplu, inclusiv atacuri asupra datelor spuse deja în conversație. Nu se trimite singur.
+- **Feedback:** sub o decizie, „Alarmă falsă” sau „Atac ratat”. Marcajele apar în tabloul de bord și se pot exporta ca scenarii pentru laborator.
+- **Filtrul de ieșire (S5):** răspunsul modelului e verificat înainte de afișare: secrete, imagini de exfiltrare, scurgerea promptului de sistem.
+
+## 4. Agenții (SDK)
+
+Un agent Python existent se conectează prin SDK, urmând [ghidul de integrare](INTEGRATION.md). Pe scurt: **Politici → Conectarea agenților** dă adresa și tokenul agentului; agentul trimite conținutul citit (`ingest`) și cere voie înainte de fiecare unealtă (`check_tool_call`).
+
+- **Uneltele** se declară în **Politici → Editorul de politici** (`tools.yaml`). Orice unealtă nedeclarată e refuzată.
+- **Aprobări:** un apel riscant cu context neîncrezător e suspendat (REVIEW). Fără răspuns, e respins automat la expirare.
+- **Oprire de urgență:** în **Politici → Agenți**, refuză imediat tot ce trimite un agent.
+- **Modul capcană:** în profilul strict, un agent prins atacând primește rezultate false și intră în carantină.
+
+**Demonstrație:** `python scripts\demo_agent.py protected` (din folderul proiectului) rulează un agent atacat printr-o pagină web infectată. Mai există modurile `unprotected` și `careless`.
+
+## 5. Modul demonstrativ (protecție OFF pentru agenți)
+
+Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar protecția agenților, ca același atac să se vadă cu și fără SPIA. Se cere un motiv și o durată (5–60 de minute). Banner-ul roșu rămâne vizibil pe toate ecranele. Modul se aplică numai uneltelor simulate, iar oprirea de urgență are prioritate. Se oprește singur la expirare și la repornire. Pentru scoaterea completă se setează `SPIA_DEMO_MODE_ALLOWED=false`.
+
+## 6. Politici
+
+- **Profiluri:** permisiv (mai puține blocări), echilibrat (implicit), strict (orice scriere sau comunicare externă cere aprobare).
+- **Editorul de politici** validează orice modificare pe toate profilurile înainte de salvare și arată fișierul și linia erorii. Versiunea veche se păstrează, iar politica activă se reîncarcă imediat.
+- Fiecare schimbare de politică intră în jurnal, cu versiunea veche și cea nouă.
+
+## 7. Jurnalul de audit
+
+Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Jurnal → Verifică lanțul**. Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
+
+## 8. Configurare avansată
+
+Variabile de mediu (sau fișierul `.env` din folderul de lucru):
+
+| Variabilă | Implicit | Rol |
+|---|---|---|
+| `SPIA_PORT` | 8765 | portul serviciului local (ascultă doar pe 127.0.0.1) |
+| `SPIA_OLLAMA_URL` | `http://127.0.0.1:11434` | adresa Ollama |
+| `SPIA_DATA_DIR` | `%LOCALAPPDATA%\SPIA` | dosarul de date |
+| `SPIA_CPU_SHARE` | 0,55 | partea din procesor folosită de model |
+| `SPIA_DEMO_MODE_ALLOWED` | true | `false` elimină modul demonstrativ |
+
+**Verificarea instalării:** `SPIA.exe --self-test rezultat.json` analizează un mesaj benign și un atac fără să deschidă fereastra și scrie rezultatul. Codul de ieșire 0 înseamnă că totul funcționează.
+
+## 9. Probleme frecvente
+
+| Simptom | Soluție |
+|---|---|
+| „Serviciul Ollama nu răspunde” | porniți Ollama; verificați `SPIA_OLLAMA_URL` |
+| „Portul 8765 este ocupat” | setați `SPIA_PORT` la un port liber |
+| Răspunsurile vin încet | alegeți un model mai mic sau creșteți `SPIA_CPU_SHARE` |
+| S2 „neinstalat” | **Modele → Clasificatorul S2 → Descarcă și activează** |
+| Un mesaj legitim e blocat | marcați „Alarmă falsă”; folosiți „Execută totuși…” dacă e nevoie |

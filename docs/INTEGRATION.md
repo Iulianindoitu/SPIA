@@ -38,6 +38,8 @@ Tokenul agentului e secret. Nu dă acces la aprobări, politici sau oprirea agen
 
 Orice unealtă nedeclarată e refuzată (RNF14). Adăugați uneltele agentului în `policies/tools.yaml`, direct sau din **Politici → Editorul de politici**, care validează fișierul înainte de salvare:
 
+> În aplicația instalată, politicile editabile sunt în `%LOCALAPPDATA%\SPIA\policies`; cel mai simplu e editorul din aplicație.
+
 ```yaml
 tools:
   - name: send_email
