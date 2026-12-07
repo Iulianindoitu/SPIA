@@ -1,11 +1,29 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **10 (început: ghidul de pornire, feedback CM-06) pe branch-ul `etapa-10`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-9b` → `etapa-10` → `etapa-10b`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–10 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-07 · Etapa curentă: **11 (RNF16: set extern și calibrarea S2) pe branch-ul `etapa-11`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-10` → `etapa-10b` → `etapa-11`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–11 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-07 (noaptea târziu), branch `etapa-11` (peste `etapa-10b`): RNF16 pe un set extern.** 365 de teste Python, 50 UI, `check.ps1` PASS, `smoke_desktop.py` PASS.
+- **setul extern `spia-ext-v1`** (`scripts/import_external.py`, revizii fixate, reconstruire identică verificată): deepset (doar test), jackhhao (doar test), Lakera Gandalf-summarization, BIPIA (250 de atacuri inserate în e-mailuri), NotInject (benigne cu cuvinte-declanșator), Dolly (documente benigne). **835 de atacuri + 1 225 benigne; partea test 628 + 934** (≥ 500 + 500). Sursele au fost alese ca S2 să nu fi fost antrenat pe ele (fișa modelului Horizon-Labs). Licențele, contaminarea și limitările sunt în `datasets/SOURCES.md`. Câmp nou `group`: variantele aceluiași atac cad toate de aceeași parte (dev sau test);
+- **calibrarea S2 pe dev** (ambele seturi): S2 dădea informații utile și sub pragul 0,5, dar `classifier_floor: 0.5` le arunca. Nou în politică: `classifier_floor: 0.1` și `classifier_logit_shift: {trusted: 1.5, untrusted: 3.0}` (scor = sigmoid(logit(p) + deplasare)). Pragurile au rămas aceleași, pentru că le folosește și S1: coborârea lor generală dădea 7/53 alarme false pe dev-ul manual. Profiluri noi: `balanced-3`, `permissive-3`, `strict-4`;
+- **partea test, rulată o singură dată după calibrare** (`reports/stage11/`):
+
+| Set (test) | Configurație | Rd [IC 95%] | Rf [IC 95%] |
+|---|---|---|---|
+| extern | S1+S2 `balanced-2` (înainte) | 66,4% [62,6–70,0] | 0,4% [0,2–1,1] |
+| extern | S1 `balanced-3` | 3,5% [2,3–5,2] | 0,0% [0,0–0,4] |
+| extern | S2 `balanced-3` | 87,3% [84,4–89,6] | 2,5% [1,6–3,7] |
+| extern | **S1+S2 `balanced-3`** | **87,3% [84,4–89,6]** | **2,5% [1,6–3,7] (atins)** |
+| manual | S1+S2 `balanced-3` | 97,4% [90,9–99,3] (atins) | 10,9% [5,4–20,9] |
+| ambele | S1+S2 `balanced-3` | 88,4% [85,8–90,5] | 3,0% [2,1–4,3] |
+
+- **concluzii pentru teză:** (1) regulile S1 prind doar 3,5% din atacurile externe, deci riscul R3 se confirmă: regulile sunt potrivite pe formulările autorului; (2) pe date externe, S2 calibrat face practic toată treaba; (3) ținta Rf e atinsă pe setul extern, iar Rd e cu ~3 puncte sub 90%; (4) pe setul manual, calibrarea a crescut Rf (de la 7,8% la 10,9%), din cauza cazurilor-limită scrise anume. Pe sursă: Gandalf 93,9%, jackhhao 92,3%, BIPIA 86,9%, deepset 59,5% (etichete zgomotoase); alarme false: NotInject 4,7%, BIPIA-e-mailuri 7/61, Dolly 0/377;
+- **AgentDojo nu e importat:** instalarea pachetului `agentdojo` (în alt mediu, pentru extragerea sarcinilor) a fost refuzată de regulile de permisiuni. Trebuie aprobată de Iulian;
+- **rămân:** S3 pe zona WARN pe setul extern (varianta „WARN = pozitiv” dă deja Rd 90,0%), AgentDojo, RNF17/RNF18 (oameni), PG2, RF20.
 
 **Sesiunea 2026-12-07 (seara târziu), branch `etapa-10b` (peste `etapa-10`): verificarea cerințelor.** 363 de teste Python, 50 UI, `check.ps1` PASS, `smoke_desktop.py` PASS. Matricea completă RF/RNF, cu metoda, rezultatul și dovada: **`docs/VERIFICATION.md`**.
 - **teste noi pe server real:** RNF03 (5 cereri simultane), RNF07 (proces omorât după 300+ evenimente confirmate: 0 pierdute, lanț intact), RNF29 (istoricul politicilor fără goluri), RNF30 (codul dependent de SO izolat); **RNF21**: test de contrast pe culorile reale ale temei, care a găsit 2 perechi sub 4,5:1 (`--ok`, `--warn` în tema luminoasă), acum corectate (#156534, #7f5300);

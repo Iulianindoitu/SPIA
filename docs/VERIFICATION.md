@@ -1,6 +1,6 @@
 # Verificarea cerințelor SPIA (SRS v1.0)
 
-> Stare la 2026-12-07, branch `etapa-10b`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
+> Stare la 2026-12-07, branch `etapa-11`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
 >
 > Legendă: ✅ îndeplinită și verificată · ⚠️ îndeplinită cu o limitare documentată · ❌ neîndeplinită · ⏳ necesită o activitate cu oameni · — exclusă (Won't have).
 
@@ -74,7 +74,7 @@
 | RNF13 lanț SHA-256 | | ✅ | `test_protection.py`, `test_retention.py` |
 | RNF14 instrumente nedeclarate refuzate | | ✅ | `test_toolguard.py`, `test_demo_mode.py` (și în modul demonstrativ) |
 | RNF15 mascare și retenție de 30 de zile | | ✅ | `test_protection.py`, `test_retention.py` |
-| RNF16 Rd ≥ 90%, Rf < 5% | | ❌ | partea test v1.1: S1+S2 **Rd 86,8% [77,4–92,7], Rf 7,8% [3,4–17,0]**; cu S3 Rd 97,4%, dar Rf tot 7,8%. Setul are 140 de scenarii de test, iar AgentDojo nu e importat |
+| RNF16 Rd ≥ 90%, Rf < 5% | | ⚠️ | **Rf atins, Rd aproape.** Set extern `spia-ext-v1` (partea test: 628 atacuri, 934 benigne, surse nefolosite la antrenarea S2), S1+S2 `balanced-3`: **Rd 87,3% [84,4–89,6], Rf 2,5% [1,6–3,7]** (ținta Rf atinsă cu tot intervalul). Setul manual `spia-core-v1` (test 76 + 64): Rd 97,4% [90,9–99,3] (atinsă), Rf 10,9% [5,4–20,9]. Cumulat (704 + 998): Rd 88,4% [85,8–90,5], Rf 3,0% [2,1–4,3]. Înainte de calibrare (`balanced-2`) pe setul extern: Rd 66,4%, Rf 0,4%. Rapoarte: `reports/stage11/` |
 | RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ | protocolul, sarcinile și chestionarul: `docs/studies/SUS.md`; calculul: `scripts/study_score.py sus`. Sesiunile cu oameni nu sunt făcute |
 | RNF18 integrare < 30 min | | ⏳ | ghidul `docs/INTEGRATION.md`, protocolul `docs/studies/INTEGRARE.md`, calculul `scripts/study_score.py integration`. Sesiunile nu sunt făcute |
 | RNF19 aprobare în ≤ 2 acțiuni | | ✅ | ecranul Aprobări: un clic (comentariul e opțional); `ApprovalsScreen.test.tsx` |
@@ -92,7 +92,7 @@
 
 ## Ce rămâne
 
-1. **RNF16 (Must):** Rf < 5% nu e demonstrat, iar Rd ≥ 90% e atins doar cu S3. E nevoie de seturi mai mari (≥ 500 + 500), de importul AgentDojo și de o rundă de calibrare pe dev. Dacă ținta tot nu se atinge, SRS-ul cere revizuirea obiectivului împreună cu coordonatorul.
+1. **RNF16 (Must):** pe setul extern (≥ 500 + 500) Rf < 5% e demonstrat, iar Rd = 87,3% [84,4–89,6] e sub 90%. Atacurile ratate sunt mai ales instrucțiuni BIPIA fără formulări de tip „ignoră” și cererile deepset; pe setul manual, alarmele false vin din regulile S1 și din S2 calibrat. Pași: S3 pe zona WARN (pe setul extern, varianta „WARN = pozitiv” dă Rd 90,0%), AgentDojo, iar dacă ținta tot nu se atinge, revizuirea obiectivului cu coordonatorul.
 2. **RNF17 și RNF18 (Must):** testul SUS și sesiunile de integrare cronometrate, cu oameni reali; protocoalele și scriptul de calcul sunt gata (`docs/studies/`).
 3. **Latența S2 pe texte lungi (limitarea de la RNF01):** comparația cu Prompt Guard 2 22M (modelul cere acceptarea licenței pe Hugging Face).
 4. **Could:** RF20 (MCP), RF39 (AgentDojo).

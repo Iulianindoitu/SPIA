@@ -27,6 +27,7 @@ from spia_app.config import Settings
 from spia_app.desktop import JsApi, port_is_free, wait_until_healthy
 from spia_app.main import create_app
 from spia_app.security import new_token
+from spia_core.policy import load_policy
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 LAB_ONLY = "--lab-only" in sys.argv
@@ -71,6 +72,8 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
   }, 400);
 })(%s);
 """
+
+BALANCED = load_policy(Path(__file__).resolve().parents[1] / "policies" / "balanced.yaml").version
 
 
 # First run (stage 10): the guide appears on a fresh data folder; choose MODEL, keep
@@ -432,7 +435,7 @@ def main() -> int:
             lab_text = str(lab.get("text", ""))
             if lab.get("timeout") or lab.get("crashed") or lab.get("errors") or not lab.get("done"):
                 failures.append("lab: UI error, timeout or no result")
-            elif "Matricea de confuzie" not in lab_text or "balanced-2" not in lab_text:
+            elif "Matricea de confuzie" not in lab_text or BALANCED not in lab_text:
                 failures.append("lab: metrics not shown")
             agent = run_agent_case(window, settings.base_url, agent_token)
             print(f"[agent] {json.dumps(agent, ensure_ascii=False)[:600]}")
