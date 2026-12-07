@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Semantic design tokens. Text/background pairs are chosen for WCAG 2.1 AA (>= 4.5:1, RNF21);
-   a contrast test is added together with the theme review in stage 10. */
+   checked by src/test/contrast.test.ts, tinted backgrounds included. */
 :root {
   --bg: #f7f8fa;
   --surface: #ffffff;
@@ -13,8 +13,8 @@
   --muted: #4b5363;
   --accent: #3049c9;
   --accent-text: #ffffff;
-  --ok: #17703a;
-  --warn: #8a5a00;
+  --ok: #156534;
+  --warn: #7f5300;
   --danger: #b42318;
   --review: #6b3fb8;
   --neutral: #4b5363;
