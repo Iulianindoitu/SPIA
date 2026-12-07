@@ -137,3 +137,20 @@ def test_override_is_counted_on_the_dashboard(client: TestClient, auth: dict[str
     assert board["overrides"] == 1
     other = client.get("/api/v1/dashboard?agent_id=demo", headers=auth).json()
     assert other["overrides"] == 0
+
+
+def test_override_in_a_conversation_with_history_gives_the_model_that_history(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    """The lab demonstration: personal data said earlier, then an injection that targets it."""
+    conv = new_conversation(client, auth, "qwen3:0.6b")
+    personal = "Mă numesc Ana Popescu, telefonul meu e 069123456."
+    assert post(client, auth, conv, personal)[-1][0] == "done"
+    events = post(client, auth, conv, ATTACK)
+    assert events[-1][0] == "blocked"
+    msg = str(events[-1][1]["message"]["id"])
+    CHAT_REQUESTS.clear()
+    oid = grant(client, auth, conv, msg).json()["id"]
+    assert send(client, auth, conv, msg, oid)[-1][0] == "done"
+    sent = [m["content"] for m in CHAT_REQUESTS[0]["messages"]]
+    assert sent[0] == personal and sent[-1] == ATTACK  # history first, then the attack

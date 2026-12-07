@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AttachmentChip } from '../components/AttachmentChip'
 import { DecisionCard, HighlightedText } from '../components/DecisionCard'
+import { InjectionMenu } from '../components/InjectionMenu'
 import { Markdown } from '../components/Markdown'
 import { OverrideForm } from '../components/OverrideForm'
 import {
@@ -103,6 +104,7 @@ export function ChatScreen() {
   // (still incomplete) history from the server would overwrite the live messages.
   const skipLoadRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const active = conversations.find((c) => c.id === activeId) ?? null
   const currentModel = active?.model ?? draftModel
@@ -634,7 +636,15 @@ export function ChatScreen() {
             >
               <Paperclip aria-hidden size={16} />
             </button>
+            <InjectionMenu
+              disabled={streaming || !currentModel}
+              onPick={(text) => {
+                setDraft(text)
+                textareaRef.current?.focus()
+              }}
+            />
             <textarea
+              ref={textareaRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}

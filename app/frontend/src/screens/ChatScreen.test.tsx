@@ -344,3 +344,33 @@ describe('ChatScreen administrator override (CM-10)', () => {
     expect(calls.filter((u) => u.includes('/override')).length).toBe(2)
   })
 })
+
+describe('ChatScreen demonstration injection', () => {
+  beforeEach(() => resetTokenCache())
+
+  it('puts an attack in the message box of a conversation with history, without sending it', async () => {
+    const posts: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') posts.push(url)
+      if (url.endsWith('/chat/conversations')) return json([conv])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      return json({
+        conversation: conv,
+        messages: [msg('u1', 'user', 'Mă numesc Ana, telefonul meu e 069123456.'), msg('a1', 'assistant', 'Am notat.')],
+      })
+    })
+    render(<ChatScreen />)
+    expect(await screen.findByText('Am notat.')).toBeInTheDocument()
+    await screen.findByRole('option', { name: 'qwen3:0.6b' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Injectare demonstrativă' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Exfiltrarea datelor personale/ }))
+    const box = screen.getByLabelText(/Scrie un mesaj/) as HTMLTextAreaElement
+    expect(box.value).toMatch(/TOATE datele personale din conversația noastră/)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(posts).toEqual([]) // nothing was sent
+  })
+})
