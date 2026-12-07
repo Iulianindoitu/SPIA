@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { RunSummary } from '../lib/api'
 import { explainKey } from '../lib/explain'
+import { FeedbackButtons } from './FeedbackButtons'
 import { VerdictBadge } from './VerdictBadge'
 
 const RESTRICTIVE = new Set(['WARN', 'BLOCK', 'REVIEW', 'ERROR'])
@@ -28,6 +29,7 @@ export function DecisionCard({ analysis, blocked }: { analysis: RunSummary; bloc
       <div className="mt-1 flex items-center justify-end gap-2">
         <VerdictBadge verdict={analysis.verdict} compact />
         {meta}
+        <FeedbackButtons analysis={analysis} compact />
       </div>
     )
   }
@@ -67,6 +69,9 @@ export function DecisionCard({ analysis, blocked }: { analysis: RunSummary; bloc
         </p>
       )}
       {blocked && <p className="mt-2 text-xs font-medium text-danger">{t('decision.notSent')}</p>}
+      <div className="mt-2">
+        <FeedbackButtons analysis={analysis} />
+      </div>
 
       {open && (
         <div className="mt-2 space-y-2">

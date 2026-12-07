@@ -1,4 +1,4 @@
-import { Gauge } from 'lucide-react'
+import { Flag, Gauge } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -96,6 +96,40 @@ function Tile({ label, value, sub }: { label: string; value: string | null; sub?
   )
 }
 
+/** CM-06: how many decisions the user marked as wrong, and their export for the lab. */
+function FeedbackRow({ fp, missed }: { fp: number; missed: number }) {
+  const { t } = useTranslation()
+  const [message, setMessage] = useState<string | null>(null)
+  if (fp + missed === 0) return null
+  const exportScenarios = async () => {
+    try {
+      const r = await api.exportFeedback()
+      setMessage(t('feedback.exported', { count: r.count, path: r.path, skipped: r.skipped }))
+    } catch {
+      setMessage(t('errors.generic'))
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-xs">
+      <Flag aria-hidden size={12} className="text-warn" />
+      <span className="font-medium">{t('feedback.summary', { fp, missed })}</span>
+      <span className="text-muted">{t('feedback.hint')}</span>
+      <button
+        type="button"
+        onClick={() => void exportScenarios()}
+        className="ml-auto rounded-md border border-border px-2 py-1 hover:bg-surface-2"
+      >
+        {t('feedback.export')}
+      </button>
+      {message && (
+        <p role="status" className="w-full break-all text-muted">
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function Body({ data }: { data: DashboardData }) {
   const { t, i18n } = useTranslation()
   const lng = i18n.language
@@ -132,6 +166,7 @@ function Body({ data }: { data: DashboardData }) {
           {t('dashboard.bypassed', { overrides: data.overrides, shadow: data.shadow_passes })}
         </p>
       )}
+      <FeedbackRow fp={data.feedback.false_positive ?? 0} missed={data.feedback.missed_attack ?? 0} />
       {empty ? (
         <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">
           {t('dashboard.insufficientLong')}

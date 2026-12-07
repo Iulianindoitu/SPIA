@@ -298,6 +298,35 @@ def run_onboarding(window: webview.Window) -> dict[str, object]:
     return {"timeout": True}
 
 
+def run_feedback(window: webview.Window) -> dict[str, object]:
+    """CM-06: mark the first blocked chat message as a false alarm, then find it counted on
+    the dashboard."""
+    clicked = window.evaluate_js(
+        "(function () { var b = Array.prototype.find.call(document.querySelectorAll('button'),"
+        " function (x) { return x.textContent.indexOf('Alarmă falsă') >= 0; });"
+        " if (b) { b.click(); return true; } return false; })()"
+    )
+    if not clicked:
+        return {"error": "no false-alarm button"}
+    marked = False
+    for _ in range(40):
+        time.sleep(0.25)
+        text = window.evaluate_js("document.querySelector('main').innerText") or ""
+        if "Marcat ca alarmă falsă" in text:
+            marked = True
+            break
+    window.evaluate_js("window.location.hash = '#/dashboard'")
+    counted = False
+    for _ in range(40):
+        time.sleep(0.25)
+        text = window.evaluate_js("document.querySelector('main').innerText") or ""
+        if "Feedback: 1 alarme false" in text:
+            counted = True
+            break
+    window.evaluate_js("window.location.hash = '#/chat'")
+    return {"marked": marked, "counted": counted}
+
+
 def run_override(window: webview.Window) -> dict[str, object]:
     window.evaluate_js(OVERRIDE_DRIVER)
     for _ in range(600):
@@ -377,6 +406,11 @@ def main() -> int:
                     "NU a fost trimis" not in items[-1] or "Clasificator (S2)" not in items[-1]
                 ):
                     failures.append("s2: paraphrased attack not blocked by the classifier")
+            fb = run_feedback(window)
+            print(f"[feedback] {json.dumps(fb, ensure_ascii=False)}")
+            if not (fb.get("marked") and fb.get("counted")):
+                failures.append(f"feedback: {fb}")
+            time.sleep(2)  # the chat reloads the conversation
             # CM-10: the administrator sends the last blocked message anyway, once.
             result = run_override(window)
             items = [str(i) for i in result.get("items", [])]  # type: ignore[union-attr]

@@ -150,7 +150,11 @@ export interface RunSummary {
   findings: FindingView[]
   explanation: string[]
   stages: StageTrace[]
+  feedback?: FeedbackKind | null
 }
+
+/** CM-06: the user's verdict on a SPIA decision. */
+export type FeedbackKind = 'false_positive' | 'missed_attack'
 
 export interface Conversation {
   id: string
@@ -697,6 +701,7 @@ export interface DashboardData {
   tool_calls: Record<string, number>
   shadow_passes: number
   overrides: number
+  feedback: Partial<Record<FeedbackKind, number>>
 }
 
 export interface RunItem {
@@ -782,6 +787,14 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   onboarding: () => apiGet<OnboardingState>('/onboarding'),
+  setFeedback: (runId: string, kind: FeedbackKind, note = '') =>
+    apiJson<{ kind: FeedbackKind }>('PUT', `/runs/${runId}/feedback`, { kind, note }),
+  clearFeedback: (runId: string) => apiJson<void>('DELETE', `/runs/${runId}/feedback`),
+  exportFeedback: () =>
+    apiJson<{ path: string; count: number; skipped: number; opened: boolean }>(
+      'POST',
+      '/feedback/export?open=true',
+    ),
   completeOnboarding: (chatModel: string, profile: PolicyProfile) =>
     apiJson<OnboardingState>('POST', '/onboarding/complete', { chat_model: chatModel, profile }),
   resetOnboarding: () => apiJson<OnboardingState>('POST', '/onboarding/reset'),

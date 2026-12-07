@@ -11,7 +11,7 @@ const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'Conte
 const EMPTY = {
   period: '7d', since: null, requests: 0, by_verdict: {}, block_rate: null, latency_mean_ms: null,
   latency_p95_ms: null, stage_latency_ms: {}, timeline: [], bucket: 'day', categories: {}, top_rules: [],
-  sources: {}, agents: {}, tool_calls: {}, shadow_passes: 0, overrides: 0,
+  sources: {}, agents: {}, tool_calls: {}, shadow_passes: 0, overrides: 0, feedback: {},
 }
 const FULL = {
   ...EMPTY, requests: 4, by_verdict: { ALLOW: 3, BLOCK: 1 }, block_rate: 0.25, latency_mean_ms: 12.5,
