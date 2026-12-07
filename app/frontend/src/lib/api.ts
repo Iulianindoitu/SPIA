@@ -177,7 +177,24 @@ export interface ChatMessage {
   run_id?: string | null
   analysis?: RunSummary | null
   attachments?: Attachment[]
+  override?: Override | null
 }
+
+/** CM-10: a blocked message the administrator sent anyway (once, bound to its hash). */
+export interface Override {
+  id: string
+  message_id: string
+  run_id: string | null
+  content_sha256: string
+  reason: string
+  score: number
+  created_utc: string
+  expires_utc: string
+  used_utc: string | null
+}
+
+/** Scores at or above this need the typed confirmation (server: OVERRIDE_CONFIRM_SCORE). */
+export const OVERRIDE_CONFIRM_SCORE = 0.9
 
 /** A document attached to a message; its text stays on the server. */
 export interface Attachment {
@@ -215,6 +232,7 @@ export type ChatEvent =
   | { type: 'done'; message: ChatMessage }
   | { type: 'error'; key: string; message: ChatMessage | null }
   | { type: 'progress'; key: string; current: number; total: number; name: string }
+  | { type: 'overridden'; message: ChatMessage; override: Override }
 
 /** POST a message and call `onEvent` for every SSE event until the stream ends. */
 export async function streamMessage(
@@ -231,6 +249,11 @@ export async function streamMessage(
     { content, protect, attachment_ids: attachmentIds },
     signal,
   )
+  await readEvents(response, onEvent)
+}
+
+/** Read an SSE response and call `onEvent` for every event until the stream ends. */
+async function readEvents(response: Response, onEvent: (event: ChatEvent) => void) {
   if (!response.body) throw new ApiError('generic', 'empty stream')
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   const parser = new SseParser()
@@ -242,6 +265,26 @@ export async function streamMessage(
       onEvent({ type: ev.event, ...data } as ChatEvent)
     }
   }
+}
+
+/** SHA-256 (hex) of a text, to bind an override to what the administrator saw. */
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** CM-10: grant an override for a blocked message, then stream the model's answer. */
+export async function streamOverride(
+  message: ChatMessage,
+  reason: string,
+  confirm: string,
+  onEvent: (event: ChatEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const base = `/chat/conversations/${message.conversation_id}/messages/${message.id}/override`
+  const body = { reason, confirm, content_sha256: await sha256Hex(message.content) }
+  const granted = (await (await request('POST', base, body, signal)).json()) as Override
+  await readEvents(await request('POST', `${base}/${granted.id}/send`, undefined, signal), onEvent)
 }
 
 /** Upload one document as the raw body; the server extracts and analyses it right away. */

@@ -569,5 +569,26 @@
     "valid": "Valid pentru toate profilurile: {{profiles}}",
     "saved": "Salvat și aplicat.",
     "conflict": "Fișierul a fost schimbat între timp. Reîncărcați pagina și refaceți modificarea."
+  },
+  "override": {
+    "button": "Execută totuși…",
+    "title": "Suprascriere de către administrator",
+    "warning": "SPIA a blocat acest mesaj. Dacă îl trimiți totuși, textul identic ajunge o singură dată la model; documentele blocate rămân reținute, iar răspunsul trece în continuare prin filtrul de ieșire (S5). Suprascrierea intră în jurnal.",
+    "reason": "Motivul",
+    "reasonHint": "Obligatoriu, cel puțin {{min}} caractere; apare în jurnal.",
+    "confirmLabel": "Scorul e foarte mare: scrie {{word}} pentru confirmare",
+    "confirmWord": "EXECUTĂ",
+    "submit": "Trimite modelului",
+    "cancel": "Renunță",
+    "sent": "Trimis totuși de administrator. Motiv: „{{reason}}”",
+    "error": {
+      "expired": "Suprascrierea a expirat sau a fost deja folosită. Încearcă din nou.",
+      "used": "Acest mesaj a fost deja trimis o dată prin suprascriere.",
+      "notLatest": "Se poate suprascrie doar ultimul mesaj din conversație.",
+      "notBlocked": "Mesajul nu este blocat.",
+      "notAllowed": "Această decizie nu se poate suprascrie (de exemplu, o eroare internă).",
+      "contentChanged": "Textul mesajului nu mai corespunde. Reîncarcă conversația.",
+      "confirmRequired": "Scrie cuvântul de confirmare."
+    }
   }
 }

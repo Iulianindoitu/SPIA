@@ -569,5 +569,26 @@
     "valid": "Valid for every profile: {{profiles}}",
     "saved": "Saved and applied.",
     "conflict": "The file changed meanwhile. Reload the page and redo the change."
+  },
+  "override": {
+    "button": "Run anyway…",
+    "title": "Administrator override",
+    "warning": "SPIA blocked this message. If you send it anyway, the identical text reaches the model once; blocked documents stay withheld and the answer still goes through the output filter (S5). The override is logged.",
+    "reason": "Reason",
+    "reasonHint": "Required, at least {{min}} characters; it is written to the log.",
+    "confirmLabel": "The score is very high: type {{word}} to confirm",
+    "confirmWord": "EXECUTE",
+    "submit": "Send to the model",
+    "cancel": "Cancel",
+    "sent": "Sent anyway by the administrator. Reason: “{{reason}}”",
+    "error": {
+      "expired": "The override expired or was already used. Try again.",
+      "used": "This message was already sent once through an override.",
+      "notLatest": "Only the last message of the conversation can be overridden.",
+      "notBlocked": "The message is not blocked.",
+      "notAllowed": "This decision cannot be overridden (for example, an internal error).",
+      "contentChanged": "The message text no longer matches. Reload the conversation.",
+      "confirmRequired": "Type the confirmation word."
+    }
   }
 }

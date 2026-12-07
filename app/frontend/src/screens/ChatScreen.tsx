@@ -6,6 +6,7 @@ import {
   Plus,
   Send,
   Shield,
+  ShieldAlert,
   ShieldOff,
   Square,
   Trash2,
@@ -16,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { AttachmentChip } from '../components/AttachmentChip'
 import { DecisionCard, HighlightedText } from '../components/DecisionCard'
 import { Markdown } from '../components/Markdown'
+import { OverrideForm } from '../components/OverrideForm'
 import {
   api,
   ApiError,
@@ -25,6 +27,7 @@ import {
   type Conversation,
   DOCUMENT_ACCEPT,
   streamMessage,
+  streamOverride,
   uploadAttachment,
 } from '../lib/api'
 
@@ -50,6 +53,13 @@ const ERROR_TEXT: Record<string, string> = {
   'input.invalid': 'errors.invalidInput',
   'attachment.not_found': 'attach.error.not_found',
   'output.blocked': 'chat.outputBlocked',
+  'override.expired': 'override.error.expired',
+  'override.used': 'override.error.used',
+  'override.not_latest': 'override.error.notLatest',
+  'override.not_blocked': 'override.error.notBlocked',
+  'override.not_allowed': 'override.error.notAllowed',
+  'override.content_changed': 'override.error.contentChanged',
+  'override.confirm_required': 'override.error.confirmRequired',
 }
 
 function errorText(key: string | null): string {
@@ -273,6 +283,13 @@ export function ChatScreen() {
           )
         }
         break
+      case 'overridden': {
+        const { message: sent, override } = ev
+        setMessages((prev) =>
+          prev.map((m) => (m.id === sent.id ? { ...m, status: sent.status, override } : m)),
+        )
+        break
+      }
       case 'token':
         setMessages((prev) => {
           const last = prev[prev.length - 1]
@@ -330,6 +347,33 @@ export function ChatScreen() {
     } finally {
       abortRef.current = null
       setReading(null)
+      setStreaming(false)
+      void reloadConversations()
+    }
+  }
+
+  /** CM-10: the administrator sends the last, blocked message anyway (once). */
+  const overrideSend = async (message: ChatMessage, reason: string, confirm: string) => {
+    if (streaming) return
+    setError(null)
+    setNotice(null)
+    setStreaming(true)
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      await streamOverride(message, reason, confirm, onEvent, controller.signal)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setMessages((prev) =>
+          prev.map((m) => (m.status === 'streaming' ? { ...m, status: 'interrupted' } : m)),
+        )
+      } else if (err instanceof ApiError) {
+        setError(err.kind === 'generic' ? errorText(err.message) : `errors.${err.kind}`)
+      } else {
+        setError('errors.generic')
+      }
+    } finally {
+      abortRef.current = null
       setStreaming(false)
       void reloadConversations()
     }
@@ -462,8 +506,19 @@ export function ChatScreen() {
             <p className="mt-16 text-center text-muted">{t('chat.start')}</p>
           )}
           <ol className="mx-auto max-w-3xl space-y-4">
-            {messages.map((m) => (
-              <MessageItem key={m.id} message={m} />
+            {messages.map((m, i) => (
+              <MessageItem
+                key={m.id}
+                message={m}
+                onOverride={
+                  i === messages.length - 1 &&
+                  m.status === 'blocked' &&
+                  m.analysis?.verdict === 'BLOCK'
+                    ? (reason, confirm) => overrideSend(m, reason, confirm)
+                    : undefined
+                }
+                busy={streaming}
+              />
             ))}
           </ol>
           {reading && (
@@ -601,7 +656,15 @@ export function ChatScreen() {
   )
 }
 
-function MessageItem({ message: m }: { message: ChatMessage }) {
+function MessageItem({
+  message: m,
+  onOverride,
+  busy = false,
+}: {
+  message: ChatMessage
+  onOverride?: (reason: string, confirm: string) => Promise<void>
+  busy?: boolean
+}) {
   const { t } = useTranslation()
   if (m.role === 'user') {
     return (
@@ -636,7 +699,16 @@ function MessageItem({ message: m }: { message: ChatMessage }) {
         {m.analysis && (
           <div className="w-full max-w-[85%]">
             <DecisionCard analysis={m.analysis} blocked={m.status === 'blocked'} />
+            {onOverride && (
+              <OverrideForm score={m.analysis.score} disabled={busy} onSubmit={onOverride} />
+            )}
           </div>
+        )}
+        {m.override?.used_utc && (
+          <p className="mt-1 flex w-full max-w-[85%] items-center gap-1.5 text-xs font-medium text-warn">
+            <ShieldAlert aria-hidden size={12} />
+            {t('override.sent', { reason: m.override.reason })}
+          </p>
         )}
       </li>
     )
