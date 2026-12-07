@@ -478,7 +478,8 @@
     "stage_S0": "S0 normalisation",
     "stage_S1": "S1 rules",
     "stage_S2": "S2 classifier",
-    "stage_S4": "S4 policy"
+    "stage_S4": "S4 policy",
+    "bypassed": "Let through although SPIA would have stopped them: {{overrides}} by administrator override, {{shadow}} with protection OFF."
   },
   "flow": {
     "title": "Flow",

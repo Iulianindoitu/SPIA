@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, and_, func, select
 
 from spia_app.storage.audit_repo import AuditEvent
-from spia_app.storage.schema import event, finding, run, tool_call
+from spia_app.storage.schema import event, finding, override, run, tool_call
 
 Period = Literal["24h", "7d", "30d", "all"]
 STOPPED = ("BLOCK", "ERROR", "REVIEW")
@@ -65,6 +65,7 @@ class Dashboard(BaseModel):
     agents: dict[str, int]
     tool_calls: dict[str, int]
     shadow_passes: int  # protection OFF and the verdict was ignored
+    overrides: int = 0  # blocked messages sent anyway by the administrator (CM-10)
 
 
 class RunItem(BaseModel):
@@ -128,6 +129,12 @@ class InsightsService:
             if agent_id:
                 tq = tq.where(tool_call.c.agent_id == agent_id)
             tools = conn.execute(tq).all()
+            oq = (
+                select(func.count())
+                .select_from(override.join(run, run.c.id == override.c.run_id))
+                .where(override.c.used_utc.is_not(None))
+            )
+            overrides = conn.execute(oq.where(where) if where is not None else oq).scalar_one()
 
         by_verdict = Counter(r.verdict for r in rows)
         timeline: dict[str, Counter[str]] = defaultdict(Counter)
@@ -154,6 +161,7 @@ class InsightsService:
             agents=dict(Counter(r.agent_id for r in rows)),
             tool_calls={t.state: int(t[1]) for t in tools},
             shadow_passes=sum(1 for r in rows if r.shadow),
+            overrides=int(overrides),
         )
 
     # ---- runs (flow view) ------------------------------------------------------------------

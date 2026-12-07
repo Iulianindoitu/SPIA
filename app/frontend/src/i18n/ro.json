@@ -478,7 +478,8 @@
     "stage_S0": "S0 normalizare",
     "stage_S1": "S1 reguli",
     "stage_S2": "S2 clasificator",
-    "stage_S4": "S4 politică"
+    "stage_S4": "S4 politică",
+    "bypassed": "Trecute deși SPIA le-ar fi oprit: {{overrides}} prin suprascrierea administratorului, {{shadow}} cu protecția OFF."
   },
   "flow": {
     "title": "Flux",

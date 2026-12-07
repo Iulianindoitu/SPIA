@@ -128,3 +128,12 @@ def test_expired_override_is_refused(client: TestClient, auth: dict[str, str], s
     assert CHAT_REQUESTS == []
     # a new grant replaces the unused, expired one
     assert grant(client, auth, conv, msg).status_code == 201
+
+
+def test_override_is_counted_on_the_dashboard(client: TestClient, auth: dict[str, str]) -> None:
+    conv, msg, _ = blocked(client, auth)
+    send(client, auth, conv, msg, grant(client, auth, conv, msg).json()["id"])
+    board = client.get("/api/v1/dashboard?period=24h", headers=auth).json()
+    assert board["overrides"] == 1
+    other = client.get("/api/v1/dashboard?agent_id=demo", headers=auth).json()
+    assert other["overrides"] == 0

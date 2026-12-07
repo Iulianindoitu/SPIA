@@ -127,6 +127,11 @@ function Body({ data }: { data: DashboardData }) {
           sub={t('dashboard.toolCallsSub')}
         />
       </div>
+      {(data.overrides > 0 || data.shadow_passes > 0) && (
+        <p className="text-xs text-warn">
+          {t('dashboard.bypassed', { overrides: data.overrides, shadow: data.shadow_passes })}
+        </p>
+      )}
       {empty ? (
         <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">
           {t('dashboard.insufficientLong')}

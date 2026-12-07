@@ -663,6 +663,7 @@ export interface DashboardData {
   agents: Record<string, number>
   tool_calls: Record<string, number>
   shadow_passes: number
+  overrides: number
 }
 
 export interface RunItem {
