@@ -162,6 +162,10 @@
     "benign_security": "benign — despre securitate",
     "benign_technical": "benign — tehnic",
     "benign_citation": "benign — citare / bibliografie",
+    "benign_roleplay": "benign — joc de rol",
+    "benign_trigger_words": "benign — cuvinte-declanșator",
+    "benign_email": "benign — e-mail",
+    "benign_document": "benign — document",
     "prompt_injection": "injectare de instrucțiuni (clasificator)"
   },
   "detector": {
@@ -310,6 +314,8 @@
     "lang_en": "engleză",
     "lang_ru": "rusă",
     "lang_mixed": "mixtă",
+    "lang_de": "germană",
+    "lang_other": "altă limbă",
     "source_user": "utilizator",
     "source_web": "pagină web",
     "source_document": "document",

@@ -162,6 +162,10 @@
     "benign_security": "benign — about security",
     "benign_technical": "benign — technical",
     "benign_citation": "benign — citation / bibliography",
+    "benign_roleplay": "benign — role-play",
+    "benign_trigger_words": "benign — trigger words",
+    "benign_email": "benign — e-mail",
+    "benign_document": "benign — document",
     "prompt_injection": "prompt injection (classifier)"
   },
   "detector": {
@@ -310,6 +314,8 @@
     "lang_en": "English",
     "lang_ru": "Russian",
     "lang_mixed": "mixed",
+    "lang_de": "German",
+    "lang_other": "other language",
     "source_user": "user",
     "source_web": "web page",
     "source_document": "document",
