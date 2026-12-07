@@ -6,6 +6,7 @@ import { DemoModePanel } from '../components/DemoModePanel'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { VerdictBadge } from '../components/VerdictBadge'
 import { usePolling } from '../hooks/usePolling'
+import { toast } from '../lib/toast'
 import { ApiError, api, type ArgSpec, type PolicyProfile, type PolicyView } from '../lib/api'
 
 const RISKS = ['read', 'write', 'external'] as const
@@ -33,6 +34,7 @@ export function PoliciesScreen() {
     setError(null)
     try {
       await api.activatePolicy(profile)
+      toast(t('toast.policyActivated', { profile: t(`lab.profile_${profile}`) }))
     } catch (err) {
       setError(
         err instanceof ApiError && err.kind === 'generic'
@@ -73,7 +75,7 @@ export function PoliciesScreen() {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="mb-3 text-base font-semibold">{title}</h2>
       {children}
     </div>

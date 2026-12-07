@@ -663,5 +663,24 @@
       "disabled": "The demonstration mode is disabled on this installation."
     },
     "minutes": "{{count}} min"
+  },
+  "status": {
+    "on": "Protection on",
+    "off": "Protection OFF (demonstration)",
+    "profile": "{{profile}} profile",
+    "s2On": "S2 active",
+    "s2Off": "S2 inactive"
+  },
+  "toast": {
+    "close": "Close",
+    "policyActivated": "The {{profile}} profile is active.",
+    "approved": "The {{tool}} call was approved.",
+    "rejected": "The {{tool}} call was rejected.",
+    "feedbackSaved": "Mark saved; it shows on the dashboard.",
+    "feedbackCleared": "Mark removed.",
+    "demoOn": "Agent protection is OFF. Remember to turn it back on.",
+    "demoOff": "Agent protection is on again.",
+    "overrideSent": "The message was sent through an override; the action is logged.",
+    "blocked": "SPIA stopped the message before the model."
   }
 }

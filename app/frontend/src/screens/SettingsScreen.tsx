@@ -15,7 +15,7 @@ export function SettingsScreen() {
   return (
     <section className="mx-auto max-w-5xl space-y-6 p-8">
       <h1 className="text-2xl font-semibold">{t('nav.settings')}</h1>
-      <div className="rounded-lg border border-border bg-surface p-5">
+      <div className="card p-5">
         <label className="flex items-center gap-4 text-sm">
           <span className="font-medium">{t('language.label')}</span>
           <select
@@ -31,7 +31,7 @@ export function SettingsScreen() {
           </select>
         </label>
       </div>
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5 text-sm">
+      <div className="flex items-center justify-between gap-4 card p-5 text-sm">
         <span>
           <span className="font-medium">{t('onboarding.title')}</span>
           <span className="block text-xs text-muted">{t('onboarding.again')}</span>
@@ -87,7 +87,7 @@ export function ResourcesPanel() {
   const ramUsedPct = 100 * (1 - usage.ram_available_bytes / usage.ram_total_bytes)
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <Cpu aria-hidden size={16} />
         {t('resources.title')}

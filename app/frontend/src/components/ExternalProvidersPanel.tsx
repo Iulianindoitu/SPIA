@@ -60,7 +60,7 @@ export function ExternalProvidersPanel() {
 
   const input = 'rounded-md border border-border bg-surface px-2 py-1.5 text-sm'
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <Cloud aria-hidden size={16} />
         {t('external.title')}

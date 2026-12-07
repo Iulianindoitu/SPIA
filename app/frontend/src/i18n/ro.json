@@ -663,5 +663,24 @@
       "disabled": "Modul demonstrativ e dezactivat în această instalare."
     },
     "minutes": "{{count}} min"
+  },
+  "status": {
+    "on": "Protecție activă",
+    "off": "Protecție OFF (demonstrație)",
+    "profile": "Profil {{profile}}",
+    "s2On": "S2 activ",
+    "s2Off": "S2 inactiv"
+  },
+  "toast": {
+    "close": "Închide",
+    "policyActivated": "Profilul {{profile}} e activ.",
+    "approved": "Apelul {{tool}} a fost aprobat.",
+    "rejected": "Apelul {{tool}} a fost respins.",
+    "feedbackSaved": "Marcaj salvat; apare în tabloul de bord.",
+    "feedbackCleared": "Marcaj anulat.",
+    "demoOn": "Protecția agenților e OFF. Nu uita să o reactivezi.",
+    "demoOff": "Protecția agenților e din nou activă.",
+    "overrideSent": "Mesajul a fost trimis prin suprascriere; acțiunea e în jurnal.",
+    "blocked": "SPIA a oprit mesajul înainte de model."
   }
 }

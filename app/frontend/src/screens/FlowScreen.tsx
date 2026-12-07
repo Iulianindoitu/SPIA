@@ -159,7 +159,7 @@ export function FlowScreen() {
         <p className="text-sm text-muted">{t('flow.intro')}</p>
 
         {!detail ? (
-          <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">{t('flow.pick')}</p>
+          <p className="card p-5 text-sm text-muted">{t('flow.pick')}</p>
         ) : (
           <>
             <ol className="flex flex-wrap items-stretch gap-2" aria-label={t('flow.pipeline')}>
@@ -202,7 +202,7 @@ export function FlowScreen() {
             </ol>
 
             <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-              <div className="rounded-lg border border-border bg-surface p-4">
+              <div className="card p-4">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold">
                     {t('flow.step', { n: step + 1, total: events.length })}: {current?.stage} · {current?.type}
@@ -222,7 +222,7 @@ export function FlowScreen() {
                   </p>
                 )}
               </div>
-              <div className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+              <div className="space-y-3 card p-4 text-sm">
                 <div className="flex items-center gap-2">
                   <VerdictBadge verdict={detail.run.verdict} />
                 </div>

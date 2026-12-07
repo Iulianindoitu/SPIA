@@ -17,7 +17,7 @@ export function ToolCallCard({ call, children }: { call: ToolCallView; children?
   const reason = useReason()
   const args = JSON.stringify(call.args, null, 2)
   return (
-    <article className="animate-fade-up rounded-lg border border-border bg-surface p-4">
+    <article className="animate-fade-up card card-hover p-4">
       <header className="flex flex-wrap items-center gap-2">
         <ShieldAlert aria-hidden size={16} className="text-muted" />
         <code className="text-sm font-semibold">{call.tool}</code>

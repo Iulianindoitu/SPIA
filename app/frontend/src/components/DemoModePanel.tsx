@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePolling } from '../hooks/usePolling'
 import { api, ApiError, type DemoStatus } from '../lib/api'
+import { toast } from '../lib/toast'
 
 const DURATIONS = [5, 15, 30, 60]
 
@@ -34,6 +35,7 @@ export function DemoModePanel() {
     try {
       await api.setDemoMode(active, minutes, reason.trim())
       if (!active) setReason('')
+      toast(t(active ? 'toast.demoOn' : 'toast.demoOff'), active ? 'danger' : 'ok', 5000)
       refresh()
     } catch (err) {
       setError(err instanceof ApiError && err.kind === 'generic' ? `demo.error.${err.message.replace('demo.', '')}` : 'errors.generic')
@@ -44,7 +46,7 @@ export function DemoModePanel() {
 
   return (
     <div
-      className={`rounded-lg border p-5 ${status.active ? 'border-danger/60 bg-danger/5' : 'border-border bg-surface'}`}
+      className={`card p-5 ${status.active ? 'danger-stripes border-danger/60' : ''}`}
     >
       <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
         <FlaskConical aria-hidden size={18} />
@@ -126,7 +128,7 @@ export function DemoModeBanner() {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 border-b border-danger/50 bg-danger/15 px-6 py-1.5 text-xs font-semibold text-danger"
+      className="danger-stripes flex shrink-0 items-center gap-2 border-b border-danger/50 px-6 py-1.5 text-xs font-semibold text-danger"
     >
       <ShieldOff aria-hidden size={12} />
       {t('demo.banner', { until: untilText(status, i18n.language) })}

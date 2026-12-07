@@ -40,7 +40,7 @@ export function ModelsScreen() {
         </p>
       )}
 
-      <div className="rounded-lg border border-border bg-surface p-5">
+      <div className="card p-5">
         <h2 className="mb-3 font-medium">{t('models.providers')}</h2>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
           <span className="font-medium">Ollama</span>
@@ -58,7 +58,7 @@ export function ModelsScreen() {
         )}
       </div>
 
-      <div className="rounded-lg border border-border bg-surface p-5">
+      <div className="card p-5">
         <h2 className="mb-3 font-medium">{t('models.installed')}</h2>
         {status?.state === 'online' && data && data.models.length === 0 && (
           <p className="text-sm text-muted">{t('models.empty')}</p>

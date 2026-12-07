@@ -179,7 +179,7 @@ export function LabScreen() {
         <p className="mt-1 text-sm text-muted">{t('lab.intro')}</p>
       </header>
 
-      <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+      <div className="space-y-4 card p-5">
         {datasets === null ? (
           <p className="text-sm text-muted">{t('lab.loading')}</p>
         ) : datasets.length === 0 ? (
@@ -416,7 +416,7 @@ function MetricCard(props: {
   status: TargetStatus
 }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="card p-4">
       <div className="text-xs text-muted">{props.title}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums">{props.value}</div>
       <div className="mt-1 text-xs text-muted">{props.detail}</div>

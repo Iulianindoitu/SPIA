@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Bot,
   CircleAlert,
   EyeOff,
   Paperclip,
@@ -30,6 +31,7 @@ import {
   streamOverride,
   uploadAttachment,
 } from '../lib/api'
+import { toast } from '../lib/toast'
 
 const MAX_CHARS = 20_000 // RF40
 const MAX_FILE_BYTES = 100 * 1024 * 1024 // SPIA_DOC_MAX_BYTES default; the server re-checks
@@ -276,6 +278,7 @@ export function ChatScreen() {
         break
       }
       case 'blocked':
+        toast(t('toast.blocked'), 'danger')
         if (ev.message) {
           const blocked = ev.message
           setMessages((prev) =>
@@ -288,6 +291,7 @@ export function ChatScreen() {
         setMessages((prev) =>
           prev.map((m) => (m.id === sent.id ? { ...m, status: sent.status, override } : m)),
         )
+        toast(t('toast.overrideSent'), 'warn')
         break
       }
       case 'token':
@@ -452,7 +456,7 @@ export function ChatScreen() {
 
       {/* thread */}
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-3">
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface/80 px-6 py-3 backdrop-blur">
           <h1 className="truncate text-base font-semibold">
             {active?.title || t('chat.newConversation')}
           </h1>
@@ -463,8 +467,10 @@ export function ChatScreen() {
             aria-label={t('protection.toggle')}
             onClick={toggleProtect}
             disabled={streaming}
-            className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
-              protect ? 'border-ok/50 bg-ok/10 text-ok' : 'border-warn/60 bg-warn/15 text-warn'
+            className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              protect
+                ? 'protect-on border-ok/50 bg-ok/10 text-ok'
+                : 'protect-off border-warn/60 text-warn'
             }`}
           >
             {protect ? <Shield aria-hidden size={14} /> : <ShieldOff aria-hidden size={14} />}
@@ -494,7 +500,7 @@ export function ChatScreen() {
         {!protect && (
           <p
             role="status"
-            className="flex items-center gap-2 border-b border-warn/40 bg-warn/15 px-6 py-1.5 text-xs font-medium text-warn"
+            className="caution-stripes flex items-center gap-2 border-b border-warn/40 px-6 py-1.5 text-xs font-medium text-warn"
           >
             <EyeOff aria-hidden size={12} />
             {t('protection.offBanner')}
@@ -706,8 +712,8 @@ function MessageItem({
         <div
           className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2 text-sm [overflow-wrap:anywhere] ${
             m.status === 'blocked'
-              ? 'border border-danger/50 bg-danger/10 text-text line-through decoration-danger/40'
-              : 'bg-accent text-accent-text'
+              ? 'bubble-blocked border border-danger/50 text-text line-through decoration-danger/40'
+              : 'bubble-user text-accent-text'
           }`}
         >
           <span className="sr-only">{t('chat.you')}: </span>
@@ -732,13 +738,26 @@ function MessageItem({
   }
   const seconds = m.duration_ms != null ? (m.duration_ms / 1000).toFixed(1) : null
   return (
-    <li className="animate-fade-up flex">
-      <div className="max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm [overflow-wrap:anywhere]">
+    <li className="animate-fade-up flex items-start gap-2">
+      <span
+        aria-hidden
+        className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-border bg-surface text-accent shadow-sm"
+      >
+        <Bot size={15} />
+      </span>
+      <div className="bubble-assistant max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm [overflow-wrap:anywhere]">
         <span className="sr-only">{t('chat.assistant')}: </span>
         {m.content ? <Markdown text={m.content} /> : null}
-        {m.status === 'streaming' && (
-          <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-muted align-middle" />
-        )}
+        {m.status === 'streaming' &&
+          (m.content ? (
+            <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-muted align-middle" />
+          ) : (
+            <span aria-hidden className="typing">
+              <span />
+              <span />
+              <span />
+            </span>
+          ))}
         {m.status === 'interrupted' && (
           <p className="mt-1 text-xs italic text-muted">{t('chat.interrupted')}</p>
         )}

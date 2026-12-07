@@ -4,6 +4,7 @@ import { DemoModeBanner } from './components/DemoModePanel'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
+import { Toaster } from './components/Toaster'
 import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
 import { api, type OnboardingState } from './lib/api'
@@ -75,10 +76,10 @@ export default function App() {
         />
       )}
       <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
-      <main className={`min-w-0 flex-1 ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+      <main className={`app-backdrop flex min-w-0 flex-1 flex-col ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <DemoModeBanner />
         <ErrorBoundary key={`${screen}-${generation}`}>
-          <div key={screen} className="animate-fade-in h-full">
+          <div key={screen} className="animate-screen-in min-h-0 flex-1">
           {screen === 'chat' && <ChatScreen />}
           {screen === 'lab' && (
             <Suspense fallback={null}>
@@ -95,6 +96,7 @@ export default function App() {
           </div>
         </ErrorBoundary>
       </main>
+      <Toaster />
     </div>
   )
 }

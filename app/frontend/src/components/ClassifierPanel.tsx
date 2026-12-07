@@ -42,7 +42,7 @@ export function ClassifierPanel() {
   const ready = status.state === 'ready'
   const busy = progress !== null || status.state === 'downloading' || status.state === 'loading'
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <BrainCircuit aria-hidden size={16} />
         {t('classifier.title')}

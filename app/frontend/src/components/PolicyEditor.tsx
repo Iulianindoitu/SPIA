@@ -68,7 +68,7 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <FileCode2 aria-hidden size={16} />
         {t('editor.title')}

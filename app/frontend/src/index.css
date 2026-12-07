@@ -359,3 +359,319 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---- stage 10: professional finish ---------------------------------------------------------
+   Elevation, cards, verdict emphasis, mode highlights, toasts, skeletons. Same rule as above:
+   only transform / opacity / background-position / box-shadow are animated. */
+
+:root {
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 18px 40px -12px rgb(16 24 40 / 0.25);
+  --grid-dot: rgb(48 73 201 / 0.07);
+}
+
+.dark {
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
+  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.7);
+  --grid-dot: rgb(142 162 255 / 0.06);
+}
+
+/* Main area: a faint dot grid and a soft light from the top, like a console. */
+.app-backdrop {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(from var(--accent) r g b / 0.08), transparent 70%),
+    radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    22px 22px;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-screen-in {
+  animation: screen-in 0.4s var(--ease-out) both;
+}
+
+/* Cards: elevation, and a lift on hover for the interactive ones. */
+.card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-hover {
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: rgb(from var(--accent) r g b / 0.4);
+}
+
+/* Stat tiles: a thin gradient line on top that lights up on hover. */
+.stat-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  opacity: 0.55;
+  transition: opacity 0.25s ease;
+}
+
+.stat-tile:hover::before {
+  opacity: 1;
+}
+
+/* Decision card: a coloured stripe per verdict; a stop is announced by a short pulse. */
+.verdict-card {
+  position: relative;
+  border-left-width: 4px;
+  box-shadow: var(--shadow-sm);
+  animation: fade-up 0.35s var(--ease-out) both;
+}
+
+.verdict-card[data-verdict='BLOCK'],
+.verdict-card[data-verdict='ERROR'] {
+  border-left-color: var(--danger);
+  background-image: linear-gradient(90deg, rgb(from var(--danger) r g b / 0.07), transparent 45%);
+  animation:
+    fade-up 0.35s var(--ease-out) both,
+    stop-pulse 1.6s ease-out 0.35s 2;
+}
+
+.verdict-card[data-verdict='WARN'] {
+  border-left-color: var(--warn);
+  background-image: linear-gradient(90deg, rgb(from var(--warn) r g b / 0.07), transparent 45%);
+}
+
+.verdict-card[data-verdict='REVIEW'] {
+  border-left-color: var(--review);
+  background-image: linear-gradient(90deg, rgb(from var(--review) r g b / 0.07), transparent 45%);
+}
+
+.verdict-card[data-verdict='ALLOW'] {
+  border-left-color: var(--ok);
+}
+
+@keyframes stop-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(from var(--danger) r g b / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(from var(--danger) r g b / 0);
+  }
+}
+
+.badge-pop {
+  animation: badge-pop 0.45s var(--ease-out) both;
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* A blocked message: hatched, so it reads as "stopped" even without colour. */
+.bubble-blocked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(from var(--danger) r g b / 0.1) 0 8px,
+    rgb(from var(--danger) r g b / 0.04) 8px 16px
+  );
+}
+
+.bubble-user {
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 6px 16px -10px var(--glow);
+}
+
+.bubble-assistant {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Waiting for the first token: three bouncing dots. */
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--muted);
+  animation: typing 1.2s ease-in-out infinite;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* Protection switch: ON glows green, OFF is striped amber. */
+.protect-on {
+  box-shadow: 0 0 0 0 rgb(from var(--ok) r g b / 0.4);
+  animation: protect-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes protect-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(from var(--ok) r g b / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(from var(--ok) r g b / 0.18);
+  }
+}
+
+.protect-off,
+.caution-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(from var(--warn) r g b / 0.2) 0 10px,
+    rgb(from var(--warn) r g b / 0.08) 10px 20px
+  );
+  background-size: 28px 28px;
+  animation: stripes 1.4s linear infinite;
+}
+
+/* Demonstration mode: red caution tape, moving. */
+.danger-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(from var(--danger) r g b / 0.2) 0 12px,
+    rgb(from var(--danger) r g b / 0.08) 12px 24px
+  );
+  background-size: 34px 34px;
+  animation: stripes 1.2s linear infinite;
+}
+
+@keyframes stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 34px 0;
+  }
+}
+
+/* Loading placeholders. */
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+
+/* Toasts (components/Toaster.tsx). */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast {
+  animation: toast-in 0.3s var(--ease-out) both;
+  box-shadow: var(--shadow-lg);
+}
+
+.toast-bar {
+  transform-origin: left;
+  animation: toast-bar linear forwards;
+}
+
+@keyframes toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Sidebar protection status. */
+.shield-ok {
+  color: var(--ok);
+  filter: drop-shadow(0 0 6px rgb(from var(--ok) r g b / 0.5));
+}
+
+.shield-off {
+  color: var(--danger);
+  animation: shield-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes shield-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .protect-on,
+  .protect-off,
+  .caution-stripes,
+  .danger-stripes,
+  .shield-off,
+  .skeleton,
+  .typing span {
+    animation: none !important;
+  }
+}

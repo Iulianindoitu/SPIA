@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, type FeedbackKind, type RunSummary } from '../lib/api'
+import { toast } from '../lib/toast'
 
 // Which mark fits which decision (server: api/feedback.py APPLIES).
 const FITS: Record<FeedbackKind, Set<string>> = {
@@ -44,6 +45,7 @@ export function FeedbackButtons({
       if (next) await api.setFeedback(analysis.id, next)
       else await api.clearFeedback(analysis.id)
       setKind(next)
+      toast(t(next ? 'toast.feedbackSaved' : 'toast.feedbackCleared'), next ? 'info' : 'ok')
     } catch {
       setFailed(true)
     } finally {

@@ -1,7 +1,8 @@
 import { Flag, Gauge } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCountUp } from '../hooks/useCountUp'
 import { usePolling } from '../hooks/usePolling'
 import { api, type DashboardData, type DashboardPeriod } from '../lib/api'
 
@@ -78,13 +79,30 @@ function Loader(props: { period: DashboardPeriod; agent: string; onAgents: (a: s
   useEffect(() => {
     if (names && !agent) onAgents(names.split('|'))
   }, [names, agent, onAgents])
-  return data ? <Body data={data} /> : null
+  return data ? <Body data={data} /> : <DashboardSkeleton />
 }
 
-function Tile({ label, value, sub }: { label: string; value: string | null; sub?: string }) {
+function DashboardSkeleton() {
+  return (
+    <div aria-hidden className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="skeleton h-20" />
+        ))}
+      </div>
+      <div className="skeleton h-56" />
+    </div>
+  )
+}
+
+function AnimatedNumber({ n, fmt }: { n: number; fmt: (v: number) => string }) {
+  return <>{fmt(useCountUp(n))}</>
+}
+
+function Tile({ label, value, sub }: { label: string; value: ReactNode | null; sub?: string }) {
   const { t } = useTranslation()
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="card card-hover stat-tile p-4">
       <div className="text-xs text-muted">{label}</div>
       {value === null ? (
         <div className="mt-1 text-sm font-medium text-muted">{t('dashboard.insufficient')}</div>
@@ -141,19 +159,34 @@ function Body({ data }: { data: DashboardData }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Tile label={t('dashboard.requests')} value={empty ? null : num(data.requests, 0)} />
+        <Tile
+          label={t('dashboard.requests')}
+          value={empty ? null : <AnimatedNumber n={data.requests} fmt={(v) => num(Math.round(v), 0)} />}
+        />
         <Tile
           label={t('dashboard.blockRate')}
-          value={data.block_rate === null ? null : `${num(data.block_rate * 100)} %`}
+          value={
+            data.block_rate === null ? null : (
+              <AnimatedNumber n={data.block_rate * 100} fmt={(v) => `${num(v)} %`} />
+            )
+          }
           sub={t('dashboard.blockRateSub')}
         />
         <Tile
           label={t('dashboard.latencyMean')}
-          value={data.latency_mean_ms === null ? null : `${num(data.latency_mean_ms, 2)} ms`}
+          value={
+            data.latency_mean_ms === null ? null : (
+              <AnimatedNumber n={data.latency_mean_ms} fmt={(v) => `${num(v, 2)} ms`} />
+            )
+          }
         />
         <Tile
           label={t('dashboard.latencyP95')}
-          value={data.latency_p95_ms === null ? null : `${num(data.latency_p95_ms, 2)} ms`}
+          value={
+            data.latency_p95_ms === null ? null : (
+              <AnimatedNumber n={data.latency_p95_ms} fmt={(v) => `${num(v, 2)} ms`} />
+            )
+          }
         />
         <Tile
           label={t('dashboard.toolCalls')}
@@ -168,7 +201,7 @@ function Body({ data }: { data: DashboardData }) {
       )}
       <FeedbackRow fp={data.feedback.false_positive ?? 0} missed={data.feedback.missed_attack ?? 0} />
       {empty ? (
-        <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">
+        <p className="card p-5 text-sm text-muted">
           {t('dashboard.insufficientLong')}
         </p>
       ) : (
@@ -220,7 +253,7 @@ function Timeline({ data }: { data: DashboardData }) {
   const tick = (i: number) => buckets.length <= 8 || i % Math.ceil(buckets.length / 8) === 0
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{t('dashboard.timeline')}</h2>
         <ul className="flex flex-wrap gap-3 text-xs" aria-label={t('dashboard.legend')}>
@@ -333,7 +366,7 @@ function Bars({
   const { t } = useTranslation()
   const max = Math.max(0, ...rows.map(([, v]) => v))
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="card p-5">
       <h2 className="mb-3 text-base font-semibold">{title}</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">{t('dashboard.insufficient')}</p>

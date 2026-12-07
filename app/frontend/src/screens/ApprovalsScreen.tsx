@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ToolCallCard } from '../components/ToolCallCard'
 import { usePolling } from '../hooks/usePolling'
 import { ApiError, api, type CallState, type ToolCallView } from '../lib/api'
+import { toast } from '../lib/toast'
 
 const HISTORY: CallState[] = ['approved', 'rejected', 'expired', 'blocked', 'allowed']
 
@@ -23,6 +24,7 @@ export function ApprovalsScreen() {
     setError(null)
     try {
       await api.decide(call.id, approve, comments[call.id])
+      toast(t(approve ? 'toast.approved' : 'toast.rejected', { tool: call.tool }), approve ? 'warn' : 'ok')
     } catch (err) {
       const key = err instanceof ApiError && err.kind === 'generic' ? err.message : 'generic'
       setError(t([`approvals.error.${key.replaceAll('.', '_')}`, 'errors.generic']))
@@ -53,7 +55,7 @@ export function ApprovalsScreen() {
         </p>
       )}
       {pending.length === 0 ? (
-        <p className="rounded-lg border border-border bg-surface p-5 text-sm text-muted">
+        <p className="card p-5 text-sm text-muted">
           {t('approvals.empty')}
         </p>
       ) : (

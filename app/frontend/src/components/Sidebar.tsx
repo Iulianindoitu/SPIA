@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Theme } from '../hooks/useTheme'
 import type { ProviderStatus } from '../lib/api'
 import { SCREENS, type ScreenId } from '../screens/registry'
+import { ProtectionStatus } from './ProtectionStatus'
 import { ProviderBadge } from './ProviderBadge'
 
 interface Props {
@@ -53,6 +54,7 @@ export function Sidebar({ active, provider, theme, onToggleTheme }: Props) {
         </ul>
       </nav>
 
+      <ProtectionStatus />
       <div className="space-y-2 border-t border-border px-5 py-4 text-sm">
         <div className="flex items-center justify-between gap-2">
           <span>Ollama</span>

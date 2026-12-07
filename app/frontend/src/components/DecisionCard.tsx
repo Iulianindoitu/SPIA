@@ -42,7 +42,11 @@ export function DecisionCard({ analysis, blocked }: { analysis: RunSummary; bloc
         : 'border-border'
 
   return (
-    <div className={`mt-2 rounded-lg border ${tone} bg-surface p-3 text-sm`} role="note">
+    <div
+      className={`verdict-card mt-2 rounded-lg border ${tone} bg-surface p-3 text-sm`}
+      data-verdict={analysis.verdict}
+      role="note"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <VerdictBadge verdict={analysis.verdict} />
         {analysis.findings[0] && (

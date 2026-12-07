@@ -18,7 +18,9 @@ export function VerdictBadge({ verdict, compact = false }: { verdict: Verdict; c
   const { icon: Icon, className } = STYLE[verdict]
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${className} ${
+        compact ? '' : 'badge-pop'
+      }`}
       title={t(`verdict.${verdict}`)}
     >
       <Icon aria-hidden size={12} />
