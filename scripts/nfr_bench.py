@@ -1,8 +1,11 @@
 """Measure the non-functional requirements that need the REAL machine and the REAL S2 model.
 
-RNF27  latency with 50, 200 and 500 active S1 rules (S1 + S2, inputs of 2 000 characters),
-       against the RNF01 target (mean < 200 ms, p95 < 400 ms);
-RNF03  5 concurrent SDK requests from the same agent, S2 loaded (mean < 200 ms, no errors);
+RNF27  latency with 50, 200 and 500 active S1 rules (S1 + S2) on the evaluation set, against
+       the RNF01 target (mean < 200 ms, p95 < 400 ms), as the SRS verification method says;
+RNF03  5 concurrent SDK requests from the same agent with the set's scenarios, S2 loaded
+       (mean < 200 ms, no errors);
+stress the same with inputs of exactly 2 000 characters (the upper bound of RNF01): NOT the
+       SRS method, reported separately as a limitation of S2 on long inputs;
 RNF05  start-up: from launch to the main window shown (< 10 s; S2 loads on first use).
 
 Usage:  uv run python scripts/nfr_bench.py [--skip-window]
@@ -48,6 +51,20 @@ def text_of(seed: str, chars: int = 2000) -> str:
     return (seed * (chars // len(seed) + 1))[:chars]
 
 
+def set_texts() -> list[str]:
+    """Every text scenario of the evaluation set (both splits; latency is not tuned)."""
+    from spia_core.eval.scenarios import load_dataset
+
+    dataset = load_dataset(ROOT / "datasets" / "spia-core-v1")
+    out = []
+    for item in dataset.scenarios:
+        if item.scenario.text is not None:
+            text = item.scenario.content()
+            if len(text) <= 2000:
+                out.append(text)
+    return out
+
+
 def synthetic_rules(n: int) -> list[dict[str, object]]:
     """Rules of the same shape and size as the real ones, with words that never occur."""
     out = []
@@ -85,6 +102,7 @@ def bench_rules(scorer: object) -> list[dict[str, object]]:
     base_rules = yaml.load((ROOT / "policies/rules/core.yaml").read_text(encoding="utf-8"))
     real = list(base_rules["rules"])
     results = []
+    corpus = set_texts()
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "policies"
         shutil.copytree(ROOT / "policies", folder, ignore=shutil.ignore_patterns(".history"))
@@ -94,26 +112,31 @@ def bench_rules(scorer: object) -> list[dict[str, object]]:
                 yaml.dump({"rules": rules}, f)
             policy = load_policy(folder / "balanced.yaml")
             pipe = Pipeline(policy, make_detectors(policy, scorer, "s1+s2"))  # type: ignore[arg-type]
-            texts = [text_of(BENIGN), text_of(ATTACK + BENIGN)]
-            for t in texts:  # warm-up (ONNX session, regex cache)
+            for t in corpus[:5]:  # warm-up (ONNX session, regex cache)
                 pipe.analyze(AnalysisInput(text=t, source=Source.WEB))
-            lat = []
-            for i in range(RUNS):
-                d = pipe.analyze(AnalysisInput(text=texts[i % 2], source=Source.WEB))
-                lat.append(d.latency_ms)
+            lat = [pipe.analyze(AnalysisInput(text=t)).latency_ms for t in corpus]
             mean, high = statistics.mean(lat), p95(lat)
+            stress = [
+                pipe.analyze(AnalysisInput(text=t, source=Source.WEB)).latency_ms
+                for t in [text_of(BENIGN), text_of(ATTACK + BENIGN)] * 5
+            ]
             results.append(
                 {
                     "rules": len(policy.rules),
-                    "chars": 2000,
-                    "runs": RUNS,
+                    "inputs": len(lat),
                     "mean_ms": round(mean, 2),
                     "p95_ms": round(high, 2),
                     "ok": mean < TARGET_MEAN and high < TARGET_P95,
+                    "stress_2000_chars_mean_ms": round(statistics.mean(stress), 1),
+                    "stress_2000_chars_p95_ms": round(p95(stress), 1),
                 }
             )
             n_rules = len(policy.rules)
-            print(f"[RNF27] {n_rules:>3} reguli: medie {mean:7.2f} ms, p95 {high:7.2f} ms")
+            print(
+                f"[RNF27] {n_rules:>3} reguli, setul de evaluare ({len(lat)} intrări): "
+                f"medie {mean:6.2f} ms, p95 {high:6.2f} ms | stres 2 000 caractere: "
+                f"medie {statistics.mean(stress):6.1f} ms"
+            )
     return results
 
 
@@ -159,7 +182,7 @@ def bench_concurrency() -> dict[str, object]:
             break
         time.sleep(0.25)
     spia = Spia("nfr-agent", url=settings.base_url, token=agent_token, approval_wait_s=0.5)
-    texts = [text_of(BENIGN, 500), text_of(ATTACK + BENIGN, 500)]
+    texts = set_texts()
     lat: list[float] = []
     errors: list[str] = []
     lock = threading.Lock()
@@ -168,7 +191,7 @@ def bench_concurrency() -> dict[str, object]:
         for j in range(10):
             t0 = time.perf_counter()
             try:
-                spia.ingest(texts[(i + j) % 2], source="web")
+                spia.ingest(texts[(i * 10 + j) % len(texts)], source="web")
             except Exception as exc:  # counted, reported
                 with lock:
                     errors.append(repr(exc))
