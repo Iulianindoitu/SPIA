@@ -24,6 +24,7 @@ and mirrored by ``ChatEvent`` in app/frontend/src/lib/api.ts):
     token         {delta: str}            done      {message: Message}
     error         {key: str, message: Message | null}
     progress      {key: str, current: int, total: int, name: str}  (reading a long document)
+    overridden    {message: Message, override: Override}  (CM-10: sent anyway by the admin)
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ from spia_app.storage.attachments_repo import (
 )
 from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message, make_title
+from spia_app.storage.overrides_repo import AlreadyUsed, Override, OverrideRepository
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 from spia_core.contracts import AnalysisInput, Decision, Source, Verdict
 from spia_core.output import OutputDecision, check_output
@@ -107,6 +109,24 @@ def neutralise(text: str) -> str:
 
 class ConversationBusy(Exception):
     """Another answer is already being generated in this conversation."""
+
+
+# CM-10: a blocked message whose score is at least this high needs a typed confirmation.
+OVERRIDE_CONFIRM_SCORE = 0.90
+OVERRIDE_CONFIRM_WORDS = frozenset({"EXECUTĂ", "EXECUTA", "EXECUTE"})
+
+
+class OverrideRefused(Exception):
+    """An override cannot be granted or used; ``key`` is shown to the administrator."""
+
+    def __init__(self, key: str, status: int = 409) -> None:
+        super().__init__(key)
+        self.key = key
+        self.status = status
+
+
+def content_sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def is_withheld(att: Attachment, protect: bool) -> bool:
@@ -215,8 +235,10 @@ class ChatService:
         audit: AuditLog,
         attachments: AttachmentRepository,
         plan: ResourcePlan | None = None,
+        overrides: OverrideRepository | None = None,
     ) -> None:
         self._repo = repo
+        self._overrides = overrides
         self._attachments = attachments
         self._plan = plan or make_plan(settings)
         self._ollama = ollama
@@ -533,6 +555,129 @@ class ChatService:
             # (outer) generator is closed, and the inner one must still record the
             # interruption.
             inner = self._stream_answer(conv, turns, analysis.id, protect)
+            try:
+                async for frame in inner:
+                    yield frame
+            finally:
+                await inner.aclose()
+        finally:
+            release()
+
+    # ---- administrator override (CM-10, ARCHITECTURE §5.4) --------------------------------
+    def _override_repo(self) -> OverrideRepository:
+        if self._overrides is None:
+            raise OverrideRefused("override.unavailable")
+        return self._overrides
+
+    def grant_override(
+        self, conv: Conversation, message_id: str, reason: str, confirm: str, sha256: str
+    ) -> Override:
+        """Allow the administrator to send ONE blocked message to the model anyway.
+
+        Only from the UI (the route needs the UI token, never the agent token); only for the
+        last message of the conversation, blocked with verdict BLOCK (an ERROR stays
+        fail-closed, RNF06); bound to the hash of the text the administrator saw; a high
+        score needs the typed confirmation. The text of the message can never trigger this.
+        """
+        repo = self._override_repo()
+        msg = self._repo.get_message(message_id)
+        if msg is None or msg.conversation_id != conv.id or msg.role != "user":
+            raise OverrideRefused("override.not_found", 404)
+        if msg.status != "blocked":
+            raise OverrideRefused("override.not_blocked")
+        if self._repo.messages(conv.id)[-1].id != msg.id:
+            raise OverrideRefused("override.not_latest")
+        run = self._runs.get(msg.run_id) if msg.run_id else None
+        if run is None or run.verdict != Verdict.BLOCK.value:
+            raise OverrideRefused("override.not_allowed")
+        if sha256 != content_sha256(msg.content):
+            raise OverrideRefused("override.content_changed")
+        if run.score >= OVERRIDE_CONFIRM_SCORE and (
+            confirm.strip().upper() not in OVERRIDE_CONFIRM_WORDS
+        ):
+            raise OverrideRefused("override.confirm_required", 422)
+        try:
+            granted = repo.grant(
+                message_id=msg.id,
+                run_id=run.id,
+                content_sha256=sha256,
+                reason=reason,
+                score=run.score,
+            )
+        except AlreadyUsed as err:
+            raise OverrideRefused("override.used") from err
+        self._audit.append(
+            run_id=run.id,
+            stage="action",
+            type="override_granted",
+            payload={
+                "override_id": granted.id,
+                "by": "admin",
+                "reason": reason,
+                "score": run.score,
+                "content_sha256": sha256,
+                "expires_utc": granted.expires_utc,
+            },
+        )
+        return granted
+
+    async def send_overridden(
+        self, conv: Conversation, message_id: str, override_id: str
+    ) -> AsyncIterator[str]:
+        """Consume the override once and send the IDENTICAL blocked message to the model.
+
+        Only the input decision is overridden: blocked documents stay withheld and the
+        answer still passes S5 (secrets, exfiltration) before it is shown.
+        """
+        try:
+            release = self._reserve(conv.id)
+        except ConversationBusy:
+            yield sse("error", {"key": "chat.busy", "message": None})
+            return
+        try:
+            granted = self._override_repo().use(override_id, message_id)
+            msg = self._repo.get_message(message_id)
+            if granted is None or granted.run_id is None or msg is None:
+                yield sse("error", {"key": "override.expired", "message": None})
+                return
+            if content_sha256(msg.content) != granted.content_sha256:
+                yield sse("error", {"key": "override.content_changed", "message": None})
+                return
+            self._audit.append(
+                run_id=granted.run_id,
+                stage="action",
+                type="override",
+                payload={
+                    "override_id": granted.id,
+                    "by": "admin",
+                    "reason": granted.reason,
+                    "score": granted.score,
+                    "content_sha256": granted.content_sha256,
+                    "model_called": True,
+                },
+            )
+            self._repo.attach_run(msg.id, granted.run_id, status="complete")
+            sent = self._repo.get_message(msg.id)
+            yield sse(
+                "overridden",
+                {"message": (sent or msg).model_dump(), "override": granted.model_dump()},
+            )
+
+            by_message = self._attachments.for_conversation(conv.id)
+            history = [
+                (m, self._with_analysis(by_message.get(m.id, [])))
+                for m in self._repo.messages(conv.id)
+                if m.status == "complete" and m.seq < msg.seq
+            ]
+            current = self._with_analysis(by_message.get(msg.id, []))
+            turns = build_turns(
+                history,
+                msg.content,
+                current,
+                protect=True,
+                budget_chars=self._plan.doc_budget_chars,
+            )
+            inner = self._stream_answer(conv, turns, granted.run_id, protect=True)
             try:
                 async for frame in inner:
                     yield frame

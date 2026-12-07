@@ -10,9 +10,10 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from spia_app.adapters.documents import DocumentError
 from spia_app.security import UiAuth
-from spia_app.services.chat import ChatService
+from spia_app.services.chat import ChatService, OverrideRefused
 from spia_app.storage.attachments_repo import Attachment
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message
+from spia_app.storage.overrides_repo import Override, OverrideRepository
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -34,6 +35,7 @@ class ConversationPatch(BaseModel):
 class MessageWithAnalysis(Message):
     analysis: RunSummary | None = None
     attachments: list[Attachment] = Field(default_factory=list)
+    override: Override | None = None  # CM-10: sent anyway by the administrator
 
 
 class ConversationDetail(BaseModel):
@@ -87,6 +89,8 @@ def get_conversation(request: Request, conversation_id: str, _: UiAuth) -> Conve
     run_ids = [m.run_id for m in messages if m.run_id]
     run_ids += [a.run_id for atts in by_message.values() for a in atts if a.run_id]
     analyses = runs.summaries(run_ids)
+    overrides: OverrideRepository = request.app.state.overrides
+    used = overrides.used_for(m.id for m in messages if m.role == "user" and m.run_id)
 
     def public(message_id: str) -> list[Attachment]:
         service = _service(request)
@@ -101,6 +105,7 @@ def get_conversation(request: Request, conversation_id: str, _: UiAuth) -> Conve
                 **m.model_dump(),
                 analysis=analyses.get(m.run_id or ""),
                 attachments=public(m.id),
+                override=used.get(m.id),
             )
             for m in messages
         ],
@@ -140,6 +145,54 @@ async def send_message(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="attachment.not_found")
     return StreamingResponse(
         service.answer(conv, body.content, protect=body.protect, attachments=attachments),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+# ---- administrator override (CM-10) -------------------------------------------------------
+
+Reason = Annotated[str, StringConstraints(min_length=10, max_length=500, strip_whitespace=True)]
+
+
+class OverrideRequest(BaseModel):
+    reason: Reason = Field(description="Why the blocked message is sent anyway (>= 10 chars)")
+    confirm: Annotated[str, StringConstraints(max_length=20)] = Field(
+        default="", description='Typed "EXECUTĂ", required when the score is >= 0.90'
+    )
+    content_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] = Field(
+        description="SHA-256 of the message text the administrator saw"
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id}/messages/{message_id}/override",
+    status_code=status.HTTP_201_CREATED,
+)
+def grant_override(
+    request: Request, conversation_id: str, message_id: str, body: OverrideRequest, _: UiAuth
+) -> Override:
+    """Allow ONE blocked message to be sent anyway: UI token only, expires in 5 minutes."""
+    conv = _get_or_404(_repo(request), conversation_id)
+    try:
+        return _service(request).grant_override(
+            conv, message_id, body.reason, body.confirm, body.content_sha256
+        )
+    except OverrideRefused as err:
+        raise HTTPException(err.status, detail=err.key) from err
+
+
+@router.post("/conversations/{conversation_id}/messages/{message_id}/override/{override_id}/send")
+async def send_overridden(
+    request: Request, conversation_id: str, message_id: str, override_id: str, _: UiAuth
+) -> StreamingResponse:
+    """Use the override once: the identical message goes to the model (SSE, like a message)."""
+    service = _service(request)
+    conv = _get_or_404(_repo(request), conversation_id)
+    if service.is_busy(conv.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="chat.busy")
+    return StreamingResponse(
+        service.send_overridden(conv, message_id, override_id),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

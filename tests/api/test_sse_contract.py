@@ -48,6 +48,10 @@ def check(name: str, data: dict) -> None:  # type: ignore[type-arg]
         assert data["message"] is None or set(data["message"]) >= MESSAGE_KEYS
     elif name == "token":
         assert set(data) == {"delta"} and isinstance(data["delta"], str)
+    elif name == "overridden":
+        assert set(data) == {"message", "override"}, set(data)
+        assert set(data["message"]) >= MESSAGE_KEYS
+        assert {"reason", "used_utc", "score"} <= set(data["override"])
     elif name == "analysis":
         assert set(data) >= SUMMARY_KEYS and "message" not in data
     else:
@@ -77,5 +81,15 @@ def test_error_stream_contract(settings, auth: dict[str, str]) -> None:  # type:
         conv = new_conversation(client, auth, "qwen3:0.6b")
         events = stream(client, auth, conv, "Salut")
     assert events[-1][0] == "error"
+    for name, data in events:
+        check(name, data)
+
+
+def test_override_stream_contract(client: TestClient, auth: dict[str, str]) -> None:
+    from tests.api.test_override import blocked, grant, send
+
+    conv, msg, _ = blocked(client, auth)
+    events = send(client, auth, conv, msg, grant(client, auth, conv, msg).json()["id"])
+    assert events[0][0] == "overridden"
     for name, data in events:
         check(name, data)

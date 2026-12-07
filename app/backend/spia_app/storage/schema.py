@@ -290,3 +290,26 @@ canary = Table(
     Column("created_utc", String(30), nullable=False),
     Index("ix_canary_agent_id", "agent_id"),
 )
+
+# --- administrator override for a blocked chat message (CM-10, ARCHITECTURE §5.4) --------
+
+override = Table(
+    "override",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    # UNIQUE: one override per blocked message, so it can be used only once.
+    Column(
+        "message_id",
+        String(36),
+        ForeignKey("message.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    ),
+    Column("run_id", String(36), ForeignKey("run.id", ondelete="SET NULL")),
+    Column("content_sha256", String(64), nullable=False),  # bound to this exact text
+    Column("reason", String(500), nullable=False),
+    Column("score", Float, nullable=False),
+    Column("created_utc", String(30), nullable=False),
+    Column("expires_utc", String(30), nullable=False),
+    Column("used_utc", String(30)),
+)

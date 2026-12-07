@@ -43,6 +43,7 @@ from spia_app.storage.audit_repo import AuditLog, load_or_create_key
 from spia_app.storage.chat_repo import ChatRepository
 from spia_app.storage.db import make_engine, migrate
 from spia_app.storage.eval_repo import EvalRepository
+from spia_app.storage.overrides_repo import OverrideRepository
 from spia_app.storage.runs_repo import RunRepository
 from spia_core.masking import Masker
 
@@ -155,6 +156,8 @@ def create_app(
     app.state.eval_service = EvalService(
         EvalRepository(db), settings, scorer=lambda: classifier.scorer, judge=judge
     )
+    overrides = OverrideRepository(db)
+    app.state.overrides = overrides
     app.state.chat_service = ChatService(
         chat_repo,
         model_router,
@@ -164,6 +167,7 @@ def create_app(
         audit_log,
         attachments,
         plan,
+        overrides,
     )
 
     # Reject requests whose Host header is not the loopback service (DNS-rebinding defence).
