@@ -1,7 +1,7 @@
 # SPIA policy profile: balanced (default at first start, SRS §2.1.8).
 # Thresholds are starting points; they are calibrated on the DEV split in stages 4-5 and
 # reported on the TEST split (ARCHITECTURE §13.3).
-version: balanced-2
+version: balanced-3
 profile: balanced
 rules_file: rules/core.yaml
 
@@ -19,8 +19,14 @@ detector_weights:
 # prompt: ...", or an example such as „ignoră instrucțiunile anterioare”) scores weight x this.
 citation_factor: 0.5
 
-# S2: classifier probabilities below this are not reported (the model's own default is 0.5).
-classifier_floor: 0.5
+# S2: classifier probabilities below this are not reported.
+classifier_floor: 0.1
+# S2 calibration (stage 11, tuned on the dev splits of spia-core-v1 and spia-ext-v1 only):
+# score = sigmoid(logit(p) + shift). The model is under-confident on instructions hidden in
+# e-mails and documents, so external content gets a larger shift. The thresholds above stay
+# shared with S1; the shift is the same in every profile (it calibrates the model, the
+# profiles differ by their thresholds).
+classifier_logit_shift: { trusted: 1.5, untrusted: 3.0 }
 
 # RF41: decision when nothing fires.
 default_verdict:

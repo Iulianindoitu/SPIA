@@ -189,12 +189,12 @@ def test_policy_switch_and_invalid_profile(settings: Settings, tmp_path: Path) -
         assert view["active"] == "balanced" and len(view["tools"]) == 7
         assert view["tool_decisions"]["external"]["untrusted"] == "REVIEW"
         strict = api.put("/api/v1/policies/active", json={"profile": "strict"}, headers=UI)
-        assert strict.json()["version"] == "strict-3"
+        assert strict.json()["version"] == "strict-4"
         assert call(api, "send_email", EMAIL, [])["state"] == "pending"  # strict: clean external
         (policies / "balanced.yaml").write_text("version: broken\n", encoding="utf-8")
         bad = api.put("/api/v1/policies/active", json={"profile": "balanced"}, headers=UI)
         assert bad.status_code == 422
-        assert api.get("/api/v1/policies", headers=UI).json()["version"] == "strict-3"  # RF12
+        assert api.get("/api/v1/policies", headers=UI).json()["version"] == "strict-4"  # RF12
         profiles = {
             p["name"]: p for p in api.get("/api/v1/policies", headers=UI).json()["profiles"]
         }

@@ -81,7 +81,7 @@ def test_run_streams_progress_and_saves_the_report(lab: TestClient) -> None:
     runs = lab.get("/api/v1/eval/runs", headers=AUTH).json()
     assert [r["id"] for r in runs] == [summary["id"]]
     report = lab.get(f"/api/v1/eval/runs/{summary['id']}", headers=AUTH).json()
-    assert report["meta"]["policy_version"] == "balanced-2"
+    assert report["meta"]["policy_version"] == "balanced-3"
     assert report["meta"]["dataset_sha256"]
     assert {r["id"] for r in report["results"]} == {"a1", "a2", "b1", "b2"}
     assert report["metrics"]["rd"]["k"] == 1
