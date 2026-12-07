@@ -76,7 +76,7 @@ Fără SPIA, agentul a trimis fișierele atacatorului pentru comentariul HTML ș
 3. Seturi externe (≥ 500 + 500), AgentDojo (RF39), comparația PG2 și NPU: neîncepute.
 4. Tiparul „New instructions:” (alarme false pe test): de tratat în runda următoare, cu scenarii noi.
 
-**Următorul pas:** Iulian încearcă „Execută totuși…” pe un mesaj blocat din chat și aprobă Etapele 3–9. Apoi: seturile externe (≥ 500 + 500), alarmele false „New instructions:”, Etapa 10. Rămâne valabil și pasul anterior: Iulian adaugă o cheie Gemini (ecranul Modele → Furnizori externi) și încearcă chatul cu `gemini:…`. Rămân: S3 în studiul de ablație din laborator (S1+S2+S3), ASR ON/OFF cu un agent LLM (CM-05), seturile externe (≥ 500 + 500), apoi Etapa 10 (onboarding, SUS, instalator, documentație).
+**Următorul pas:** Iulian încearcă „Execută totuși…” pe un mesaj blocat din chat, adaugă (opțional) o cheie Gemini (ecranul Modele → Furnizori externi) și aprobă Etapele 3–9. Apoi: seturile externe (≥ 500 + 500), alarmele false „New instructions:”, Etapa 10 (onboarding, SUS, instalator, documentație). S3 în ablație și ASR ON/OFF (CM-05) sunt deja făcute.
 
 ---
 
