@@ -15,6 +15,7 @@ import asyncio
 import hashlib
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -84,6 +85,8 @@ class AgentService:
         demo: DemoMode | None = None,
     ) -> None:
         self.repo = repo
+        # Waits for S2 while it is still loading at start-up (set by main).
+        self.gate: Callable[[], None] = lambda: None
         self.demo = demo  # demonstration mode: protection OFF for simulated tools
         self.protection = protection
         self._runs = runs
@@ -126,6 +129,7 @@ class AgentService:
                 "tool_call_id": tool_call_id,
             },
         )
+        await asyncio.to_thread(self.gate)
         pipeline = self.protection.pipeline
         inp = AnalysisInput(text=text, source=source, run_id=run_id, agent_id=agent_id)
         decision = await asyncio.to_thread(pipeline.analyze_long, inp)
@@ -209,6 +213,7 @@ class AgentService:
             )
         else:
             context = await asyncio.to_thread(self.repo.context, agent_id, ids)
+            await asyncio.to_thread(self.gate)
             guard = self.protection.toolguard
             decision = await asyncio.to_thread(
                 guard.check, ToolCall(agent_id, tool, args, ids), context

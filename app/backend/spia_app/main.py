@@ -50,7 +50,9 @@ from spia_app.storage.eval_repo import EvalRepository
 from spia_app.storage.feedback_repo import FeedbackRepository
 from spia_app.storage.overrides_repo import OverrideRepository
 from spia_app.storage.runs_repo import RunRepository
+from spia_core.detectors.classifier import Scorer
 from spia_core.masking import Masker
+from spia_core.pipeline import Pipeline
 
 API_PREFIX = "/api/v1"
 
@@ -100,6 +102,7 @@ def create_app(
     )
     demo_mode = DemoMode(audit_log, allowed=settings.demo_mode_allowed)
     agents = AgentService(AgentRepository(db), protection, runs, audit_log, masker, demo_mode)
+    agents.gate = classifier.wait_loaded
 
     async def audit_retention() -> None:
         from spia_app.api.audit import cutoff
@@ -124,12 +127,17 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         migrate(db)
         chat_repo.mark_streaming_interrupted()
-        await asyncio.to_thread(classifier.load)  # verify hashes + load ONNX (~3 s)
+        # S2 (hash check + ONNX, ~3 s) loads in the background: the window shows at once
+        # (RNF05); an analysis arriving meanwhile waits for it (classifier.wait_loaded).
+        classifier.start_loading()
+        loading = asyncio.create_task(asyncio.to_thread(classifier.load))
         expiry = asyncio.create_task(expire_approvals())
         retention = asyncio.create_task(audit_retention())
         yield
         expiry.cancel()
         retention.cancel()
+        with contextlib.suppress(Exception):
+            await loading
         await ollama_client.aclose()
         await providers.aclose()
         db.dispose()
@@ -163,8 +171,18 @@ def create_app(
     app.state.attachments = attachments
     app.state.resources = plan
     app.state.classifier = classifier
+
+    def loaded_scorer() -> Scorer | None:
+        classifier.wait_loaded()  # never analyse without S2 while it is still loading
+        return classifier.scorer
+
+    def loaded_pipeline() -> Pipeline:
+        classifier.wait_loaded()
+        pipeline: Pipeline = app.state.pipeline
+        return pipeline
+
     app.state.eval_service = EvalService(
-        EvalRepository(db), settings, scorer=lambda: classifier.scorer, judge=judge
+        EvalRepository(db), settings, scorer=loaded_scorer, judge=judge
     )
     overrides = OverrideRepository(db)
     app.state.overrides = overrides
@@ -172,7 +190,7 @@ def create_app(
         chat_repo,
         model_router,
         settings,
-        lambda: app.state.pipeline,
+        loaded_pipeline,
         runs,
         audit_log,
         attachments,

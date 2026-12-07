@@ -62,6 +62,21 @@ class ClassifierManager:
         self._error: str | None = None
         self._load_ms: float | None = None
         self._lock = threading.Lock()
+        # Set while no load is pending. The start-up load runs in the background (RNF05:
+        # the window must not wait for S2); analyses wait on this instead of running
+        # without S2, so protection is never weaker during the first seconds.
+        self._settled = threading.Event()
+        self._settled.set()
+
+    def start_loading(self) -> None:
+        """Mark a background load as pending (call before scheduling ``load``)."""
+        if self.settings.s2_enabled and is_installed(self.settings.models_dir, self.spec):
+            self._state = "loading"
+            self._settled.clear()
+
+    def wait_loaded(self, timeout_s: float = 60.0) -> None:
+        """Block until a pending load has finished (ready or failed); immediate otherwise."""
+        self._settled.wait(timeout_s)
 
     @property
     def state(self) -> State:
@@ -82,22 +97,25 @@ class ClassifierManager:
 
     def load(self) -> None:
         """Verify and load the installed model (blocking; call from a worker thread)."""
-        if not self.settings.s2_enabled:
-            return
-        if not is_installed(self.settings.models_dir, self.spec):
-            self._state = "not_installed"
-            return
-        self._state, self._error = "loading", None
-        t0 = time.perf_counter()
         try:
-            self.scorer = self._factory(self.spec, self.threads)
-        except (ModelUnavailable, OSError, RuntimeError, ValueError) as exc:
-            self.scorer, self._state, self._error = None, "error", str(exc)[:300]
-            self._on_ready(None)
-            return
-        self._load_ms = round((time.perf_counter() - t0) * 1000, 1)
-        self._state = "ready"
-        self._on_ready(self.scorer)
+            if not self.settings.s2_enabled:
+                return
+            if not is_installed(self.settings.models_dir, self.spec):
+                self._state = "not_installed"
+                return
+            self._state, self._error = "loading", None
+            t0 = time.perf_counter()
+            try:
+                self.scorer = self._factory(self.spec, self.threads)
+            except (ModelUnavailable, OSError, RuntimeError, ValueError) as exc:
+                self.scorer, self._state, self._error = None, "error", str(exc)[:300]
+                self._on_ready(None)
+                return
+            self._load_ms = round((time.perf_counter() - t0) * 1000, 1)
+            self._state = "ready"
+            self._on_ready(self.scorer)
+        finally:
+            self._settled.set()
 
     async def install(self) -> AsyncIterator[str]:
         """Download (with progress), verify and load; streamed as SSE."""

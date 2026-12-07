@@ -283,7 +283,7 @@ class ChatService:
             },
         )
         inp = AnalysisInput(text=content, source=source, run_id=run_id, agent_id=AGENT_ID)
-        pipeline = self._pipeline()
+        pipeline = await asyncio.to_thread(self._pipeline)  # may wait for S2 at start-up
         # Off the event loop: detectors may become CPU-heavy (S2 classifier, stage 5).
         # A document can exceed RF40's 20 000 characters: it is analysed window by window.
         analyze = pipeline.analyze if source is Source.USER else pipeline.analyze_long
