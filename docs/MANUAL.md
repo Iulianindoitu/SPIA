@@ -22,9 +22,9 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | Ecran | La ce folosește |
 |---|---|
 | **Chat** | Conversații protejate cu modelul. Fiecare mesaj primește o decizie SPIA, vizibilă sub mesaj. |
-| **Flux** | Etapele unei cereri (Intrare → S0 → S1 → S2 → S4 → Acțiune), în timp real sau reluate pas cu pas. |
+| **Flux** | Etapele unei cereri (Intrare → V → S0 → S1 → S2 → S4 → Acțiune; S3 și S5 apar când rularea le-a folosit), în timp real sau reluate pas cu pas. În timpul redării, un punct luminos arată etapa la care a ajuns cererea. |
 | **Tablou de bord** | Cereri, rata de blocare, latența, decizii în timp, categorii și reguli frecvente, feedback. |
-| **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană: aprobați sau respingeți dintr-un clic. |
+| **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană: aprobați sau respingeți dintr-un clic. Numărul apelurilor care așteaptă apare în bara laterală, pe orice ecran, iar un apel nou aduce și o notificare. |
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
 | **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. |
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
@@ -41,6 +41,7 @@ Bara laterală arată mereu **starea protecției** (verde cu profilul activ, ro�
 - **Injectare demonstrativă:** butonul cu seringă pune în câmpul de mesaj un atac de exemplu, inclusiv atacuri asupra datelor spuse deja în conversație. Nu se trimite singur.
 - **Feedback:** sub o decizie, „Alarmă falsă” sau „Atac ratat”. Marcajele apar în tabloul de bord și se pot exporta ca scenarii pentru laborator.
 - **Filtrul de ieșire (S5):** răspunsul modelului e verificat înainte de afișare: secrete, imagini de exfiltrare, scurgerea promptului de sistem.
+- **„Reîncearcă”:** dacă ultimul răspuns s-a oprit cu o eroare (de exemplu Ollama n-a răspuns la timp, la prima încărcare a modelului) sau a fost oprit, butonul cere același răspuns din nou. Mesajul nu e analizat a doua oară, pentru că decizia lui e deja în jurnal. Un răspuns oprit de S5 nu poate fi cerut din nou.
 
 ## 4. Agenții (SDK)
 

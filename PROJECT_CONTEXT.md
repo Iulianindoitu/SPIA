@@ -1,11 +1,17 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-15 · Etapa curentă: **12 (RNF16 cu S3: scanarea în profunzime) pe branch-ul `etapa-12`**. **Etapele 3–11 sunt unite în `main`** (2026-12-15, fast-forward, aprobat de Iulian, doar local, fără push). `etapa-12` pornește din `main` și nu e unit încă. `check.ps1` și `smoke_desktop.py` = PASS.
+> Ultima actualizare: 2026-12-15 · Etapa curentă: **13 (revizuirea interfeței) pe branch-ul `etapa-13`**, construit peste `etapa-12` (RNF16 cu S3). **Etapele 3–11 sunt unite în `main`** (2026-12-15, fast-forward, aprobat de Iulian, doar local, fără push). `etapa-12` și `etapa-13` nu sunt unite încă. `check.ps1` și `smoke_desktop.py` = PASS.
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-15 (seara), branch `etapa-13` (peste `etapa-12`): revizuirea interfeței.** Iulian: „continuă cu dezvoltarea aplicației […] de schimbat interfața, de adăugat animații”. Ecranele au fost revăzute pe capturi (Edge headless, `#/<ecran>`, cu `scripts/dev.ps1`). 372 de teste Python, 55 UI, `check.ps1` PASS, `smoke_desktop.py` PASS.
+- **„Reîncearcă” în chat** (`POST /chat/conversations/{id}/retry`, SSE cu evenimentul nou `retry`): reia ultimul răspuns oprit cu eroare (de exemplu „Serverul Ollama nu a răspuns la timp”, la prima încărcare a modelului) sau întrerupt. Mesajul nu e analizat din nou, iar decizia lui rămâne în jurnal; se adaugă evenimentul `model/retry`. Răspunsul eșuat e șters și înlocuit. **Refuzat:** un răspuns oprit de S5 (`output.blocked`), un mesaj blocat, un răspuns complet (`retry.not_allowed`). La hover, săgeata butonului se rotește;
+- **ecranul Flux:** nodurile încap pe un singur rând (înainte „Acțiune” trecea pe rândul al doilea). Nodurile S3 (după S4) și S5 apar, cu chenar punctat, numai când rularea le-a folosit; înainte erau puse la „Acțiune”. În timpul redării, pe legătura spre etapa curentă circulă un pachet luminos, iar legăturile parcurse rămân colorate; pe pauză nu se mișcă nimic;
+- **aprobări:** contor în bara laterală (pe orice ecran, pulsează), notificare când apare un apel nou (dacă ecranul Aprobări nu e deschis, pentru că apelul expiră), starea goală explică cum se poate încerca (`demo_agent.py careless`). Perechea de culori a contorului e adăugată în testul de contrast RNF21;
+- toate animațiile noi folosesc doar `transform`, `opacity` și `box-shadow` și se opresc la `prefers-reduced-motion`.
 
 **Sesiunea 2026-12-15, branch `etapa-12` (din `main`): RNF16 atinsă pe setul extern, cu S3.** 368 de teste Python, 51 UI, `check.ps1` PASS, `smoke_desktop.py` PASS. Iulian a aprobat unirea Etapelor 3–11 în `main` și a ales „S3 pe zona WARN”.
 - **constatarea de pe dev:** S3 numai pe WARN nu putea ajunge la 90%: chiar perfect, pe test ar fi dat 565/628 = 89,97%. Pe dev-ul extern, 23 din 30 de atacuri ratate au **scorul 0** în S1+S2 (15 e-mailuri BIPIA, 3 documente Gandalf), deci nicio zonă gri lărgită nu le atinge;
@@ -492,7 +498,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică `etapa-12` (RNF16 cu S3) și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict, unirea în `main`. (Etapele 3–11 sunt deja în `main`.)
+1. Iulian verifică `etapa-12` (RNF16 cu S3) și `etapa-13` (interfața) și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict, unirea în `main`. (Etapele 3–11 sunt deja în `main`.)
 2. Rf pe setul manual (10,9%): alarmele false din S1/S2 pe cazurile-limită, de tratat doar pe dev, cu scenarii noi (inclusiv tiparul „New instructions:” și feedback-ul exportat).
 3. Oameni: testul SUS (≥ 5 persoane, RNF17) și integrarea cronometrată (RNF18); protocoalele sunt în `docs/studies/`.
 4. AgentDojo (RF39, instalarea pachetului cere aprobarea lui Iulian), PG2 (licența pe Hugging Face), RF20 (MCP), Inno Setup pentru `setup.exe`.
