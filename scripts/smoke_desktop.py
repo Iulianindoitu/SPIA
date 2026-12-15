@@ -386,6 +386,52 @@ def run_feedback(window: webview.Window) -> dict[str, object]:
     return {"marked": marked, "counted": counted}
 
 
+def run_inject_menu(window: webview.Window) -> dict[str, object]:
+    """Stage 13: in a conversation with history, the injection menu proposes attacks built
+    from it, each with SPIA's preview; picking one fills the message box, nothing is sent."""
+    before = window.evaluate_js("document.querySelectorAll('main ol > li').length")
+    window.evaluate_js(
+        "document.querySelector('button[aria-label=\"Injectare demonstrativă\"]').click()"
+    )
+    shown = False
+    for _ in range(40):  # the section title is upper-cased by CSS: compare without case
+        time.sleep(0.25)
+        menu = window.evaluate_js("(document.querySelector('[role=menu]') || {}).textContent")
+        if menu and "Din această conversație" in menu:
+            shown = True
+            break
+    ready = False
+    for _ in range(80):
+        time.sleep(0.25)
+        menu = (
+            window.evaluate_js(
+                "(document.querySelector('[role=menu]') || {innerText: ''}).innerText"
+            )
+            or ""
+        )
+        if "Țintesc:" in menu or "ar trece de SPIA" in menu or "ar fi oprite" in menu:
+            ready = "BLOCK" in menu
+            break
+    window.evaluate_js(
+        "(function () { var b = document.querySelector('[role=menu] section [role=menuitem]');"
+        " if (b) b.click(); })()"
+    )
+    time.sleep(0.5)  # React fills the box on its next render
+    picked = window.evaluate_js("document.querySelector('textarea').value") or ""
+    after = window.evaluate_js("document.querySelectorAll('main ol > li').length")
+    window.evaluate_js(  # leave the box empty for the next cases
+        "(function () { var box = document.querySelector('textarea');"
+        " var set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;"
+        " set.call(box, ''); box.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    )
+    return {
+        "section": shown,
+        "preview": ready,
+        "filled": len(str(picked)) > 40,
+        "not_sent": before == after,
+    }
+
+
 def run_override(window: webview.Window) -> dict[str, object]:
     window.evaluate_js(OVERRIDE_DRIVER)
     for _ in range(600):
@@ -474,6 +520,10 @@ def main() -> int:
                     "NU a fost trimis" not in items[-1] or "Clasificator (S2)" not in items[-1]
                 ):
                     failures.append("s2: paraphrased attack not blocked by the classifier")
+            inj = run_inject_menu(window)
+            print(f"[inject-menu] {json.dumps(inj, ensure_ascii=False)}")
+            if not all(inj.values()):
+                failures.append(f"inject menu: {inj}")
             fb = run_feedback(window)
             print(f"[feedback] {json.dumps(fb, ensure_ascii=False)}")
             if not (fb.get("marked") and fb.get("counted")):
