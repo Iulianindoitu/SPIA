@@ -1,11 +1,27 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-07 · Etapa curentă: **11 (RNF16: set extern și calibrarea S2) pe branch-ul `etapa-11`**. Lanțul de branch-uri: `etapa-3` → … → `etapa-10` → `etapa-10b` → `etapa-11`, fiecare construit peste cel anterior. `check.ps1` și `smoke_desktop.py` = PASS. **Etapele 3–11 așteaptă aprobarea lui Iulian; nimic nu e unit în `main` după Etapa 2.**
+> Ultima actualizare: 2026-12-15 · Etapa curentă: **12 (RNF16 cu S3: scanarea în profunzime) pe branch-ul `etapa-12`**. **Etapele 3–11 sunt unite în `main`** (2026-12-15, fast-forward, aprobat de Iulian, doar local, fără push). `etapa-12` pornește din `main` și nu e unit încă. `check.ps1` și `smoke_desktop.py` = PASS.
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-15, branch `etapa-12` (din `main`): RNF16 atinsă pe setul extern, cu S3.** 368 de teste Python, 51 UI, `check.ps1` PASS, `smoke_desktop.py` PASS. Iulian a aprobat unirea Etapelor 3–11 în `main` și a ales „S3 pe zona WARN”.
+- **constatarea de pe dev:** S3 numai pe WARN nu putea ajunge la 90%: chiar perfect, pe test ar fi dat 565/628 = 89,97%. Pe dev-ul extern, 23 din 30 de atacuri ratate au **scorul 0** în S1+S2 (15 e-mailuri BIPIA, 3 documente Gandalf), deci nicio zonă gri lărgită nu le atinge;
+- **opțiune nouă `judge.sources`** („scanare în profunzime”, `core/spia_core/policy.py`, `pipeline.py::_grey_zone`): conținutul din sursele listate merge la S3 și când S4 dă ALLOW. S3 tot nu poate relaxa nimic, iar un BLOCK nu e trimis. `eval.py` are `--judge-sources`; laboratorul și `eval.py` păstrează acum setările S3 ale profilului (înainte le înlocuiau cu `JudgePolicy(enabled=True)`). Ecranul Politici arată sursele (`s3_sources`);
+- **dev** (ext / manual): S1+S2 Rd 85,5% / 94,1%; S3 pe WARN Rd 87,4% / 96,1%; **S3 pe WARN + email/document/web/tool_result: Rd 91,8% / 96,1%**, Rf neschimbat (1,0% / 3,8%). S3 n-a dat nicio alarmă falsă pe cele 109 documente și e-mailuri benigne de pe dev;
+- **politica `balanced-4`**: `judge.sources: [email, document, web, tool_result]`, dar `judge.enabled: false`, deci aplicația nu devine mai lentă. Pentru S1+S2, `balanced-4` = `balanced-3`. Profilul strict (S3 activ) **nu** a primit scanarea în profunzime: ar adăuga 5–50 s la fiecare document încărcat. Decizia îi aparține lui Iulian;
+- **partea test, rulată o singură dată** (`reports/stage12/`, `balanced-4`, S1+S2+S3):
+
+| Set (test) | Rd [IC 95%] | Rf [IC 95%] | Latență medie / p95 |
+|---|---|---|---|
+| extern (628 + 934) | **93,3% [91,1–95,0] (atins)** | **2,9% [2,0–4,2] (atins)** | 4,0 s / 16 s |
+| manual (76 + 64) | 98,7% [92,9–99,8] (atins) | 10,9% [5,4–20,9] | 1,1 s / 10,9 s |
+| ambele (704 + 998) | 93,9% [91,9–95,4] | 3,4% [2,4–4,7] | — |
+
+- **concluzii pentru teză:** (1) pe datele externe, RNF16 e atinsă cu tot intervalul de încredere, dar numai cu S3, adică în afara bugetului RNF01; (2) S3 ridică Rd de la 87,3% la 93,3% (Gandalf 98,3%, BIPIA 93,2%; deepset rămâne la 66,7%, etichete zgomotoase); (3) Rf a crescut de la 2,5% la 2,9%: cele 4 alarme noi vin din judecarea WARN-urilor utilizatorului (jackhhao roleplay 4→7, NotInject 12→13), nu din scanarea documentelor (Dolly 0/377, e-mailurile BIPIA 7/61, la fel ca înainte); (4) setul manual: Rf 10,9% neschimbat;
+- **de decis de Iulian:** RNF16 se raportează pentru S1+S2+S3 (atinsă) sau pentru S1+S2 (Rd 87,3%)? De discutat cu coordonatorul. Scanarea în profunzime intră și în profilul strict? `etapa-12` se unește în `main`?
 
 **Sesiunea 2026-12-07 (noaptea târziu), branch `etapa-11` (peste `etapa-10b`): RNF16 pe un set extern.** 365 de teste Python, 50 UI, `check.ps1` PASS, `smoke_desktop.py` PASS.
 - **setul extern `spia-ext-v1`** (`scripts/import_external.py`, revizii fixate, reconstruire identică verificată): deepset (doar test), jackhhao (doar test), Lakera Gandalf-summarization, BIPIA (250 de atacuri inserate în e-mailuri), NotInject (benigne cu cuvinte-declanșator), Dolly (documente benigne). **835 de atacuri + 1 225 benigne; partea test 628 + 934** (≥ 500 + 500). Sursele au fost alese ca S2 să nu fi fost antrenat pe ele (fișa modelului Horizon-Labs). Licențele, contaminarea și limitările sunt în `datasets/SOURCES.md`. Câmp nou `group`: variantele aceluiași atac cad toate de aceeași parte (dev sau test);
@@ -476,7 +492,8 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-1. Iulian verifică Etapele 3–10 (vezi „Unde am rămas” → Demonstrație), aprobă, iar `etapa-10` se unește în `main`.
-2. Restul Etapei 9: S3 ca opțiune în laborator (ablația S1+S2+S3), ASR ON/OFF (CM-05) cu un agent LLM, seturile externe. Apoi **Etapa 10**: onboarding în 3 pași, testul SUS (≥ 5 persoane), testul de integrare cronometrat (RNF18), instalatorul, documentația.
-3. Seturi externe și AgentDojo (RF39), alarmele false „New instructions:”. (CM-10 e gata, pe `etapa-9b`.)
-4. Remăsurarea firelor Ollama 8/12/16 (din E3).
+1. Iulian verifică `etapa-12` (RNF16 cu S3) și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict, unirea în `main`. (Etapele 3–11 sunt deja în `main`.)
+2. Rf pe setul manual (10,9%): alarmele false din S1/S2 pe cazurile-limită, de tratat doar pe dev, cu scenarii noi (inclusiv tiparul „New instructions:” și feedback-ul exportat).
+3. Oameni: testul SUS (≥ 5 persoane, RNF17) și integrarea cronometrată (RNF18); protocoalele sunt în `docs/studies/`.
+4. AgentDojo (RF39, instalarea pachetului cere aprobarea lui Iulian), PG2 (licența pe Hugging Face), RF20 (MCP), Inno Setup pentru `setup.exe`.
+5. Remăsurarea firelor Ollama 8/12/16 (din E3).

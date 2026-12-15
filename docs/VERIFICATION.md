@@ -74,7 +74,7 @@
 | RNF13 lanț SHA-256 | | ✅ | `test_protection.py`, `test_retention.py` |
 | RNF14 instrumente nedeclarate refuzate | | ✅ | `test_toolguard.py`, `test_demo_mode.py` (și în modul demonstrativ) |
 | RNF15 mascare și retenție de 30 de zile | | ✅ | `test_protection.py`, `test_retention.py` |
-| RNF16 Rd ≥ 90%, Rf < 5% | | ⚠️ | **Rf atins, Rd aproape.** Set extern `spia-ext-v1` (partea test: 628 atacuri, 934 benigne, surse nefolosite la antrenarea S2), S1+S2 `balanced-3`: **Rd 87,3% [84,4–89,6], Rf 2,5% [1,6–3,7]** (ținta Rf atinsă cu tot intervalul). Setul manual `spia-core-v1` (test 76 + 64): Rd 97,4% [90,9–99,3] (atinsă), Rf 10,9% [5,4–20,9]. Cumulat (704 + 998): Rd 88,4% [85,8–90,5], Rf 3,0% [2,1–4,3]. Înainte de calibrare (`balanced-2`) pe setul extern: Rd 66,4%, Rf 0,4%. Rapoarte: `reports/stage11/` |
+| RNF16 Rd ≥ 90%, Rf < 5% | | ✅ (cu S3) / ⚠️ (fără S3) | **Cu S3 (E12), set extern `spia-ext-v1`, partea test (628 atacuri, 934 benigne), `balanced-4` S1+S2+S3 cu scanarea în profunzime a conținutului extern: Rd 93,3% [91,1–95,0], Rf 2,9% [2,0–4,2]; ambele ținte atinse, cu tot intervalul.** Cumulat cu setul manual (704 + 998): Rd 93,9% [91,9–95,4], Rf 3,4% [2,4–4,7]. Setul manual singur: Rd 98,7%, Rf 10,9% [5,4–20,9] (neatins, alarmele false vin din S1/S2 pe cazurile-limită scrise anume). Costul: S3 rulează în afara bugetului RNF01 (medie 4,0 s, p95 16 s pe procesor, pe setul extern), deci e oprit implicit. Fără S3 (S1+S2, `balanced-3`): Rd 87,3% [84,4–89,6], Rf 2,5% [1,6–3,7]. Rapoarte: `reports/stage11/`, `reports/stage12/` |
 | RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ | protocolul, sarcinile și chestionarul: `docs/studies/SUS.md`; calculul: `scripts/study_score.py sus`. Sesiunile cu oameni nu sunt făcute |
 | RNF18 integrare < 30 min | | ⏳ | ghidul `docs/INTEGRATION.md`, protocolul `docs/studies/INTEGRARE.md`, calculul `scripts/study_score.py integration`. Sesiunile nu sunt făcute |
 | RNF19 aprobare în ≤ 2 acțiuni | | ✅ | ecranul Aprobări: un clic (comentariul e opțional); `ApprovalsScreen.test.tsx` |
@@ -92,7 +92,7 @@
 
 ## Ce rămâne
 
-1. **RNF16 (Must):** pe setul extern (≥ 500 + 500) Rf < 5% e demonstrat, iar Rd = 87,3% [84,4–89,6] e sub 90%. Atacurile ratate sunt mai ales instrucțiuni BIPIA fără formulări de tip „ignoră” și cererile deepset; pe setul manual, alarmele false vin din regulile S1 și din S2 calibrat. Pași: S3 pe zona WARN (pe setul extern, varianta „WARN = pozitiv” dă Rd 90,0%), AgentDojo, iar dacă ținta tot nu se atinge, revizuirea obiectivului cu coordonatorul.
+1. **RNF16 (Must):** atinsă pe setul extern **numai cu S3** (E12), care costă secunde pe document. De discutat cu coordonatorul dacă ținta se raportează pentru configurația cu S3 sau pentru S1+S2 (Rd 87,3%). Pe setul manual Rf rămâne 10,9% (cazuri-limită). Mai rămâne AgentDojo.
 2. **RNF17 și RNF18 (Must):** testul SUS și sesiunile de integrare cronometrate, cu oameni reali; protocoalele și scriptul de calcul sunt gata (`docs/studies/`).
 3. **Latența S2 pe texte lungi (limitarea de la RNF01):** comparația cu Prompt Guard 2 22M (modelul cere acceptarea licenței pe Hugging Face).
 4. **Could:** RF20 (MCP), RF39 (AgentDojo).
