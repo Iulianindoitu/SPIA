@@ -343,6 +343,55 @@ describe('ChatScreen administrator override (CM-10)', () => {
     expect(screen.queryByRole('button', { name: /Execută totuși/ })).not.toBeInTheDocument()
     expect(calls.filter((u) => u.includes('/override')).length).toBe(2)
   })
+
+  it('asks again for an answer that timed out, and replaces it', async () => {
+    const failed = { ...msg('a1', 'assistant', '', 'error'), error_key: 'provider.timeout' }
+    const calls: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (method === 'POST') calls.push(url)
+      if (url.endsWith('/chat/conversations') && method === 'GET') return json([conv])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/conversations/c1/retry')) {
+        return new Response(
+          sseBody([
+            ['retry', { removed: 'a1' }],
+            ['assistant', { message: msg('a2', 'assistant', '', 'streaming') }],
+            ['token', { delta: 'Acum merge' }],
+            ['done', { message: msg('a2', 'assistant', 'Acum merge') }],
+          ]),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        )
+      }
+      return json({ conversation: conv, messages: [msg('u1', 'user', 'Salut'), failed] })
+    })
+
+    render(<ChatScreen />)
+    expect(await screen.findByText('Serverul Ollama nu a răspuns la timp.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reîncearcă' }))
+    expect(await screen.findByText('Acum merge')).toBeInTheDocument()
+    expect(screen.queryByText('Serverul Ollama nu a răspuns la timp.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reîncearcă' })).not.toBeInTheDocument()
+    expect(calls.filter((u) => u.endsWith('/retry')).length).toBe(1)
+  })
+
+  it('offers no retry for an answer stopped by the output filter', async () => {
+    const stopped = { ...msg('a1', 'assistant', '', 'error'), error_key: 'output.blocked' }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/chat/conversations') && (init?.method ?? 'GET') === 'GET') return json([conv])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      return json({ conversation: conv, messages: [msg('u1', 'user', 'Salut'), stopped] })
+    })
+    render(<ChatScreen />)
+    expect(await screen.findByText('Salut')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reîncearcă' })).not.toBeInTheDocument()
+  })
 })
 
 describe('ChatScreen demonstration injection', () => {

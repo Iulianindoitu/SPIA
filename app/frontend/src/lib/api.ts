@@ -237,6 +237,7 @@ export type ChatEvent =
   | { type: 'error'; key: string; message: ChatMessage | null }
   | { type: 'progress'; key: string; current: number; total: number; name: string }
   | { type: 'overridden'; message: ChatMessage; override: Override }
+  | { type: 'retry'; removed: string }
 
 /** POST a message and call `onEvent` for every SSE event until the stream ends. */
 export async function streamMessage(
@@ -253,6 +254,16 @@ export async function streamMessage(
     { content, protect, attachment_ids: attachmentIds },
     signal,
   )
+  await readEvents(response, onEvent)
+}
+
+/** Ask the model again for the last answer, when it failed or was stopped (stage 13). */
+export async function streamRetry(
+  conversationId: string,
+  onEvent: (event: ChatEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await request('POST', `/chat/conversations/${conversationId}/retry`, undefined, signal)
   await readEvents(response, onEvent)
 }
 

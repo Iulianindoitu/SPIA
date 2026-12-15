@@ -675,3 +675,76 @@ body {
     animation: none !important;
   }
 }
+
+/* ---- stage 13: flow view packets -----------------------------------------------------------
+   The link into the current stage carries a moving packet; passed links stay lit. Only
+   transform / opacity are animated (same rule as stage 10). */
+
+.flow-link {
+  position: relative;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--border);
+  overflow: visible;
+}
+
+.flow-link-done {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.flow-link-active {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.flow-link-active::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: flow-packet 0.9s ease-in-out infinite;
+}
+
+@keyframes flow-packet {
+  0% {
+    transform: translateX(-4px) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(16px) scale(1);
+    opacity: 0;
+  }
+}
+
+.flow-node-current {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-link-active::after {
+    animation: none !important;
+    opacity: 1;
+    left: auto;
+    right: -4px;
+  }
+  .flow-node-current {
+    transform: none;
+  }
+}
+
+/* Retry button on a failed answer: the arrow turns back on hover. */
+.retry-btn svg {
+  transition: transform 0.45s ease;
+}
+
+.retry-btn:hover:not(:disabled) svg {
+  transform: rotate(-200deg);
+}

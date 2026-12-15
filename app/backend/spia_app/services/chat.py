@@ -686,6 +686,69 @@ class ChatService:
         finally:
             release()
 
+    async def retry(self, conv: Conversation) -> AsyncIterator[str]:
+        """Ask the model again when the LAST answer failed (timeout, Ollama down) or was stopped.
+
+        The user's message is not analysed again: its decision (ALLOW or WARN) is already in
+        the log and the text is identical. The failed answer is removed and a new one is
+        streamed with the same protection setting. An answer stopped by S5 is never retried,
+        so the output filter cannot be worn down by asking repeatedly.
+        """
+        try:
+            release = self._reserve(conv.id)
+        except ConversationBusy:
+            yield sse("error", {"key": "chat.busy", "message": None})
+            return
+        try:
+            msgs = self._repo.messages(conv.id)
+            failed = msgs[-1] if msgs else None
+            asked = msgs[-2] if len(msgs) >= 2 else None
+            if (
+                failed is None
+                or asked is None
+                or failed.role != "assistant"
+                or failed.status not in ("error", "interrupted")
+                or failed.error_key == "output.blocked"
+                or asked.role != "user"
+                or asked.status != "complete"
+                or asked.run_id is None
+            ):
+                yield sse("error", {"key": "retry.not_allowed", "message": None})
+                return
+            run = self._runs.get(asked.run_id)
+            protect = run.protection_on if run is not None else True
+            self._repo.delete_message(failed.id)
+            self._audit.append(
+                run_id=asked.run_id,
+                stage="model",
+                type="retry",
+                payload={"previous": failed.status, "key": failed.error_key},
+            )
+            yield sse("retry", {"removed": failed.id})
+
+            by_message = self._attachments.for_conversation(conv.id)
+            history = [
+                (m, self._with_analysis(by_message.get(m.id, [])))
+                for m in msgs
+                if m.status == "complete" and m.seq < asked.seq
+            ]
+            current = self._with_analysis(by_message.get(asked.id, []))
+            turns = build_turns(
+                history,
+                asked.content,
+                current,
+                protect=protect,
+                budget_chars=self._plan.doc_budget_chars,
+            )
+            inner = self._stream_answer(conv, turns, asked.run_id, protect)
+            try:
+                async for frame in inner:
+                    yield frame
+            finally:
+                await inner.aclose()
+        finally:
+            release()
+
     def _output_check(self, text: str) -> OutputDecision:
         """S5 on the model's answer (RF09): secrets and exfiltration images. Plain links are
         normal in a chat answer and are not judged here."""

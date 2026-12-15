@@ -52,6 +52,8 @@ def check(name: str, data: dict) -> None:  # type: ignore[type-arg]
         assert set(data) == {"message", "override"}, set(data)
         assert set(data["message"]) >= MESSAGE_KEYS
         assert {"reason", "used_utc", "score"} <= set(data["override"])
+    elif name == "retry":
+        assert set(data) == {"removed"} and isinstance(data["removed"], str)
     elif name == "analysis":
         assert set(data) >= SUMMARY_KEYS and "message" not in data
     else:

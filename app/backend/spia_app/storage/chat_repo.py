@@ -189,6 +189,12 @@ class ChatRepository:
         with self._engine.begin() as conn:
             conn.execute(update(message).where(message.c.id == message_id).values(**values))
 
+    def delete_message(self, message_id: str) -> bool:
+        """Remove one message (a failed assistant answer that is being retried)."""
+        with self._engine.begin() as conn:
+            result = conn.execute(delete(message).where(message.c.id == message_id))
+        return result.rowcount > 0
+
     def get_message(self, message_id: str) -> Message | None:
         with self._engine.connect() as conn:
             row = conn.execute(select(message).where(message.c.id == message_id)).first()

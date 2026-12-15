@@ -150,6 +150,20 @@ async def send_message(
     )
 
 
+@router.post("/conversations/{conversation_id}/retry")
+async def retry_answer(request: Request, conversation_id: str, _: UiAuth) -> StreamingResponse:
+    """Ask the model again for the last answer, when it failed or was stopped (SSE)."""
+    service = _service(request)
+    conv = _get_or_404(_repo(request), conversation_id)
+    if service.is_busy(conv.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="chat.busy")
+    return StreamingResponse(
+        service.retry(conv),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
 # ---- administrator override (CM-10) -------------------------------------------------------
 
 Reason = Annotated[str, StringConstraints(min_length=10, max_length=500, strip_whitespace=True)]

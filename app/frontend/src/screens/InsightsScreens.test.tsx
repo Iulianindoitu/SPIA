@@ -62,6 +62,26 @@ describe('insight screens', () => {
     expect(screen.getByText(/Pasul 5 din 5: S4 · decision/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Pasul anterior' }))
     expect(screen.getByText(/Pasul 4 din 5: S1/)).toBeInTheDocument()
+    // S3 and S5 are drawn only when the run used them
+    expect(screen.queryByText('S3 judecător')).not.toBeInTheDocument()
+    expect(screen.queryByText('S5 ieșire')).not.toBeInTheDocument()
+  })
+
+  it('flow draws the S3 judge after S4 when the run went to the grey zone', async () => {
+    const judged = [...EVENTS, { ...EVENTS[1]!, seq: 6, run_seq: 6, stage: 'S3', payload: { findings: 1, score: 0.9 } }]
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('/runs/r1')) return json({ run: SUMMARY, events: judged })
+      return json([RUN])
+    })
+    const { container } = render(<FlowScreen />)
+    expect(await screen.findByText('S3 judecător')).toBeInTheDocument()
+    const order = [...container.querySelectorAll('[data-node]')].map((n) => n.getAttribute('data-node'))
+    expect(order).toEqual(['input', 'V', 'S0', 'S1', 'S2', 'S4', 'S3', 'action'])
+    fireEvent.click(screen.getByRole('button', { name: 'Pauză' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ultimul pas' }))
+    // the link into the current node (S3) carries the moving packet
+    expect(container.querySelector('[data-node="S4"] [data-link="active"]')).not.toBeNull()
   })
 
   it('audit panel filters and verifies the chain', async () => {

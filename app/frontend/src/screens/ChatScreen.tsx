@@ -5,6 +5,7 @@ import {
   EyeOff,
   Paperclip,
   Plus,
+  RotateCcw,
   Send,
   Shield,
   ShieldAlert,
@@ -30,6 +31,7 @@ import {
   DOCUMENT_ACCEPT,
   streamMessage,
   streamOverride,
+  streamRetry,
   uploadAttachment,
 } from '../lib/api'
 import { toast } from '../lib/toast'
@@ -56,6 +58,7 @@ const ERROR_TEXT: Record<string, string> = {
   'input.invalid': 'errors.invalidInput',
   'attachment.not_found': 'attach.error.not_found',
   'output.blocked': 'chat.outputBlocked',
+  'retry.not_allowed': 'chat.retryNotAllowed',
   'override.expired': 'override.error.expired',
   'override.used': 'override.error.used',
   'override.not_latest': 'override.error.notLatest',
@@ -296,6 +299,9 @@ export function ChatScreen() {
         toast(t('toast.overrideSent'), 'warn')
         break
       }
+      case 'retry':
+        setMessages((prev) => prev.filter((m) => m.id !== ev.removed))
+        break
       case 'token':
         setMessages((prev) => {
           const last = prev[prev.length - 1]
@@ -355,6 +361,32 @@ export function ChatScreen() {
       setReading(null)
       setStreaming(false)
       void reloadConversations()
+    }
+  }
+
+  /** Stage 13: ask the model again when the last answer failed (timeout) or was stopped. */
+  const retryAnswer = async () => {
+    if (streaming || !activeId) return
+    setError(null)
+    setNotice(null)
+    setStreaming(true)
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      await streamRetry(activeId, onEvent, controller.signal)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setMessages((prev) =>
+          prev.map((m) => (m.status === 'streaming' ? { ...m, status: 'interrupted' } : m)),
+        )
+      } else if (err instanceof ApiError) {
+        setError(err.kind === 'generic' ? errorText(err.message) : `errors.${err.kind}`)
+      } else {
+        setError('errors.generic')
+      }
+    } finally {
+      abortRef.current = null
+      setStreaming(false)
     }
   }
 
@@ -542,6 +574,13 @@ export function ChatScreen() {
                     ? (reason, confirm) => overrideSend(m, reason, confirm)
                     : undefined
                 }
+                onRetry={
+                  i === messages.length - 1 &&
+                  m.role === 'assistant' &&
+                  (m.status === 'interrupted' || (m.status === 'error' && m.error_key !== 'output.blocked'))
+                    ? () => void retryAnswer()
+                    : undefined
+                }
                 busy={streaming}
               />
             ))}
@@ -692,10 +731,12 @@ export function ChatScreen() {
 function MessageItem({
   message: m,
   onOverride,
+  onRetry,
   busy = false,
 }: {
   message: ChatMessage
   onOverride?: (reason: string, confirm: string) => Promise<void>
+  onRetry?: () => void
   busy?: boolean
 }) {
   const { t } = useTranslation()
@@ -776,6 +817,17 @@ function MessageItem({
             <CircleAlert aria-hidden size={12} />
             {t(errorText(m.error_key))}
           </p>
+        )}
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={busy}
+            className="retry-btn mt-2 inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-surface-2 disabled:opacity-50"
+          >
+            <RotateCcw aria-hidden size={12} />
+            {t('chat.retry')}
+          </button>
         )}
         {m.status === 'complete' && m.tokens_out != null && seconds && (
           <p className="mt-1 text-right text-[11px] text-muted">

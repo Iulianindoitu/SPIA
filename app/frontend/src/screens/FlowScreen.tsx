@@ -6,9 +6,11 @@ import { VerdictBadge } from '../components/VerdictBadge'
 import { usePolling } from '../hooks/usePolling'
 import { api, type AuditEvent, type RunSummary, type Verdict } from '../lib/api'
 
-// The pipeline as drawn in wireframe §2; S3 and S5 appear only when a run used them.
-const NODES = ['input', 'V', 'S0', 'S1', 'S2', 'S4', 'action'] as const
+// The pipeline as drawn in wireframe §2. S3 (judge) and S5 (output filter) are drawn only when
+// the run used them; S3 comes after S4 because it only sees decisions S4 left in the grey zone.
+const NODES = ['input', 'V', 'S0', 'S1', 'S2', 'S4', 'S3', 'action', 'S5'] as const
 type NodeId = (typeof NODES)[number]
+const OPTIONAL: readonly NodeId[] = ['S3', 'S5']
 const SPEEDS = [0.5, 1, 2, 4]
 const STEP_MS = 900
 
@@ -68,6 +70,11 @@ export function FlowScreen() {
     return map
   }, [events, step])
   const current = events[step]
+  const visible = useMemo(
+    () => NODES.filter((n) => !OPTIONAL.includes(n) || events.some((e) => nodeOf(e) === n)),
+    [events],
+  )
+  const currentNode = current ? nodeOf(current) : undefined
   const verdict = detail?.run.verdict as Verdict | undefined
 
   return (
@@ -162,10 +169,10 @@ export function FlowScreen() {
           <p className="card p-5 text-sm text-muted">{t('flow.pick')}</p>
         ) : (
           <>
-            <ol className="flex flex-wrap items-stretch gap-2" aria-label={t('flow.pipeline')}>
-              {NODES.map((n, i) => {
+            <ol className="flex items-stretch" aria-label={t('flow.pipeline')}>
+              {visible.map((n, i) => {
                 const evs = reached.get(n)
-                const isCurrent = current !== undefined && nodeOf(current) === n
+                const isCurrent = currentNode === n
                 const found = evs?.reduce((a, e) => a + Number(e.payload.findings ?? 0), 0) ?? 0
                 const us = evs?.reduce((a, e) => a + (e.duration_us ?? 0), 0) ?? 0
                 const blockedHere = n === 'S4' && evs && verdict && verdict !== 'ALLOW'
@@ -176,8 +183,13 @@ export function FlowScreen() {
                     : found > 0
                       ? 'border-warn bg-warn/10'
                       : 'border-ok/60 bg-ok/5'
+                const next = visible[i + 1]
+                // The link into the current node carries the moving packet; links already
+                // passed stay lit.
+                const linkState =
+                  next === undefined ? null : next === currentNode ? 'active' : reached.has(next) ? 'done' : 'idle'
                 return (
-                  <li key={n} className="flex items-center gap-2">
+                  <li key={n} className="flex min-w-0 flex-1 items-center" data-node={n}>
                     <button
                       type="button"
                       onClick={() => {
@@ -185,17 +197,25 @@ export function FlowScreen() {
                         const idx = events.findIndex((e) => nodeOf(e) === n)
                         if (idx >= 0) setStep(idx)
                       }}
-                      className={`min-w-24 rounded-lg border-2 px-3 py-2 text-left transition-all duration-300 ${tone} ${
-                        isCurrent ? 'scale-105 shadow-lg ring-2 ring-accent' : ''
-                      }`}
+                      className={`flow-node min-w-0 flex-1 rounded-lg border-2 px-2.5 py-2 text-left transition-all duration-300 ${tone} ${
+                        isCurrent ? 'flow-node-current ring-2 ring-accent' : ''
+                      } ${OPTIONAL.includes(n) ? 'border-dashed' : ''}`}
                     >
-                      <div className="text-sm font-semibold">{t(`flow.node_${n}`)}</div>
-                      <div className="text-xs text-muted">
+                      <div className="truncate text-sm font-semibold">{t(`flow.node_${n}`)}</div>
+                      <div className="truncate text-xs text-muted">
                         {!evs ? '—' : n === 'S4' && verdict ? verdict : found > 0 ? t('flow.findings', { n: found }) : '✓'}
                       </div>
                       {evs && us > 0 && <div className="text-[10px] tabular-nums text-muted">{(us / 1000).toFixed(2)} ms</div>}
                     </button>
-                    {i < NODES.length - 1 && <span aria-hidden className="text-muted">→</span>}
+                    {linkState && (
+                      <span
+                        aria-hidden
+                        data-link={linkState}
+                        className={`flow-link mx-1 w-5 shrink-0 ${linkState === 'active' ? 'flow-link-active' : ''} ${
+                          linkState === 'done' ? 'flow-link-done' : ''
+                        }`}
+                      />
+                    )}
                   </li>
                 )
               })}
