@@ -29,7 +29,7 @@ from spia_core.eval import evaluate, render_csv, render_html
 from spia_core.eval.report import EvalReport, ExcludedItem
 from spia_core.eval.scenarios import Dataset, DatasetError, find_datasets, load_dataset, safe_name
 from spia_core.pipeline import DetectorSet, Pipeline, make_detectors
-from spia_core.policy import JudgePolicy, load_policy
+from spia_core.policy import load_policy
 
 SplitName = Literal["dev", "test", "all"]
 Profile = Literal["permissive", "balanced", "strict"]
@@ -139,8 +139,10 @@ class EvalService:
         if detectors == "s1+s2+s3":
             if self.judge is None:
                 raise ValueError("the S3 judge is not available")
-            # The ablation measures S3 whatever the profile says (CM-01, RF38).
-            policy = policy.model_copy(update={"judge": JudgePolicy(enabled=True)})
+            # The ablation measures S3 whatever the profile says (CM-01, RF38); the
+            # profile's other judge settings (weight, deep-scan sources) are kept.
+            judge = policy.judge.model_copy(update={"enabled": True})
+            policy = policy.model_copy(update={"judge": judge})
             return Pipeline(policy, make_detectors(policy, self.scorer(), detectors), self.judge)
         return Pipeline(policy, make_detectors(policy, self.scorer(), detectors))
 

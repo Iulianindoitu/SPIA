@@ -206,9 +206,16 @@ class Pipeline:
         result: EngineResult,
         traces: list[StageTrace],
     ) -> EngineResult:
-        """S3 (CM-01): a WARN goes to the judge, which can only make the decision stricter."""
+        """S3 (CM-01): a WARN goes to the judge, which can only make the decision stricter.
+
+        With ``judge.sources`` (deep scan), an ALLOW from one of those sources is judged too.
+        """
         cfg = self.policy.judge
-        if self.judge is None or not cfg.enabled or result.verdict is not Verdict.WARN:
+        if self.judge is None or not cfg.enabled:
+            return result
+        grey = result.verdict is Verdict.WARN
+        deep = result.verdict is Verdict.ALLOW and inp.source in cfg.sources
+        if not (grey or deep):
             return result
         t0 = time.perf_counter_ns()
         try:

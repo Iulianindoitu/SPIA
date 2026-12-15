@@ -164,6 +164,10 @@ class JudgePolicy(StrictModel):
 
     enabled: bool = False
     weight: float = Field(default=1.0, ge=0.0, le=1.0)
+    # Deep scan (stage 12): content from these sources goes to the judge even when S4
+    # allows it (most missed indirect injections score 0 in S1 and S2, so a wider grey zone
+    # would not reach them). Empty = only WARN decisions are judged. A BLOCK is never sent.
+    sources: tuple[Source, ...] = ()
 
 
 def _no_shift() -> dict[Literal["trusted", "untrusted"], float]:

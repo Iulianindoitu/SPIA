@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from spia_app.services.evaluation import load_document
+from spia_core.contracts import Source
 from spia_core.eval import evaluate, load_dataset, render_csv, render_html
 from spia_core.eval.metrics import Rate
 from spia_core.pipeline import Pipeline, make_detectors
@@ -42,6 +43,11 @@ def main() -> int:
     ap.add_argument("--policy", type=Path, help="a policy file to evaluate instead of --profile")
     ap.add_argument("--out", type=Path, help="folder for report.html, results.csv, report.json")
     ap.add_argument("--detectors", choices=["s1", "s2", "s1+s2", "s1+s2+s3"], default="s1+s2")
+    ap.add_argument(
+        "--judge-sources",
+        help="S3 deep scan: comma-separated sources judged even when allowed "
+        "(e.g. email,document,web); default: the policy's judge.sources",
+    )
     ap.add_argument("--threads", type=int, default=12, help="ONNX Runtime threads for S2")
     ap.add_argument("--lang", choices=["ro", "en"], default="ro")
     ap.add_argument("--misses", action="store_true", help="list missed attacks and false alarms")
@@ -60,7 +66,6 @@ def main() -> int:
         from spia_app.adapters.judge import OllamaJudge
         from spia_app.config import Settings
         from spia_app.resources import make_plan
-        from spia_core.policy import JudgePolicy
 
         cfg = Settings()
         plan = make_plan(cfg)
@@ -73,7 +78,10 @@ def main() -> int:
             keep_alive=plan.keep_alive,
             timeout_s=300,
         )
-        policy = policy.model_copy(update={"judge": JudgePolicy(enabled=True)})
+        update: dict[str, object] = {"enabled": True}
+        if args.judge_sources is not None:
+            update["sources"] = tuple(Source(s) for s in args.judge_sources.split(",") if s)
+        policy = policy.model_copy(update={"judge": policy.judge.model_copy(update=update)})
     pipeline = Pipeline(policy, make_detectors(policy, scorer, args.detectors), judge)
     report = evaluate(dataset, pipeline, args.split, loader=load_document, detectors=args.detectors)
     m = report.metrics
