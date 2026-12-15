@@ -169,7 +169,7 @@ export function FlowScreen() {
           <p className="card p-5 text-sm text-muted">{t('flow.pick')}</p>
         ) : (
           <>
-            <ol className="flex items-stretch" aria-label={t('flow.pipeline')}>
+            <ol className="flex items-stretch px-1.5 py-1.5" aria-label={t('flow.pipeline')}>
               {visible.map((n, i) => {
                 const evs = reached.get(n)
                 const isCurrent = currentNode === n
@@ -184,10 +184,16 @@ export function FlowScreen() {
                       ? 'border-warn bg-warn/10'
                       : 'border-ok/60 bg-ok/5'
                 const next = visible[i + 1]
-                // The link into the current node carries the moving packet; links already
-                // passed stay lit.
+                // While the run is replayed, the link into the current node carries a moving
+                // packet; links already passed stay lit (a paused view does not move).
                 const linkState =
-                  next === undefined ? null : next === currentNode ? 'active' : reached.has(next) ? 'done' : 'idle'
+                  next === undefined
+                    ? null
+                    : playing && next === currentNode
+                      ? 'active'
+                      : reached.has(next)
+                        ? 'done'
+                        : 'idle'
                 return (
                   <li key={n} className="flex min-w-0 flex-1 items-center" data-node={n}>
                     <button

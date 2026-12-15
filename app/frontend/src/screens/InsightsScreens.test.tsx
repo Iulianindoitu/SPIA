@@ -78,10 +78,14 @@ describe('insight screens', () => {
     expect(await screen.findByText('S3 judecător')).toBeInTheDocument()
     const order = [...container.querySelectorAll('[data-node]')].map((n) => n.getAttribute('data-node'))
     expect(order).toEqual(['input', 'V', 'S0', 'S1', 'S2', 'S4', 'S3', 'action'])
+    // while the run is replayed, the link into the current node carries the moving packet
+    expect(await screen.findByText(/Pasul 2 din 6/, undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(container.querySelector('[data-node="input"] [data-link="active"]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Pauză' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ultimul pas' }))
-    // the link into the current node (S3) carries the moving packet
-    expect(container.querySelector('[data-node="S4"] [data-link="active"]')).not.toBeNull()
+    // paused: nothing moves, the passed links stay lit
+    expect(container.querySelector('[data-link="active"]')).toBeNull()
+    expect(container.querySelector('[data-node="S4"] [data-link="done"]')).not.toBeNull()
   })
 
   it('audit panel filters and verifies the chain', async () => {
