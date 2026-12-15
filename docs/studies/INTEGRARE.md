@@ -1,5 +1,7 @@
 # Testul de integrare cronometrat (RNF18)
 
+> **Din aplicație (E13):** Setări → **Studii cu utilizatori** → fila Integrare. Introduceți ora de start notată, apăsați „Urmărește primul apel”, iar cronometrul se oprește singur la primul apel al agentului (ingest sau apel de unealtă; chatul nu contează). Salvarea adaugă rândul în `Documents\SPIA-studii\integration-results.csv`.
+
 **Țintă:** < 30 de minute de la instalare până la primul apel interceptat. **Metoda din SRS:** cronometrarea sesiunilor de integrare.
 
 ## Pregătire

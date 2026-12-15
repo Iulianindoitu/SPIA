@@ -59,9 +59,9 @@
 
 | Cerință | Țintă | Stare | Rezultat și dovadă |
 |---|---|---|---|
-| RNF01 latența suplimentară | medie < 200 ms, p95 < 400 ms, pe setul de evaluare | ⚠️ | Pe set (S1+S2, toate detectoarele active): **medie 22–26 ms, p95 40–50 ms** (`nfr_bench.py`). **Limitare:** la intrări de exact 2 000 de caractere, S2 ajunge la ~620–700 ms în medie, pentru că modelul de 268 MB rulează pe procesor. Soluția propusă: comparația cu Prompt Guard 2 22M (CM-09). |
+| RNF01 latența suplimentară | medie < 200 ms, p95 < 400 ms, pe setul de evaluare | ✅ (pe set) / ⚠️ (la limita de 2 000 de caractere) | Pe set (S1+S2, toate detectoarele active, 232 de intrări): **medie 16–20 ms, p95 25–34 ms** (`nfr_bench.py`, 2026-12-15). La intrările de exact 2 000 de caractere (limita superioară; nu e metoda SRS): **medie 293–354 ms, p95 360–402 ms**, după corecția din E13. Ferestrele S2 rulează una câte una; în lot, completarea la aceeași lungime făcea atenția cuantizată de 2–4 ori mai lentă (înainte: medie 621–698 ms, p95 ~1 000 ms). Mai rapid de atât doar cu un model mai mic (Prompt Guard 2 22M, CM-09). |
 | RNF02 interfața răspunde < 100 ms | | ✅ | analiza și inferența rulează în afara firului interfeței (servicii asincrone, `asyncio.to_thread`); smoke |
-| RNF03 5 cereri simultane, medie < 200 ms | | ✅ | `test_nonfunctional.py::test_rnf03_*`; măsurat cu S2 pe scenariile setului: **medie 151 ms, p95 220 ms, 0 erori** |
+| RNF03 5 cereri simultane, medie < 200 ms | | ✅ | `test_nonfunctional.py::test_rnf03_*`; măsurat cu S2 pe scenariile setului: **medie 88 ms, p95 128 ms, 0 erori** (E13; înainte 151 / 220 ms) |
 | RNF04 clasificator pe procesor, < 1 GB în plus | | ⚠️ | rulează pe procesor; modelul ales e Horizon-Labs small (CM-09), nu varianta de 22M din SRS; memoria măsurată în E5 (`PROJECT_CONTEXT.md`) |
 | RNF05 fereastra în < 10 s | | ✅ | **4,5–7,5 s** (3 porniri, `nfr_bench.py --only rnf05`); S2 se încarcă în fundal, analizele îl așteaptă (`test_classifier_loading.py`) |
 | RNF06 fail-closed | 100% erori → ERROR | ✅ | `test_pipeline.py::test_detector_failure_is_fail_closed_rnf06`, `test_classifier_detector.py` |
@@ -75,8 +75,8 @@
 | RNF14 instrumente nedeclarate refuzate | | ✅ | `test_toolguard.py`, `test_demo_mode.py` (și în modul demonstrativ) |
 | RNF15 mascare și retenție de 30 de zile | | ✅ | `test_protection.py`, `test_retention.py` |
 | RNF16 Rd ≥ 90%, Rf < 5% | | ✅ (cu S3) / ⚠️ (fără S3) | **Cu S3 (E12), set extern `spia-ext-v1`, partea test (628 atacuri, 934 benigne), `balanced-4` S1+S2+S3 cu scanarea în profunzime a conținutului extern: Rd 93,3% [91,1–95,0], Rf 2,9% [2,0–4,2]; ambele ținte atinse, cu tot intervalul.** Cumulat cu setul manual (704 + 998): Rd 93,9% [91,9–95,4], Rf 3,4% [2,4–4,7]. Setul manual singur: Rd 98,7%, Rf 10,9% [5,4–20,9] (neatins, alarmele false vin din S1/S2 pe cazurile-limită scrise anume). Costul: S3 rulează în afara bugetului RNF01 (medie 4,0 s, p95 16 s pe procesor, pe setul extern), deci e oprit implicit. Fără S3 (S1+S2, `balanced-3`): Rd 87,3% [84,4–89,6], Rf 2,5% [1,6–3,7]. Rapoarte: `reports/stage11/`, `reports/stage12/` |
-| RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ | protocolul, sarcinile și chestionarul: `docs/studies/SUS.md`; calculul: `scripts/study_score.py sus`. Sesiunile cu oameni nu sunt făcute |
-| RNF18 integrare < 30 min | | ⏳ | ghidul `docs/INTEGRATION.md`, protocolul `docs/studies/INTEGRARE.md`, calculul `scripts/study_score.py integration`. Sesiunile nu sunt făcute |
+| RNF17 SUS ≥ 75, ≥ 5 utilizatori | | ⏳ (instrumentul e gata) | **Aplicația conduce sesiunea** (Setări → Studii cu utilizatori, E13): sarcinile bifate de moderator, chestionarul SUS completat de participant în aplicație, scorul, media și IC 95% calculate pe loc, iar rezultatele se scriu în `Documents\SPIA-studii\sus-results.csv` (citit și de `scripts/study_score.py sus`). Protocolul: `docs/studies/SUS.md`. **Lipsesc doar sesiunile cu cel puțin 5 oameni.** |
+| RNF18 integrare < 30 min | | ⏳ (instrumentul e gata) | **Cronometrul din aplicație** (Setări → Studii → Integrare, E13) se oprește singur la primul apel interceptat al agentului participantului (ingest sau apel de unealtă, din înregistrările SPIA). Rezultatele: `integration-results.csv`, citit de `scripts/study_score.py integration`. Ghidul: `docs/INTEGRATION.md`; protocolul: `docs/studies/INTEGRARE.md`. **Lipsesc doar sesiunile (cel puțin 3).** |
 | RNF19 aprobare în ≤ 2 acțiuni | | ✅ | ecranul Aprobări: un clic (comentariul e opțional); `ApprovalsScreen.test.tsx` |
 | RNF20 explicație la 100% din deciziile restrictive | | ✅ | `test_pipeline.py::test_decision_is_explained_rnf20` |
 | RNF21 română, două teme, contrast ≥ 4,5:1 | | ✅ | `src/test/contrast.test.ts` pe culorile reale ale temei, inclusiv fundalurile colorate; `src/test/i18n.test.ts` |
@@ -93,6 +93,6 @@
 ## Ce rămâne
 
 1. **RNF16 (Must):** atinsă pe setul extern **numai cu S3** (E12), care costă secunde pe document. De discutat cu coordonatorul dacă ținta se raportează pentru configurația cu S3 sau pentru S1+S2 (Rd 87,3%). Pe setul manual Rf rămâne 10,9% (cazuri-limită). Mai rămâne AgentDojo.
-2. **RNF17 și RNF18 (Must):** testul SUS și sesiunile de integrare cronometrate, cu oameni reali; protocoalele și scriptul de calcul sunt gata (`docs/studies/`).
-3. **Latența S2 pe texte lungi (limitarea de la RNF01):** comparația cu Prompt Guard 2 22M (modelul cere acceptarea licenței pe Hugging Face).
+2. **RNF17 și RNF18 (Must):** instrumentele sunt în aplicație (Setări → Studii cu utilizatori). Rămân sesiunile cu oameni: cel puțin 5 pentru SUS și cel puțin 3 pentru integrare.
+3. **RNF01 la limita de 2 000 de caractere:** după E13, medie ~300 ms și p95 ~360–400 ms (pe set: 16–20 ms). Pentru mai mult: comparația cu Prompt Guard 2 22M (cere acceptarea licenței pe Hugging Face).
 4. **Could:** RF20 (MCP), RF39 (AgentDojo).

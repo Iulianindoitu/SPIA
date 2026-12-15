@@ -1,5 +1,7 @@
 # Studiul de utilizabilitate SUS (RNF17)
 
+> **Din aplicație (E13):** Setări → **Studii cu utilizatori** → fila SUS. Moderatorul bifează sarcinile și notează blocajele, apoi dă calculatorul participantului pentru chestionar. Scorul apare imediat, iar rândul se adaugă în `Documents\SPIA-studii\sus-results.csv` (alt dosar: `SPIA_STUDY_DIR`). Sarcinile ajung în `sus-tasks.csv`. Același dosar adună toți participanții, chiar dacă fiecare are dosarul lui de date. Fila Rezultate arată media, IC 95% și dacă RNF17 e îndeplinită.
+
 **Țintă:** scor SUS mediu ≥ 75, la minimum 5 participanți (dezvoltatori și analiști de securitate). **Metoda din SRS:** chestionarul SUS completat după un set de sarcini standard.
 
 ## 1. Pregătire (o dată)

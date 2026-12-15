@@ -65,6 +65,10 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 - Fiecare schimbare de politică intră în jurnal, cu versiunea veche și cea nouă.
 - **Judecătorul S3** (modelul local) e oprit implicit în profilul echilibrat, pentru că fiecare decizie costă secunde. Se pornește din editor, cu `judge: enabled: true`. Judecă deciziile WARN și, cu `judge.sources` (de exemplu `[email, document, web, tool_result]`), tot conținutul extern din acele surse, chiar dacă S1 și S2 l-ar lăsa să treacă („scanare în profunzime”). Poate doar să înăsprească decizia. Costul pe procesor e de câteva secunde pentru fiecare document sau e-mail.
 
+## 6b. Studii cu utilizatori
+
+**Setări → Studii cu utilizatori** conduce sesiunile cerute de SRS. Fila **SUS** are sarcinile bifate de moderator și chestionarul de 10 afirmații, completat de participant. Fila **Integrare** are un cronometru care se oprește singur la primul apel interceptat al agentului participantului. Fila **Rezultate** arată media, intervalul de încredere și dacă țintele (SUS ≥ 75 la 5 participanți; fiecare integrare sub 30 de minute) sunt atinse. Rezultatele se adaugă în `Documents\SPIA-studii` (sau în dosarul din `SPIA_STUDY_DIR`), în formatul citit de `scripts/study_score.py`.
+
 ## 7. Jurnalul de audit
 
 Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Jurnal → Verifică lanțul**. Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
