@@ -20,11 +20,12 @@ import { PlaceholderScreen } from './screens/PlaceholderScreen'
 import { PoliciesScreen } from './screens/PoliciesScreen'
 import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { StudyScreen } from './screens/StudyScreen'
 
 // The lab is loaded on first use: it keeps the start-up bundle small.
 const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
 
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings'])
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings', 'study'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -115,6 +116,7 @@ export default function App() {
           {screen === 'policies' && <PoliciesScreen />}
           {screen === 'models' && <ModelsScreen />}
           {screen === 'settings' && <SettingsScreen />}
+          {screen === 'study' && <StudyScreen />}
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
           </div>
         </ErrorBoundary>

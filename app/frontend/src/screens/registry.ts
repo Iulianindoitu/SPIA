@@ -7,6 +7,7 @@ import {
   Scale,
   Settings,
   Boxes,
+  Users,
   Workflow,
 } from 'lucide-react'
 
@@ -19,12 +20,15 @@ export type ScreenId =
   | 'lab'
   | 'models'
   | 'settings'
+  | 'study'
 
 export interface ScreenDef {
   id: ScreenId
   icon: LucideIcon
   /** Stage (ARCHITECTURE §15) in which the screen is implemented. */
   stage: number
+  /** Not in the sidebar: opened from another screen (the studies, from Settings). */
+  hidden?: boolean
 }
 
 // Order follows SRS table 2.2 and the wireframes.
@@ -37,6 +41,7 @@ export const SCREENS: readonly ScreenDef[] = [
   { id: 'lab', icon: Beaker, stage: 4 },
   { id: 'models', icon: Boxes, stage: 1 },
   { id: 'settings', icon: Settings, stage: 1 },
+  { id: 'study', icon: Users, stage: 13, hidden: true },
 ]
 
 export function screenFromHash(hash: string): ScreenId {

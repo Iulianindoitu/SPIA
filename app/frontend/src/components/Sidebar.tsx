@@ -36,7 +36,7 @@ export function Sidebar({ active, provider, theme, onToggleTheme, pendingApprova
 
       <nav aria-label="SPIA" className="flex-1 overflow-y-auto px-3">
         <ul className="space-y-1">
-          {SCREENS.map(({ id, icon: Icon }, i) => {
+          {SCREENS.filter((s) => !s.hidden).map(({ id, icon: Icon }, i) => {
             const current = id === active
             return (
               <li key={id} className="animate-fade-up" style={{ animationDelay: `${i * 40}ms` }}>

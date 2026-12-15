@@ -46,6 +46,15 @@ export function SettingsScreen() {
           {t('onboarding.open')}
         </button>
       </div>
+      <div className="flex items-center justify-between gap-4 card p-5 text-sm">
+        <span>
+          <span className="font-medium">{t('study.title')}</span>
+          <span className="block text-xs text-muted">{t('study.settingsIntro')}</span>
+        </span>
+        <a href="#/study" className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-surface-2">
+          {t('study.open')}
+        </a>
+      </div>
       <ResourcesPanel />
       <AuditPanel />
     </section>

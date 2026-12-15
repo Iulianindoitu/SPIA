@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     ollama_timeout_s: float = Field(default=5.0, gt=0)
     frontend_dist: Path = _DEFAULT_FRONTEND_DIST
     data_dir: Path = Field(default_factory=_default_data_dir)
+    # User studies (RNF17, RNF18): results of ALL participants, outside the data folder,
+    # which the protocol renews for every participant.
+    study_dir: Path = Field(default_factory=lambda: Path.home() / "Documents" / "SPIA-studii")
 
     # Chat (stage 2)
     chat_model: str = "gemma4:12b-it-qat"

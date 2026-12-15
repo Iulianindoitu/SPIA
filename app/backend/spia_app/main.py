@@ -28,6 +28,7 @@ from spia_app.api import feedback as feedback_api
 from spia_app.api import insights as insights_api
 from spia_app.api import onboarding as onboarding_api
 from spia_app.api import providers as providers_api
+from spia_app.api import study as study_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
 from spia_app.security import new_token
@@ -41,6 +42,7 @@ from spia_app.services.policy_editor import PolicyEditor
 from spia_app.services.preferences import PreferenceStore
 from spia_app.services.protection import Protection
 from spia_app.services.providers import ProviderRegistry
+from spia_app.services.study import StudyService
 from spia_app.storage.agents_repo import AgentRepository
 from spia_app.storage.attachments_repo import AttachmentRepository
 from spia_app.storage.audit_repo import AuditLog, load_or_create_key
@@ -166,6 +168,7 @@ def create_app(
     app.state.demo_mode = demo_mode
     app.state.insights = InsightsService(db)
     app.state.feedback = FeedbackRepository(db)
+    app.state.study = StudyService(settings.study_dir, db)
     app.state.audit = audit_log
     app.state.runs = runs
     app.state.attachments = attachments
@@ -216,6 +219,7 @@ def create_app(
     app.include_router(providers_api.router, prefix=API_PREFIX)
     app.include_router(onboarding_api.router, prefix=API_PREFIX)
     app.include_router(feedback_api.router, prefix=API_PREFIX)
+    app.include_router(study_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

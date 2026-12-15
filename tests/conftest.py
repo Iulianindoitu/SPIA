@@ -97,6 +97,7 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         frontend_dist=tmp_path / "no-dist",
         data_dir=tmp_path / "data",
+        study_dir=tmp_path / "studies",  # never the developer's Documents folder
         secrets="memory",
         s3_enabled=False,  # never call the real local model from the test suite
     )

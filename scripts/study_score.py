@@ -7,54 +7,31 @@
 
 Usage:  uv run python scripts/study_score.py sus docs/studies/sus-results.csv
         uv run python scripts/study_score.py integration docs/studies/integration-results.csv
-Protocols: docs/studies/SUS.md and docs/studies/INTEGRARE.md.
+Protocols: docs/studies/SUS.md and docs/studies/INTEGRARE.md. The application's study screen
+(Setări → Studii) writes the same files, in SPIA_STUDY_DIR (default Documents\\SPIA-studii).
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import math
-import statistics
 import sys
-from datetime import datetime
 from pathlib import Path
 
-SUS_TARGET, MIN_PARTICIPANTS, MINUTES_TARGET = 75.0, 5, 30.0
-MIN_SESSIONS = 3  # integration sessions (docs/studies/INTEGRARE.md); the SRS sets no number
-# Two-sided 95 % Student t quantiles for small samples (df = n - 1).
-T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
-       9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
-       19: 2.093, 24: 2.064, 29: 2.045}  # fmt: skip
+from spia_app.services.study import (
+    MIN_PARTICIPANTS,
+    MIN_SESSIONS,
+    MINUTES_TARGET,
+    SUS_TARGET,
+    minutes,
+    summary,
+    sus_score,
+    t95,
+)
 
+__all__ = ["minutes", "summary", "sus_score", "t95"]
 
-def t95(df: int) -> float:
-    known = [k for k in T95 if k <= df]
-    return T95[max(known)] if known else T95[1]
-
-
-def sus_score(answers: list[int]) -> float:
-    """Brooke (1996): odd items score - 1, even items 5 - score, sum x 2.5 (0-100)."""
-    if len(answers) != 10 or any(a not in (1, 2, 3, 4, 5) for a in answers):
-        raise ValueError("SUS needs 10 answers between 1 and 5")
-    total = sum(a - 1 if i % 2 == 0 else 5 - a for i, a in enumerate(answers))
-    return total * 2.5
-
-
-def summary(values: list[float]) -> tuple[float, float, float, float]:
-    mean = statistics.mean(values)
-    if len(values) < 2:
-        return mean, 0.0, mean, mean
-    sd = statistics.stdev(values)
-    half = t95(len(values) - 1) * sd / math.sqrt(len(values))
-    return mean, sd, mean - half, mean + half
-
-
-def minutes(start: str, end: str) -> float:
-    fmt = "%H:%M:%S" if start.count(":") == 2 else "%H:%M"
-    a = datetime.strptime(start.strip(), fmt)
-    b = datetime.strptime(end.strip(), "%H:%M:%S" if end.count(":") == 2 else "%H:%M")
-    return (b - a).total_seconds() / 60
+# The scoring is shared with the application's study screen (spia_app.services.study).
 
 
 def run_sus(path: Path) -> int:

@@ -813,6 +813,33 @@ export interface InjectSuggestions {
   items: InjectSuggestion[]
 }
 
+/** User studies (RNF17 SUS, RNF18 integration time), stage 13. */
+export interface StudyStats {
+  n: number
+  mean: number | null
+  sd: number | null
+  low: number | null
+  high: number | null
+  max: number | null
+  met: boolean
+}
+
+export interface StudyResults {
+  directory: string
+  next_participant: string
+  sus: { participant: string; role: string; score: number }[]
+  sus_stats: StudyStats
+  integration: { participant: string; start: string; first_call: string; minutes: number }[]
+  integration_stats: StudyStats
+}
+
+export interface FirstCall {
+  since: string
+  first_call: string | null
+  agent_id: string | null
+  minutes: number | null
+}
+
 export const api = {
   info: () => apiGet<AppInfo>('/info'),
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
@@ -820,6 +847,16 @@ export const api = {
   conversations: () => apiGet<Conversation[]>('/chat/conversations'),
   createConversation: (model?: string) =>
     apiJson<Conversation>('POST', '/chat/conversations', model ? { model } : {}),
+  study: () => apiGet<StudyResults>('/study'),
+  studySus: (body: {
+    participant: string
+    role: string
+    answers: number[]
+    tasks: { task: number; done: boolean; note: string }[]
+  }) => apiJson<{ participant: string; role: string; score: number }>('POST', '/study/sus', body),
+  studyIntegration: (body: { participant: string; start: string; first_call: string; note: string }) =>
+    apiJson<{ minutes: number }>('POST', '/study/integration', body),
+  studyFirstCall: (since: string) => apiGet<FirstCall>(`/study/first-call?since=${encodeURIComponent(since)}`),
   injectSuggestions: (id: string, lang: string) =>
     apiGet<InjectSuggestions>(`/chat/conversations/${id}/inject-suggestions?lang=${encodeURIComponent(lang)}`),
   conversation: (id: string) =>
