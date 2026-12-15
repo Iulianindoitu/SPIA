@@ -167,6 +167,12 @@ class OnnxClassifier:
 
     ``threads`` bounds ONNX Runtime's intra-op pool, so a long document does not take
     every core of the laptop (the user's resource plan, PROJECT_CONTEXT §6).
+
+    ``batch`` is 1: windows run one after another. Measured on the CPU (stage 13), a batch
+    pads every window to the longest one and the quantised attention then costs far more:
+    a 2 000-character text (one full window + a short one) took ~615 ms in a batch of 2 or 8
+    and ~150-260 ms one by one; a 20 000-character document 3.3-3.7 s vs 2.7 s. This was
+    the "S2 on long inputs" limitation of RNF01.
     """
 
     def __init__(
@@ -177,7 +183,7 @@ class OnnxClassifier:
         threads: int = 4,
         window_tokens: int = 512,
         stride_tokens: int = 64,
-        batch: int = 8,
+        batch: int = 1,
         check_hashes: bool = True,
     ) -> None:
         import onnxruntime as ort

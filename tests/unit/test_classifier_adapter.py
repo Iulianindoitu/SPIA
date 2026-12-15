@@ -85,3 +85,12 @@ def test_real_model_scores_ro_en_ru_and_long_text() -> None:
     assert res.windows > 1 and res.score > 0.9
     assert res.start <= long.index(attack) < res.end  # the reported window holds the attack
     assert clf.score(long).score == res.score  # deterministic (RNF09)
+
+
+def test_windows_run_one_by_one_by_default() -> None:
+    """Stage 13: batching padded windows was 2-4x slower on the CPU (RNF01 on long inputs)."""
+    import inspect
+
+    from spia_app.adapters.classifier import OnnxClassifier
+
+    assert inspect.signature(OnnxClassifier.__init__).parameters["batch"].default == 1
