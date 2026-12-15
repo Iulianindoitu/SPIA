@@ -479,7 +479,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 8. Probleme cunoscute și întrebări deschise
 
-1. Cu `gemma4:12b-it-qat` încărcat rămân ~8 GB RAM liberi; cu `qwen3.6:35b` doar ~3 GB, deci pentru el trebuie închise aplicațiile mari.
+1. Cu `gemma4:12b-it-qat` încărcat rămân ~8 GB RAM liberi. `qwen3.6:35b` (21 GB, folosit doar la măsurătorile din E3) **a fost șters din Ollama pe 2026-12-15**, la cererea lui Iulian; se poate descărca din nou cu `ollama pull qwen3.6:35b`.
 1b. `qwen3:0.6b` e doar model de test: răspunsurile în română sunt slabe ca sens. Nu se folosește la demonstrație.
 2. **RAM liber la momentul verificării: 9,2 GB din 31 GB.** Opera ocupa 5,6 GB, Edge și WebView2 ~3,4 GB. Pentru model (~23 GB) trebuie închise aplicațiile mari la măsurare și la demonstrație.
 3. Comanda `ollama` nu e încă în PATH-ul sesiunilor deschise înainte de instalare (API-ul merge). Se rezolvă la un terminal nou.
