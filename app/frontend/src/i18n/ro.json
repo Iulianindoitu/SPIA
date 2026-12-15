@@ -452,6 +452,7 @@
     "quarantine": "Carantină",
     "release": "Eliberează",
     "s3On": "activ",
+    "s3Deep": "scanare în profunzime: {{sources}}",
     "honeypotLabel": "mod capcană"
   },
   "dashboard": {

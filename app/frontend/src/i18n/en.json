@@ -452,6 +452,7 @@
     "quarantine": "Quarantine",
     "release": "Release",
     "s3On": "active",
+    "s3Deep": "deep scan: {{sources}}",
     "honeypotLabel": "honeypot"
   },
   "dashboard": {

@@ -188,6 +188,7 @@ def test_policy_switch_and_invalid_profile(settings: Settings, tmp_path: Path) -
         view = api.get("/api/v1/policies", headers=UI).json()
         assert view["active"] == "balanced" and len(view["tools"]) == 7
         assert view["tool_decisions"]["external"]["untrusted"] == "REVIEW"
+        assert view["s3_sources"] == ["email", "document", "web", "tool_result"]  # stage 12
         strict = api.put("/api/v1/policies/active", json={"profile": "strict"}, headers=UI)
         assert strict.json()["version"] == "strict-4"
         assert call(api, "send_email", EMAIL, [])["state"] == "pending"  # strict: clean external

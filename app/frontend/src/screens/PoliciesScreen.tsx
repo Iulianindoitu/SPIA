@@ -127,7 +127,11 @@ function Profiles({
           block: policy.thresholds.untrusted?.block,
         })}{' '}
         · S2: {policy.s2_active ? t('classifier.state_ready') : t('policies.s2Off')} · S3:{' '}
-        {policy.s3_enabled ? t('policies.s3On') : t('policies.s2Off')} · {t('policies.honeypotLabel')}:{' '}
+        {policy.s3_enabled ? t('policies.s3On') : t('policies.s2Off')}
+        {policy.s3_enabled && policy.s3_sources?.length
+          ? ` (${t('policies.s3Deep', { sources: policy.s3_sources.join(', ') })})`
+          : ''}{' '}
+        · {t('policies.honeypotLabel')}:{' '}
         {policy.honeypot ? t('policies.s3On') : t('policies.s2Off')}
       </p>
     </Card>

@@ -149,6 +149,7 @@ class PolicyView(BaseModel):
     approval_timeout_s: int | None
     s2_active: bool
     s3_enabled: bool = False
+    s3_sources: list[str] = []  # S3 deep scan (stage 12)
     honeypot: bool = False
 
 
@@ -182,6 +183,7 @@ def _view(protection: Protection) -> PolicyView:
         approval_timeout_s=tools.approval_timeout_s if tools else None,
         s2_active=protection.scorer is not None,
         s3_enabled=policy.judge.enabled and protection.judge is not None,
+        s3_sources=[s.value for s in policy.judge.sources],
         honeypot=bool(tools and tools.honeypot),
     )
 

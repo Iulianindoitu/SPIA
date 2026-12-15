@@ -65,6 +65,15 @@ describe('PoliciesScreen', () => {
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/agents/demo-agent/kill'))).toBe(true)
   })
 
+  it('shows the S3 deep-scan sources when the judge is on', async () => {
+    const deep = { ...POLICY, s3_enabled: true, s3_sources: ['email', 'document'] }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/policies') ? json(deep) : json([]),
+    )
+    render(<PoliciesScreen />)
+    expect(await screen.findByText(/scanare în profunzime: email, document/)).toBeInTheDocument()
+  })
+
   it('keeps the previous policy when a profile is invalid', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)

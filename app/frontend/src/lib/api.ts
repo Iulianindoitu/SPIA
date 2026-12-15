@@ -685,6 +685,7 @@ export interface PolicyView {
   approval_timeout_s: number | null
   s2_active: boolean
   s3_enabled: boolean
+  s3_sources?: string[]
   honeypot: boolean
 }
 
