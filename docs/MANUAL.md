@@ -62,6 +62,7 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 - **Profiluri:** permisiv (mai puține blocări), echilibrat (implicit), strict (orice scriere sau comunicare externă cere aprobare).
 - **Editorul de politici** validează orice modificare pe toate profilurile înainte de salvare și arată fișierul și linia erorii. Versiunea veche se păstrează, iar politica activă se reîncarcă imediat.
 - Fiecare schimbare de politică intră în jurnal, cu versiunea veche și cea nouă.
+- **Judecătorul S3** (modelul local) e oprit implicit în profilul echilibrat, pentru că fiecare decizie costă secunde. Se pornește din editor, cu `judge: enabled: true`. Judecă deciziile WARN și, cu `judge.sources` (de exemplu `[email, document, web, tool_result]`), tot conținutul extern din acele surse, chiar dacă S1 și S2 l-ar lăsa să treacă („scanare în profunzime”). Poate doar să înăsprească decizia. Costul pe procesor e de câteva secunde pentru fiecare document sau e-mail.
 
 ## 7. Jurnalul de audit
 

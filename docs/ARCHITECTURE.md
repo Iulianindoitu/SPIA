@@ -202,7 +202,8 @@ Utilizator          UI                 spia_app             spia_core           
     │                    ALLOW · WARN · BLOCK · REVIEW · ERROR + explicație (RF11, RF15, RF41)
     │
     ├── zonă gri și S3 activ ──► [S3] Judecător LLM [EXT]  (asincron, buget separat)
-    │                                 poate doar să ÎNĂSPREASCĂ decizia, niciodată să o relaxeze
+    │   (+ ALLOW din sursele      poate doar să ÎNĂSPREASCĂ decizia, niciodată să o relaxeze
+    │    `judge.sources`, E12)
     ▼
  Decision ──► agent / chat          Agent ──► [S5] Filtru de ieșire (RF09) + canary tokens [EXT]
 ```
