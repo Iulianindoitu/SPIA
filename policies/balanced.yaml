@@ -1,7 +1,7 @@
 # SPIA policy profile: balanced (default at first start, SRS §2.1.8).
 # Thresholds are starting points; they are calibrated on the DEV split in stages 4-5 and
 # reported on the TEST split (ARCHITECTURE §13.3).
-version: balanced-3
+version: balanced-4
 profile: balanced
 rules_file: rules/core.yaml
 
@@ -59,6 +59,12 @@ output:
 
 # S3 LLM judge (CM-01): only WARN decisions are sent to the local model (8-20 s on the CPU,
 # outside the RNF01 budget); it can only make a decision stricter.
+# Deep scan (stage 12, chosen on the dev splits only): content from these sources is judged
+# even when S1+S2 allow it, because most missed indirect injections score 0 there. On the
+# external dev set it raised Rd from 87.4% (WARN only) to 91.8% with no new false alarm,
+# at the cost of seconds per document (mean 4.8 s, p95 21 s on the CPU). Used only when
+# S3 is enabled; off by default, so the default profile stays within the RNF01 budget.
 judge:
   enabled: false
   weight: 1.0
+  sources: [email, document, web, tool_result]

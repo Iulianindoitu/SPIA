@@ -73,17 +73,17 @@ def test_invalid_edit_is_refused_with_file_and_line(api: TestClient) -> None:
 
 def test_valid_edit_applies_at_once(api: TestClient, settings: Settings, tmp_path: Path) -> None:
     f = file(api, "balanced.yaml")
-    edited = f["content"].replace("version: balanced-3", "version: balanced-3a")
+    edited = f["content"].replace("version: balanced-4", "version: balanced-4a")
     saved = api.put(
         "/api/v1/policies/files",
         params={"name": "balanced.yaml"},
         json={"content": edited, "base_sha256": f["sha256"]},
         headers=UI,
     ).json()
-    assert saved["ok"] and saved["profiles"]["balanced"] == "balanced-3a"
-    assert api.get("/api/v1/policies", headers=UI).json()["version"] == "balanced-3a"
+    assert saved["ok"] and saved["profiles"]["balanced"] == "balanced-4a"
+    assert api.get("/api/v1/policies", headers=UI).json()["version"] == "balanced-4a"
     backups = list((tmp_path / "policies" / ".history").glob("balanced.yaml.*.yaml"))
-    assert len(backups) == 1 and "version: balanced-3\n" in backups[0].read_text(encoding="utf-8")
+    assert len(backups) == 1 and "version: balanced-4\n" in backups[0].read_text(encoding="utf-8")
     # Someone saved meanwhile: the old base is refused instead of overwriting their change.
     stale = api.put(
         "/api/v1/policies/files",
