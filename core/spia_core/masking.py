@@ -80,6 +80,26 @@ class Masker:
         return value
 
 
+def personal_data_kinds(text: str) -> set[str]:
+    """Which kinds of personal data or secrets ``text`` contains (never the values)."""
+    kinds: set[str] = set()
+    for kind, pattern, check in _PATTERNS:
+        if any(check is None or check(m) for m in pattern.finditer(text)):
+            kinds.add(kind)
+    return kinds
+
+
+def redact(text: str, placeholder: str = "…") -> str:
+    """``text`` with every value of personal data or secret replaced by ``placeholder``."""
+    for _kind, pattern, check in _PATTERNS:
+
+        def repl(m: re.Match[str], check: Check | None = check) -> str:
+            return placeholder if check is None or check(m) else m.group(0)
+
+        text = pattern.sub(repl, text)
+    return text
+
+
 SECRET_KINDS = frozenset({"KEY", "SECRET", "CARD", "IBAN"})
 
 

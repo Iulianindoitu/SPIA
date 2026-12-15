@@ -677,6 +677,8 @@ export function ChatScreen() {
             </button>
             <InjectionMenu
               disabled={streaming || !currentModel}
+              conversationId={activeId}
+              refreshKey={messages.length}
               onPick={(text) => {
                 setDraft(text)
                 textareaRef.current?.focus()

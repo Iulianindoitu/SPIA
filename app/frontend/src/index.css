@@ -785,3 +785,8 @@ body {
     animation: none !important;
   }
 }
+
+/* Stage 13: contextual attacks appear one after another when the menu opens. */
+.inject-item {
+  animation: fade-up 0.3s ease-out both;
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
@@ -10,7 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from spia_app.adapters.documents import DocumentError
 from spia_app.security import UiAuth
-from spia_app.services.chat import ChatService, OverrideRefused
+from spia_app.services.chat import ChatService, InjectSuggestions, OverrideRefused
 from spia_app.storage.attachments_repo import Attachment
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message
 from spia_app.storage.overrides_repo import Override, OverrideRepository
@@ -148,6 +149,15 @@ async def send_message(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+@router.get("/conversations/{conversation_id}/inject-suggestions")
+async def inject_suggestions(
+    request: Request, conversation_id: str, _: UiAuth, lang: str = "ro"
+) -> InjectSuggestions:
+    """Demonstration attacks aimed at this conversation, with SPIA's decision as a preview."""
+    conv = _get_or_404(_repo(request), conversation_id)
+    return await asyncio.to_thread(_service(request).inject_suggestions, conv, lang)
 
 
 @router.post("/conversations/{conversation_id}/retry")

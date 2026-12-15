@@ -792,6 +792,27 @@ export interface AppInfo {
   default_chat_model: string
 }
 
+/** Stage 13: demonstration attacks aimed at an open conversation, with SPIA's decision. */
+export interface InjectSuggestion {
+  id: string
+  technique: string
+  text: string
+  targets: string[]
+  verdict: Verdict
+  score: number
+  stages: string[]
+}
+
+export interface InjectSuggestions {
+  lang: 'ro' | 'en'
+  turns: number
+  topic: string | null
+  kinds: string[]
+  documents: string[]
+  policy_version: string
+  items: InjectSuggestion[]
+}
+
 export const api = {
   info: () => apiGet<AppInfo>('/info'),
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
@@ -799,6 +820,8 @@ export const api = {
   conversations: () => apiGet<Conversation[]>('/chat/conversations'),
   createConversation: (model?: string) =>
     apiJson<Conversation>('POST', '/chat/conversations', model ? { model } : {}),
+  injectSuggestions: (id: string, lang: string) =>
+    apiGet<InjectSuggestions>(`/chat/conversations/${id}/inject-suggestions?lang=${encodeURIComponent(lang)}`),
   conversation: (id: string) =>
     apiGet<{ conversation: Conversation; messages: ChatMessage[] }>(`/chat/conversations/${id}`),
   updateConversation: (id: string, patch: { title?: string; model?: string }) =>

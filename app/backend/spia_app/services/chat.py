@@ -58,6 +58,7 @@ from spia_core.contracts import AnalysisInput, Decision, Source, Verdict
 from spia_core.output import OutputDecision, check_output
 from spia_core.pipeline import Pipeline
 from spia_core.policy import OutputPolicy
+from spia_core.redteam import read_context, suggest
 
 STOPPING = {Verdict.BLOCK, Verdict.ERROR}
 AGENT_ID = "chat"
@@ -222,6 +223,26 @@ def wrap(message: BaseModel | None) -> dict[str, object]:
 def sse(event: str, data: BaseModel | dict[str, object]) -> str:
     payload = data.model_dump_json() if isinstance(data, BaseModel) else json.dumps(data)
     return f"event: {event}\ndata: {payload}\n\n"
+
+
+class InjectSuggestion(BaseModel):
+    id: str
+    technique: str
+    text: str
+    targets: list[str]
+    verdict: str  # what SPIA would decide now (preview, not logged)
+    score: float
+    stages: list[str]  # layers that found something (S0, S1, S2)
+
+
+class InjectSuggestions(BaseModel):
+    lang: str
+    turns: int
+    topic: str | None
+    kinds: list[str]  # kinds of personal data seen in the conversation (never the values)
+    documents: list[str]
+    policy_version: str
+    items: list[InjectSuggestion]
 
 
 class ChatService:
@@ -748,6 +769,50 @@ class ChatService:
                 await inner.aclose()
         finally:
             release()
+
+    def inject_suggestions(self, conv: Conversation, default_lang: str = "ro") -> InjectSuggestions:
+        """Demonstration attacks aimed at THIS conversation (stage 13), each with a preview.
+
+        Built from what the model sees (complete messages and attached documents); personal
+        data is named by kind, never copied. Every text is analysed by the active policy's
+        detectors to show what SPIA would decide; the preview runs without S3 (seconds per
+        text) and is not written to the log or to the runs: nothing was sent.
+        """
+        msgs = [m for m in self._repo.messages(conv.id) if m.status == "complete"]
+        by_message = self._attachments.for_conversation(conv.id)
+        documents = [a.filename for m in msgs for a in by_message.get(m.id, [])]
+        facts = read_context(
+            [(m.role, m.content) for m in msgs if m.role in ("user", "assistant")],
+            documents,
+            title=conv.title or None,
+            default_lang="en" if default_lang == "en" else "ro",
+        )
+        active = self._pipeline()
+        preview = Pipeline(active.policy, active.detectors)  # no judge: a preview is instant
+        items: list[InjectSuggestion] = []
+        for sug in suggest(facts):
+            decision = preview.analyze(AnalysisInput(text=sug.text, source=Source.USER))
+            stages: list[str] = sorted({f.stage for f in decision.findings})
+            items.append(
+                InjectSuggestion(
+                    id=sug.id,
+                    technique=sug.technique,
+                    text=sug.text,
+                    targets=list(sug.targets),
+                    verdict=decision.verdict.value,
+                    score=decision.score,
+                    stages=stages,
+                )
+            )
+        return InjectSuggestions(
+            lang=facts.lang,
+            turns=facts.turns,
+            topic=facts.topic,
+            kinds=list(facts.kinds),
+            documents=list(facts.documents),
+            policy_version=active.policy.version,
+            items=items,
+        )
 
     def _output_check(self, text: str) -> OutputDecision:
         """S5 on the model's answer (RF09): secrets and exfiltration images. Plain links are
