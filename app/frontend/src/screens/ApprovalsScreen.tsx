@@ -1,4 +1,4 @@
-import { Check, PauseCircle, X } from 'lucide-react'
+import { Check, PauseCircle, ShieldCheck, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -55,9 +55,18 @@ export function ApprovalsScreen() {
         </p>
       )}
       {pending.length === 0 ? (
-        <p className="card p-5 text-sm text-muted">
-          {t('approvals.empty')}
-        </p>
+        <div className="card flex items-center gap-4 p-5">
+          <span aria-hidden className="empty-shield grid size-11 shrink-0 place-items-center rounded-full bg-ok/10 text-ok">
+            <ShieldCheck size={22} />
+          </span>
+          <div className="text-sm">
+            <p className="font-medium">{t('approvals.empty')}</p>
+            <p className="mt-1 text-muted">{t('approvals.emptyHint')}</p>
+            <code className="mt-2 inline-block rounded bg-surface-2 px-2 py-1 text-xs">
+              .venv\Scripts\python scripts\demo_agent.py careless
+            </code>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
           {pending.map((call) => (

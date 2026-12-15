@@ -12,10 +12,12 @@ interface Props {
   provider: ProviderStatus | null
   theme: Theme
   onToggleTheme: () => void
+  /** Tool calls waiting for the administrator (stage 13): shown on the Approvals item. */
+  pendingApprovals?: number
 }
 
 /** Navigation. Effects are pure CSS (index.css: .sidebar-aurora, .nav-item, .brand-*). */
-export function Sidebar({ active, provider, theme, onToggleTheme }: Props) {
+export function Sidebar({ active, provider, theme, onToggleTheme, pendingApprovals = 0 }: Props) {
   const { t } = useTranslation()
   return (
     <aside className="sidebar-aurora flex w-60 shrink-0 flex-col border-r border-border bg-surface/90">
@@ -47,6 +49,14 @@ export function Sidebar({ active, provider, theme, onToggleTheme }: Props) {
                 >
                   <Icon aria-hidden size={18} className={current ? 'text-accent' : undefined} />
                   {t(`nav.${id}`)}
+                  {id === 'approvals' && pendingApprovals > 0 && (
+                    <span
+                      className="pending-badge ml-auto rounded-full bg-warn px-1.5 text-xs font-semibold tabular-nums text-bg"
+                      aria-label={t('approvals.pendingBadge', { count: pendingApprovals })}
+                    >
+                      {pendingApprovals}
+                    </span>
+                  )}
                 </a>
               </li>
             )

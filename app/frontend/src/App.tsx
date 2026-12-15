@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { DemoModeBanner } from './components/DemoModePanel'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -9,6 +10,7 @@ import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
+import { toast } from './lib/toast'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
@@ -53,6 +55,20 @@ function useOnboarding(): [OnboardingState | null, () => void] {
   return [state, () => setState((s) => (s ? { ...s, done: true } : s))]
 }
 
+/** Tool calls waiting for the administrator, on every screen (stage 13). A new one raises a
+ *  toast unless the Approvals screen is already open: an unanswered call expires. */
+function usePendingApprovals(screen: ScreenId): number {
+  const { t } = useTranslation()
+  const queue = usePolling(api.approvals, 4_000)
+  const count = queue.data?.length ?? 0
+  const seen = useRef(0)
+  useEffect(() => {
+    if (count > seen.current && screen !== 'approvals') toast(t('toast.approvalWaiting', { count }), 'warn')
+    seen.current = count
+  }, [count, screen, t])
+  return count
+}
+
 export default function App() {
   const screen = useHashScreen()
   const [onboarding, closeOnboarding] = useOnboarding()
@@ -61,6 +77,7 @@ export default function App() {
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
   const providers = usePolling(api.providers, 5_000)
   const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
+  const pendingApprovals = usePendingApprovals(screen)
   const def = SCREENS.find((s) => s.id === screen)
 
   return (
@@ -75,7 +92,13 @@ export default function App() {
           }}
         />
       )}
-      <Sidebar active={screen} provider={ollama} theme={theme} onToggleTheme={toggle} />
+      <Sidebar
+        active={screen}
+        provider={ollama}
+        theme={theme}
+        onToggleTheme={toggle}
+        pendingApprovals={pendingApprovals}
+      />
       <main className={`app-backdrop flex min-w-0 flex-1 flex-col ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <DemoModeBanner />
         <ErrorBoundary key={`${screen}-${generation}`}>

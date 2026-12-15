@@ -748,3 +748,40 @@ body {
 .retry-btn:hover:not(:disabled) svg {
   transform: rotate(-200deg);
 }
+
+/* Stage 13: pending approvals badge in the sidebar, empty-state shield. */
+.pending-badge {
+  animation: badge-pop 0.35s ease-out, pending-ring 1.8s ease-out 0.35s infinite;
+}
+
+@keyframes pending-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.empty-shield {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 25%, transparent);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending-badge,
+  .empty-shield {
+    animation: none !important;
+  }
+}
