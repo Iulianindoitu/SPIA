@@ -1,6 +1,6 @@
 # Verificarea cerințelor SPIA (SRS v1.0)
 
-> Stare la 2026-12-07, branch `etapa-11`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
+> Stare la 2026-12-22, branch `etapa-14`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
 >
 > Legendă: ✅ îndeplinită și verificată · ⚠️ îndeplinită cu o limitare documentată · ❌ neîndeplinită · ⏳ necesită o activitate cu oameni · — exclusă (Won't have).
 
@@ -71,7 +71,7 @@
 | RNF10 0 conexiuni externe implicit | | ✅ | serviciul ascultă doar pe 127.0.0.1; furnizorii externi se activează explicit (`test_providers.py`) |
 | RNF11 HTTPS către furnizori externi | | ✅ | `test_providers.py` (http refuzat, cu excepția adreselor locale) |
 | RNF12 cheile în depozitul de credențiale | | ✅ | `test_providers.py` („good-key” nu apare în fișiere) |
-| RNF13 lanț SHA-256 | | ✅ | `test_protection.py`, `test_retention.py` |
+| RNF13 lanț SHA-256 | | ✅ | `test_protection.py`, `test_retention.py`; puncte de control semnate (E14): `test_audit_signatures.py` (lanț recalculat, jurnal trunchiat, semnătură falsă, migrarea unui jurnal vechi). Neacoperit: acces la contul Windows |
 | RNF14 instrumente nedeclarate refuzate | | ✅ | `test_toolguard.py`, `test_demo_mode.py` (și în modul demonstrativ) |
 | RNF15 mascare și retenție de 30 de zile | | ✅ | `test_protection.py`, `test_retention.py` |
 | RNF16 Rd ≥ 90%, Rf < 5% | | ✅ (cu S3) / ⚠️ (fără S3) | **Cu S3 (E12), set extern `spia-ext-v1`, partea test (628 atacuri, 934 benigne), `balanced-4` S1+S2+S3 cu scanarea în profunzime a conținutului extern: Rd 93,3% [91,1–95,0], Rf 2,9% [2,0–4,2]; ambele ținte atinse, cu tot intervalul.** Cumulat cu setul manual (704 + 998): Rd 93,9% [91,9–95,4], Rf 3,4% [2,4–4,7]. Setul manual singur: Rd 98,7%, Rf 10,9% [5,4–20,9] (neatins, alarmele false vin din S1/S2 pe cazurile-limită scrise anume). Costul: S3 rulează în afara bugetului RNF01 (medie 4,0 s, p95 16 s pe procesor, pe setul extern), deci e oprit implicit. Fără S3 (S1+S2, `balanced-3`): Rd 87,3% [84,4–89,6], Rf 2,5% [1,6–3,7]. Rapoarte: `reports/stage11/`, `reports/stage12/` |
@@ -89,6 +89,18 @@
 | RNF28 | Won't | — | |
 | RNF29 modificările de politică în jurnal, cu ambele versiuni | | ✅ | `test_nonfunctional.py::test_rnf29_*` (lanțul from → to fără goluri) |
 | RNF30 codul dependent de SO izolat | | ✅ | `test_nonfunctional.py::test_rnf30_*` |
+
+## Încredere și corectitudine (Etapa 14)
+
+| Verificare | Stare | Dovadă |
+|---|---|---|
+| Starea protecției: patru niveluri, plus „necunoscută” | ✅ | `test_protection_status.py`, `ProtectionStatus.test.tsx`, smoke |
+| Chatul e protejat după fiecare pornire | ✅ | `test_protection_status.py::test_a_restart_begins_with_the_chat_protected` |
+| Niciun conținut tăiat: 9 ecrane × 4 dimensiuni × 3 scalări (100, 125, 150%) | ✅ | `scripts/ui_check.py` (Edge, prin emularea scalării) |
+| Notificările nu acoperă „Trimite”; cele critice nu dispar | ✅ | `Toaster.test.tsx`, `scripts/ui_check.py` |
+| Derularea în chat | ✅ | `ChatScreen.test.tsx` („scrolling”) |
+| O singură instanță, port liber, erori vizibile, jurnal fără conținut | ✅ | `tests/unit/test_desktop.py`; probă manuală pe `SPIA.exe` construit cu PyInstaller |
+| Antete de securitate, 0 încălcări CSP în fereastra reală | ✅ | `test_security_headers_on_every_response`, smoke |
 
 ## Ce rămâne
 

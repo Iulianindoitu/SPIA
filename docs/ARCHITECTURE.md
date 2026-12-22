@@ -407,10 +407,11 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | aprobări | `GET /approvals`, `POST /approvals/{id}/decision` | UI |
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
 | evaluare | `POST /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs/{id}/report` | UI |
+| stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
 | modele | `GET /models/providers`, `GET /models`, `POST /models/pull` (SSE progres) | UI |
 | jurnal | `GET /audit/events`, `POST /audit/export` (JSONL), `POST /audit/verify` | UI |
 
-Tokenurile sunt generate aleator la instalare, cu 256 de biți. Tokenul UI e injectat în WebView la pornire, iar tokenul agentului e afișat în ecranul Modele pentru configurarea SDK-ului. Serverul ascultă numai pe `127.0.0.1`.
+Tokenurile sunt generate aleator la instalare, cu 256 de biți. Tokenul UI e trimis paginii cu `run_js` după fiecare încărcare, numai dacă originea e cea a SPIA (puntea `js_api` din pywebview folosește `new Function`, interzis de `Content-Security-Policy`), iar tokenul agentului e afișat în ecranul Modele pentru configurarea SDK-ului. Serverul ascultă numai pe `127.0.0.1`. Toate răspunsurile au `Content-Security-Policy` strictă (fără scripturi inline și fără `eval`), `X-Content-Type-Options: nosniff` și `Referrer-Policy: no-referrer`.
 
 ---
 
@@ -457,6 +458,17 @@ Datele care nu se păstrează: secretele (numai în keyring) și textul complet 
 ```
 
 JCS este serializarea canonică JSON (RFC 8785), astfel încât același eveniment produce întotdeauna aceiași octeți. Verificarea (`POST /audit/verify`) recalculează lanțul și raportează primul eveniment unde amprenta nu se potrivește.
+
+**Puncte de control semnate (Etapa 14).** Lanțul nu are cheie, deci cine scrie în baza de date îl poate recalcula. Tabelul `audit_checkpoint` (migrarea 0011, evenimentele existente nu se modifică) păstrează `HMAC-SHA256(cheie, seq ‖ hash ‖ oră)` la fiecare 100 de evenimente, la închidere și înainte de orice ștergere făcută de retenție. Cheia și ultimul punct semnat („head”) stau în Windows Credential Manager, în afara bazei de date.
+
+| Atac asupra fișierului bazei de date | Lanț | Semnături |
+|---|---|---|
+| eveniment modificat | alterat | — |
+| eveniment modificat, lanț recalculat | intact | `hash_mismatch` |
+| ultimele evenimente și punctele lor șterse | intact | `truncated` (din „head”) |
+| punct de control falsificat | intact | `bad_mac` |
+
+„Head” nu avansează peste un jurnal care l-a pierdut, deci o trunchiere rămâne vizibilă și după repornire. **Neacoperit:** un atacator cu acces la contul Windows (poate citi cheia) și evenimentele de după ultimul punct de control. S-a ales HMAC, nu Ed25519: verifică aceeași aplicație care semnează, iar o semnătură asimetrică ar fi cerut o dependență nouă. Verificarea de către un terț ar cere Ed25519.
 
 ### 8.2 Retenția fără ruperea lanțului
 

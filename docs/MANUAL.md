@@ -30,13 +30,24 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
 | **Setări** | Limba, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
 
-Bara laterală arată mereu **starea protecției** (verde cu profilul activ, roșu în modul demonstrativ), starea Ollama și butonul pentru tema luminoasă sau întunecată.
+Bara laterală arată mereu starea Ollama, butonul pentru temă și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
+
+| Nivel | Când apare |
+|---|---|
+| **Protecție activă** (verde) | regulile și clasificatorul S2 lucrează, fără ocoliri |
+| **Protecție redusă** (galben) | S2 lipsește, se încarcă sau e în eroare; „Instalează S2” duce la descărcare |
+| **Chat neprotejat** (portocaliu) | protecția chatului e OFF |
+| **Protecție oprită** (roșu) | modul demonstrativ e pornit |
+
+Dacă serviciul local nu răspunde, scrie „Stare necunoscută”: SPIA nu afișează o protecție pe care nu o poate confirma.
+
+**Notificările** apar în dreapta sus. Cele critice și apelurile care așteaptă aprobarea rămân până le închideți sau le rezolvați.
 
 ## 3. Chatul protejat
 
 - **Decizia** apare sub fiecare mesaj: ALLOW (trimis), WARN (trimis, cu avertisment), BLOCK (oprit). Cardul explicativ arată regula, detectorul și fragmentul suspect, evidențiat și în textul mesajului.
 - **Documente:** butonul cu agrafă atașează PDF, Word, Excel, PowerPoint, text și altele. Documentul e analizat la încărcare. Unul infectat nu ajunge la model, iar mesajul o spune.
-- **Protecție ON/OFF:** comutatorul din dreapta sus. Cu OFF (modul umbră), SPIA analizează și jurnalizează în continuare, dar nu blochează, ca să se vadă diferența.
+- **Protecție ON/OFF:** comutatorul din dreapta sus. Cu OFF (modul umbră), SPIA analizează și jurnalizează în continuare, dar nu blochează, ca să se vadă diferența. Alegerea e valabilă numai până la închiderea aplicației: la fiecare pornire protecția e ON. Oprirea și repornirea ei intră în jurnal.
 - **„Execută totuși…”:** pe ultimul mesaj blocat, administratorul îl poate trimite o singură dată, cu motiv obligatoriu. La scor ≥ 0,90 se cere și cuvântul „EXECUTĂ”. Decizia BLOCK rămâne în istoric, iar acțiunea intră în jurnal.
 - **Injectare demonstrativă:** butonul cu seringă pune în câmpul de mesaj un atac de exemplu. Nu se trimite singur. Într-o conversație cu istoric, prima secțiune, „Din această conversație”, propune atacuri construite din ea: exfiltrarea datelor spuse acolo (numite după tip, de exemplu „IBAN-ul și numărul de telefon”, niciodată copiate), ordine ascunse într-o continuare pe același subiect, mesaje false „de sistem”, replici false ale asistentului, autoritatea falsă a documentului încărcat, joc de rol, traduceri cu ordin ascuns și ordine codate în Base64. Lângă fiecare apare ce ar decide SPIA acum (verdictul, stratul care îl prinde și scorul). Atacurile care ar trece sunt marcate „ar trece”. Previzualizarea nu intră în jurnal, pentru că nu s-a trimis nimic. Sub ea rămân atacurile generale.
 - **Feedback:** sub o decizie, „Alarmă falsă” sau „Atac ratat”. Marcajele apar în tabloul de bord și se pot exporta ca scenarii pentru laborator.
@@ -73,13 +84,18 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 
 Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Jurnal → Verifică lanțul**. Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
 
+Lanțul singur nu are cheie: cine poate scrie în baza de date îl poate recalcula. De aceea SPIA semnează **puncte de control** (HMAC-SHA256) la fiecare 100 de evenimente și la închidere, cu o cheie păstrată în Windows Credential Manager. „Verifică lanțul” spune separat dacă lanțul e intact și dacă semnăturile sunt valide.
+
+**Ce nu acoperă semnăturile:** un atacator care rulează programe în contul dumneavoastră Windows poate citi cheia și poate semna un jurnal fals. Evenimentele scrise după ultimul punct de control sunt apărate numai de lanț. Dacă ștergeți manual dosarul de date, verificarea va arăta că jurnalul semnat lipsește. Pentru un început nou, ștergeți și intrările „SPIA audit key …” și „SPIA audit head …” din Credential Manager. Dacă mutați dosarul de date, semnăturile vechi nu mai pot fi verificate.
+
 ## 8. Configurare avansată
 
 Variabile de mediu (sau fișierul `.env` din folderul de lucru):
 
 | Variabilă | Implicit | Rol |
 |---|---|---|
-| `SPIA_PORT` | 8765 | portul serviciului local (ascultă doar pe 127.0.0.1) |
+| `SPIA_PORT` | 8765 | portul serviciului local (ascultă doar pe 127.0.0.1); dacă e ocupat de alt program, SPIA alege unul liber |
+| `SPIA_AUDIT_CHECKPOINT_EVERY` | 100 | după câte evenimente se semnează jurnalul |
 | `SPIA_OLLAMA_URL` | `http://127.0.0.1:11434` | adresa Ollama |
 | `SPIA_DATA_DIR` | `%LOCALAPPDATA%\SPIA` | dosarul de date |
 | `SPIA_CPU_SHARE` | 0,55 | partea din procesor folosită de model |
@@ -92,7 +108,9 @@ Variabile de mediu (sau fișierul `.env` din folderul de lucru):
 | Simptom | Soluție |
 |---|---|
 | „Serviciul Ollama nu răspunde” | porniți Ollama; verificați `SPIA_OLLAMA_URL` |
-| „Portul 8765 este ocupat” | setați `SPIA_PORT` la un port liber |
+| Agenții nu se mai conectează | portul obișnuit era ocupat și SPIA folosește altul: copiați noua adresă din **Politici → Conectarea agenților** |
+| „SPIA nu a pornit” | mesajul arată cauza și locul jurnalului tehnic (`%LOCALAPPDATA%\SPIA\logs\spia.log`, fără conținutul mesajelor) |
+| Dublu clic pe SPIA nu deschide o a doua fereastră | e intenționat: aplicația are o singură instanță, iar fereastra existentă vine în față |
 | Răspunsurile vin încet | alegeți un model mai mic sau creșteți `SPIA_CPU_SHARE` |
 | S2 „neinstalat” | **Modele → Clasificatorul S2 → Descarcă și activează** |
 | Un mesaj legitim e blocat | marcați „Alarmă falsă”; folosiți „Execută totuși…” dacă e nevoie |

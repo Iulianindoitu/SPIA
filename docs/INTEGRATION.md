@@ -126,6 +126,7 @@ show(answer if out.allowed else "Răspunsul a fost oprit de SPIA.")
 | Mesaj | Cauză |
 |---|---|
 | `SpiaError: missing agent token` | lipsește `SPIA_AGENT_TOKEN` |
+| agentul nu găsește serviciul | SPIA a pornit pe alt port, pentru că 8765 era ocupat. Luați noua adresă din Politici → Conectarea agenților. Nu lăsați adresa veche: agentul și-ar trimite tokenul programului care ocupă portul |
 | `SpiaError: 401` | tokenul e greșit sau vechi (luați-l din nou din Politici) |
 | `tool.undeclared` | unealta nu e în `policies/tools.yaml` |
 | `tool.schema` + `schema_errors` | argumentele nu respectă schema; mesajul arată câmpul |
