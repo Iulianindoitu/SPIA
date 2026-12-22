@@ -1,20 +1,23 @@
 // RNF21: text contrast >= 4.5:1 (WCAG 2.1 AA) in BOTH themes, computed from the real tokens
-// of index.css. Tinted backgrounds (e.g. bg-danger/10 under text-danger) are blended first.
+// of styles/tokens.css, for every accent. Tinted backgrounds (e.g. bg-danger/10 under text-danger) are blended first.
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { ACCENTS } from '../hooks/useAccent'
+
 // Read from disk: the test setup turns CSS imports off (vite.config.ts, test.css = false).
 // Vitest runs from app/frontend (package.json).
-const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf-8')
+const css = readFileSync(join(process.cwd(), 'src', 'styles', 'tokens.css'), 'utf-8')
 
+/** The hex tokens of every rule that has exactly this selector in its list. */
 function tokens(selector: string): Record<string, string> {
   const out: Record<string, string> = {}
-  const re = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`, 'g')
-  for (const block of css.matchAll(re)) {
-    for (const m of block[1]!.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]!] = m[2]!
+  for (const [, selectors, block] of css.replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (!selectors!.split(',').some((s) => s.trim() === selector)) continue
+    for (const m of block!.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]!] = m[2]!
   }
   return out
 }
@@ -39,7 +42,12 @@ function contrast(a: RGB, b: RGB): number {
 
 const light = tokens(':root')
 const dark = { ...light, ...tokens('.dark') }
-const SEMANTIC = ['ok', 'warn', 'caution', 'danger', 'review', 'neutral', 'accent'] as const
+const themes = ACCENTS.flatMap((accent) => [
+  [`light, ${accent}`, { ...light, ...tokens(`[data-accent='${accent}']`) }] as const,
+  [`dark, ${accent}`, { ...dark, ...tokens(`.dark[data-accent='${accent}']`) }] as const,
+])
+const SEMANTIC = ['ok', 'warn', 'caution', 'danger', 'review', 'neutral', 'accent-ink'] as const
+const VERDICTS = ['allow', 'warn', 'block', 'review', 'error'] as const
 
 function pairs(t: Record<string, string>): [string, RGB, RGB][] {
   const c = (k: string) => rgb(t[k]!)
@@ -56,15 +64,17 @@ function pairs(t: Record<string, string>): [string, RGB, RGB][] {
   out.push(['accent-text on accent', c('accent-text'), c('accent')])
   out.push(['accent-text on accent-2 (gradient end)', c('accent-text'), c('accent-2')])
   out.push(['bg on warn (pending approvals badge)', c('bg'), c('warn')])
+  for (const v of VERDICTS) out.push([`${v} badge`, c(`${v}-fg`), c(`${v}-bg`)])
   return out
 }
 
 describe('RNF21 contrast (WCAG 2.1 AA)', () => {
-  for (const [name, t] of [
-    ['light', light],
-    ['dark', dark],
-  ] as const) {
-    it(`every text/background pair of the ${name} theme is >= 4.5:1`, () => {
+  it('every accent has its own colours in both themes', () => {
+    expect(new Set(themes.map(([, t]) => t.accent)).size).toBe(themes.length)
+  })
+
+  for (const [name, t] of themes) {
+    it(`every text/background pair (${name}) is >= 4.5:1`, () => {
       expect(Object.keys(t).length).toBeGreaterThan(10)
       const failing = pairs(t)
         .map(([label, fg, bg]) => [label, Number(contrast(fg, bg).toFixed(2))] as const)

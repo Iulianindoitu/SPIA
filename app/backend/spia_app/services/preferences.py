@@ -9,15 +9,26 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
 from spia_app.config import Settings
 
 
+class UiPreferences(BaseModel):
+    """Look of the interface; None = never chosen. The window itself keeps nothing between
+    starts (pywebview runs in private mode)."""
+
+    theme: Literal["light", "dark"] | None = None
+    language: Literal["ro", "en"] | None = None
+    accent: Literal["blue", "teal", "indigo"] | None = None
+
+
 class Preferences(BaseModel):
     onboarded: bool = False
     chat_model: str | None = None  # chosen in the first-run guide; overrides the setting
+    ui: UiPreferences = UiPreferences()
 
 
 class PreferenceStore:

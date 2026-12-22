@@ -340,6 +340,13 @@ export interface DemoStatus {
 
 // ---- first-run guide (WIREFRAMES §9) -------------------------------------------------------
 
+/** Look of the interface; null = never chosen. */
+export interface UiPreferences {
+  theme: 'light' | 'dark' | null
+  language: 'ro' | 'en' | null
+  accent: 'blue' | 'teal' | 'indigo' | null
+}
+
 export interface OnboardingState {
   done: boolean
   chat_model: string
@@ -894,6 +901,9 @@ export const api = {
   deleteAttachment: (conversationId: string, id: string) =>
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
+  uiPreferences: () => apiGet<UiPreferences>('/ui-preferences'),
+  saveUiPreferences: (patch: Partial<UiPreferences>) =>
+    apiJson<UiPreferences>('PUT', '/ui-preferences', patch),
   onboarding: () => apiGet<OnboardingState>('/onboarding'),
   protection: () => apiGet<ProtectionStatus>('/protection'),
   setChatProtection: (on: boolean) => apiJson<ProtectionStatus>('PUT', '/protection/chat', { on }),

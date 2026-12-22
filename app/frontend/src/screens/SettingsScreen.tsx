@@ -2,6 +2,7 @@ import { Cpu, HardDrive, MemoryStick } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AccentPicker } from '../components/AccentPicker'
 import { AuditPanel } from '../components/AuditPanel'
 import { usePolling } from '../hooks/usePolling'
 import { LANGUAGES, type Language, setLanguage } from '../i18n'
@@ -15,7 +16,7 @@ export function SettingsScreen() {
   return (
     <section className="mx-auto max-w-5xl space-y-6 p-8">
       <h1 className="text-2xl font-semibold">{t('nav.settings')}</h1>
-      <div className="card p-5">
+      <div className="card space-y-4 p-5">
         <label className="flex items-center gap-4 text-sm">
           <span className="font-medium">{t('language.label')}</span>
           <select
@@ -30,6 +31,7 @@ export function SettingsScreen() {
             ))}
           </select>
         </label>
+        <AccentPicker />
       </div>
       <div className="flex items-center justify-between gap-4 card p-5 text-sm">
         <span>

@@ -129,7 +129,7 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
   const steps = [t('onboarding.step1'), t('onboarding.step2'), t('onboarding.step3')]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"

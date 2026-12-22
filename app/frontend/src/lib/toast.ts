@@ -27,7 +27,7 @@ export const TOAST_DISMISS = 'spia:toast-dismiss'
 let next = 1
 
 export function toast(text: string, tone: ToastTone = 'ok', options: ToastOptions = {}): void {
-  const { ms = 3500, sticky = tone === 'danger', key, action } = options
+  const { ms = 4000, sticky = tone === 'danger', key, action } = options
   const detail: ToastMessage = { id: next++, text, tone, ms, sticky: sticky || tone === 'danger', key, action }
   window.dispatchEvent(new CustomEvent<ToastMessage>(TOAST_EVENT, { detail }))
 }

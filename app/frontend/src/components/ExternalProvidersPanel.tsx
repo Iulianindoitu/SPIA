@@ -90,7 +90,7 @@ export function ExternalProvidersPanel() {
           ))}
         </ul>
       )}
-      <div className="mt-3 grid gap-2 md:grid-cols-[8rem_1fr_1fr_auto]">
+      <div className="mt-3 grid gap-2 md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <select
           value={name}
           onChange={(e) => {

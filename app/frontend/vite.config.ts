@@ -25,6 +25,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    assetsInlineLimit: 0, // the CSP (default-src 'self') refuses data: fonts
     rolldownOptions: {
       output: {
         // Libraries in their own chunks: they change rarely (better caching) and no chunk

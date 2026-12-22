@@ -124,3 +124,21 @@ def test_pull_reports_an_ollama_error(pull_client: TestClient, auth: dict[str, s
     r = pull_client.post("/api/v1/models/pull", json={"model": "missing:1b"}, headers=auth)
     events = parse_sse(r.text)
     assert events[-1][0] == "error" and events[-1][1]["key"] == "provider.pull_failed"
+
+
+def test_the_look_of_the_interface_survives_a_restart(
+    client: TestClient, auth: dict[str, str], settings: Settings
+) -> None:
+    url = "/api/v1/ui-preferences"
+    assert client.get(url, headers=auth).json() == {"theme": None, "language": None, "accent": None}
+    client.put(url, json={"theme": "dark"}, headers=auth)
+    saved = client.put(url, json={"accent": "teal"}, headers=auth).json()
+    assert saved == {"theme": "dark", "language": None, "accent": "teal"}  # merged, not replaced
+    with TestClient(
+        create_app(settings, TOKEN, ollama=make_ollama(ollama_handler)), base_url="http://127.0.0.1"
+    ) as again:
+        assert again.get(url, headers=auth).json() == saved
+        assert again.get("/api/v1/onboarding", headers=auth).json()["done"] is False
+
+    assert client.put(url, json={"accent": "red"}, headers=auth).status_code == 422
+    assert client.put(url, json={"theme": "light"}).status_code == 401

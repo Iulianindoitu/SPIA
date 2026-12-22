@@ -14,6 +14,16 @@
     "settings": "Settings",
     "study": "Studies"
   },
+  "accent": {
+    "label": "Accent colour",
+    "blue": "Blue",
+    "teal": "Teal",
+    "indigo": "Indigo"
+  },
+  "ui": {
+    "close": "Close",
+    "loading": "Loading…"
+  },
   "theme": {
     "toLight": "Light theme",
     "toDark": "Dark theme"

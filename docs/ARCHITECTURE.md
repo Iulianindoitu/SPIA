@@ -408,6 +408,7 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
 | evaluare | `POST /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs/{id}/report` | UI |
 | stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
+| aspect | `GET/PUT /ui-preferences` (temă, limbă, accent; `PUT` schimbă numai câmpurile trimise) | UI |
 | modele | `GET /models/providers`, `GET /models`, `POST /models/pull` (SSE progres) | UI |
 | jurnal | `GET /audit/events`, `POST /audit/export` (JSONL), `POST /audit/verify` | UI |
 
@@ -539,6 +540,10 @@ Ecranele, opt conform SRS tabelul 2.2, sunt descrise prin wireframe-uri în `doc
 |---|---|
 | Decizii recognoscibile peste tot (§2.1.2) | componentă unică `<VerdictBadge>`: culoare + pictogramă + text; culori diferite și ca luminozitate |
 | Contrast WCAG 2.1 AA (RNF21) | jetoane de culoare verificate automat ≥ 4,5:1 în test (temă deschisă și închisă) |
+| Jetoane de design | `src/styles/tokens.css`, singurul loc cu valori: culori (temă deschisă/închisă × 3 accente), verdicte, spațiere, colțuri, umbre, text, tranziții, straturi. Tailwind citește aceleași nume |
+| Componente comune | `src/components/ui/`: Button, IconButton, Badge, Card, Tabs, Modal, Drawer (focus captiv, Esc închide numai fereastra de deasupra), Toast, Tooltip, Skeleton, EmptyState, Spinner |
+| Fonturi locale | Inter și JetBrains Mono din `@fontsource/*` (OFL), numai woff2 latin/latin-ext/chirilic, servite de SPIA: merge offline și respectă CSP. Fără ligaturi în textul mono, ca dovezile să apară caracter cu caracter |
+| Aspectul se păstrează | fereastra pywebview e privată și pierde `localStorage` la închidere, deci serviciul ține o copie în `preferences.json`; pagina o cere înainte de prima randare (cel mult 1,5 s) |
 | Tastatură (§2.1.2) | componente Radix; testele E2E navighează numai cu tastatura |
 | Interfața nu îngheață (RNF02) | analiza și inferența rulează pe server; UI-ul primește doar evenimente |
 | Starea furnizorului și profilul activ mereu vizibile (§2.1.2) | în bara laterală, actualizate prin SSE |

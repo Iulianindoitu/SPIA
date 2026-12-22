@@ -82,6 +82,10 @@ function inspect() {
     if (ownText && style.overflowX === 'hidden' && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
       problems.push(`hidden ${el.scrollWidth}/${el.clientWidth}: ${name(el)}`)
   }
+  for (const el of document.querySelectorAll('button, a[href], [role=button]')) {
+    const named = el.innerText?.trim() || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title
+    if (!named && el.getClientRects().length) problems.push(`no accessible name: ${el.outerHTML.slice(0, 80)}`)
+  }
   return JSON.stringify([...new Set(problems)].slice(0, 6))
 }
 

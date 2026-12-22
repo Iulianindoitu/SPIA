@@ -7,6 +7,12 @@
 
 ## ▶ Unde am rămas (citește asta întâi)
 
+**Sesiunea 2026-12-22 (seara), branch `etapa-ui` (din `main`): interfața, Etapa 1 din 7** (din `promt_nou.md`; numerotarea lui e separată de etapele 14–18). 416 pytest, 89 vitest, `ui_check.py` PASS, smoke în fereastra reală PASS. Ordinea rămasă: 2 (bară laterală, bară de sus), 4 + 3 (ecranele), 5 (paletă de comenzi), 7 (performanță), 6 (funcții noi).
+- **gata:** `styles/tokens.css`, fonturi locale, `components/ui/` (12 componente), accent la alegere în Setări, `VerdictBadge` și notificările pe componentele noi; `ui_check` caută acum și butoane fără nume accesibil;
+- **reparat:** tema, limba și accentul se păstrează între porniri (`GET/PUT /ui-preferences`; ruta nouă era necesară, pentru că fereastra pierde `localStorage`);
+- **abateri de la prompt, din cauza regulilor lui:** (1) notificările rămân în dreapta sus: jos-dreapta ar acoperi butonul „Trimite”, ceea ce `ui_check` și un test din Etapa 14 interzic; (2) turcoazul `#0D9488` are text închis pe el și `#115E59` ca text, pentru că alb pe el are 3,74:1; tema închisă folosește nuanțe mai deschise ale celor trei accente; (3) `--warn-fg` se folosește numai pe `--warn-bg` (pe `--surface-2` ar avea 4,22:1);
+- **de știut pentru Etapa 3:** CSP (`style-src 'self'`) blochează stilurile injectate de CodeMirror/Monaco; trebuie rezolvat fără a slăbi CSP.
+
 **Sesiunea 2026-12-22, branch `etapa-14`: încredere și corectitudine** (din `docs/PROMPT_ETAPA_14.md`, numai Etapa 14). `check.ps1` PASS (415 pytest, 74 vitest), smoke în fereastra reală PASS, `ui_check.py` PASS. `test` nu a fost rulat, iar pragurile și regulile sunt neschimbate. Testele nu mai pot scrie în Credential Manager (`SPIA_SECRETS=memory` în `conftest.py`).
 - **starea protecției** (`services/status.py`, `GET /protection`): o singură sursă, patru niveluri, folosită de bara laterală și de chat; tray-ul din Etapa 16 o va refolosi. Dacă serviciul nu răspunde, starea e „necunoscută”, nu ultima valoare bună. Protecția OFF a chatului e ținută de serviciu în memorie (la pornire e mereu ON) și se jurnalizează;
 - **Flux** se așază după lățimea containerului: listă verticală sub 700 px (900 px cu S3/S5). `scripts/ui_check.py` verifică toate ecranele în Edge; pe vechiul Flux găsește problemele, pe cel nou nu;

@@ -1,0 +1,75 @@
+/* Styles of components/ui that Tailwind classes cannot express. Same rule as index.css: only
+   transform / opacity are animated, and everything stops with prefers-reduced-motion. */
+
+.ui-interactive {
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.ui-interactive:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgb(0 0 0 / 0.5);
+  animation: fade-in var(--transition-base) both;
+}
+
+.ui-drawer {
+  animation: drawer-in 200ms var(--ease-out) both;
+}
+
+.ui-modal {
+  animation: fade-up 200ms var(--ease-out) both;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.ui-tooltip {
+  position: fixed;
+  z-index: var(--z-toast);
+  animation: fade-in var(--transition-fast) both;
+}
+
+.ui-spinner {
+  animation: ui-spin 0.8s linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The line under the selected tab: moved and stretched, never re-laid out. */
+.ui-tab-line {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  transform-origin: left;
+  background: var(--accent);
+  transition: transform var(--transition-base);
+}
+
+/* A turning ring without the turning would look broken: it fades in place instead. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    animation: none !important;
+    opacity: 0.7;
+  }
+}

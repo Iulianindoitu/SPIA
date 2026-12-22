@@ -100,7 +100,7 @@ function Details({ id, status, onClose }: { id: string; status: Status | null; o
       id={id}
       role="dialog"
       aria-label={t('status.details')}
-      className="card fixed bottom-4 left-64 z-50 max-h-[calc(100vh-2rem)] w-80 overflow-y-auto p-4 text-sm"
+      className="card fixed bottom-4 left-64 z-(--z-dropdown) max-h-[calc(100vh-2rem)] w-80 overflow-y-auto p-4 text-sm"
       style={{ boxShadow: 'var(--shadow-lg)' }}
     >
       <div className="flex items-center justify-between gap-2">

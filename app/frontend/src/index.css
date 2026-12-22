@@ -1,54 +1,9 @@
 @import 'tailwindcss';
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+@import './styles/ui.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-/* Semantic design tokens. Text/background pairs are chosen for WCAG 2.1 AA (>= 4.5:1, RNF21);
-   checked by src/test/contrast.test.ts, tinted backgrounds included. */
-:root {
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --surface-2: #eef0f4;
-  --border: #d9dde5;
-  --text: #161a22;
-  --muted: #4b5363;
-  --accent: #3049c9;
-  --accent-text: #ffffff;
-  --ok: #156534;
-  --warn: #7f5300;
-  --caution: #9a4500;
-  --danger: #b42318;
-  --review: #6b3fb8;
-  --neutral: #4b5363;
-  /* Chart fills (dataviz validator, 2026-12-07: all checks pass in both modes; the light
-     yellow is under 3:1, so charts using it always ship a legend and a table view). */
-  --viz-allow: #257de0;
-  --viz-warn: #f2a600;
-  --viz-review: #6a4ce2;
-  --viz-stop: #dc3c3d;
-  --viz-series: #257de0;
-}
-
-.dark {
-  --bg: #0f1218;
-  --surface: #161a22;
-  --surface-2: #1e2430;
-  --border: #2b3240;
-  --text: #e8ebf1;
-  --muted: #a3acbd;
-  --accent: #8ea2ff;
-  --accent-text: #0f1218;
-  --ok: #5fd08a;
-  --warn: #f2c14e;
-  --caution: #ff9f5a;
-  --danger: #ff8a80;
-  --review: #c3a5ff;
-  --neutral: #a3acbd;
-  --viz-allow: #338ced;
-  --viz-warn: #d28e05;
-  --viz-review: #9887ef;
-  --viz-stop: #eb6263;
-  --viz-series: #338ced;
-}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -65,7 +20,24 @@
   --color-danger: var(--danger);
   --color-review: var(--review);
   --color-neutral: var(--neutral);
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-allow-bg: var(--allow-bg);
+  --color-allow-fg: var(--allow-fg);
+  --color-allow-border: var(--allow-border);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-border: var(--warn-border);
+  --color-block-bg: var(--block-bg);
+  --color-block-fg: var(--block-fg);
+  --color-block-border: var(--block-border);
+  --color-review-bg: var(--review-bg);
+  --color-review-fg: var(--review-fg);
+  --color-review-border: var(--review-border);
+  --color-error-bg: var(--error-bg);
+  --color-error-fg: var(--error-fg);
+  --color-error-border: var(--error-border);
+  /* text-accent is the darker ink, bg-accent and border-accent the fill */
+  --text-color-accent: var(--accent-ink);
+  --font-sans: var(--font-ui);
 }
 
 html,
@@ -78,8 +50,16 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
   -webkit-font-smoothing: antialiased;
+}
+
+/* No ligatures: evidence, addresses and hashes are shown character by character. */
+code,
+pre,
+.font-mono {
+  font-variant-ligatures: none;
 }
 
 :focus-visible {
@@ -90,17 +70,6 @@ body {
 /* ---- motion & effects ---------------------------------------------------------------------
    Only transform / opacity / background-position are animated: they run on the compositor and
    cost almost nothing, so the effects never compete with the language model for the CPU. */
-
-:root {
-  --accent-2: #7c4dcc;
-  --glow: rgb(48 73 201 / 0.35);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dark {
-  --accent-2: #c3a5ff;
-  --glow: rgb(142 162 255 / 0.35);
-}
 
 @keyframes fade-up {
   from {
@@ -202,7 +171,7 @@ body {
   height: 18rem;
   z-index: -1;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(124 77 204 / 0.18), transparent 65%);
+  background: radial-gradient(circle, rgb(from var(--accent-2) r g b / 0.18), transparent 65%);
   filter: blur(28px);
   animation: drift 32s ease-in-out infinite reverse;
   pointer-events: none;
@@ -357,8 +326,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -366,20 +338,6 @@ body {
 /* ---- stage 10: professional finish ---------------------------------------------------------
    Elevation, cards, verdict emphasis, mode highlights, toasts, skeletons. Same rule as above:
    only transform / opacity / background-position / box-shadow are animated. */
-
-:root {
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
-  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
-  --shadow-lg: 0 18px 40px -12px rgb(16 24 40 / 0.25);
-  --grid-dot: rgb(48 73 201 / 0.07);
-}
-
-.dark {
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
-  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.7);
-  --grid-dot: rgb(142 162 255 / 0.06);
-}
 
 /* Main area: a faint dot grid and a soft light from the top, like a console. */
 .app-backdrop {

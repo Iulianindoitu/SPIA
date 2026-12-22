@@ -2,13 +2,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import './index.css'
-import i18n from './i18n'
+import i18n, { storedLanguage } from './i18n'
 import App from './App'
-
-document.documentElement.lang = i18n.language
+import { applyAccent } from './hooks/useAccent'
+import { loadUiPrefs } from './lib/uiPrefs'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root element missing')
+
+await loadUiPrefs()
+applyAccent()
+await i18n.changeLanguage(storedLanguage())
+document.documentElement.lang = i18n.language
 
 createRoot(root).render(
   <StrictMode>

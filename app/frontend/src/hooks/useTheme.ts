@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { saveUiPrefs } from '../lib/uiPrefs'
+
 export type Theme = 'light' | 'dark'
 const STORAGE_KEY = 'spia.theme'
 
@@ -17,6 +19,10 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
     globalThis.localStorage?.setItem(STORAGE_KEY, theme)
   }, [theme])
 
-  const toggle = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
+  const toggle = useCallback(() => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    saveUiPrefs({ theme: next })
+  }, [theme])
   return { theme, toggle }
 }

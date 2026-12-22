@@ -222,6 +222,7 @@ Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatu
 │  Păstrare: [ 30 ] zile   Prag spațiu: [ 2 GB ]   Ocupat: 214 MB                    │
 │─────────────────────────────────────────────────────────────────────────────────────│
 │ General: Limbă [ Română ▾ ]  Temă [ Sistem ▾ ]  Port SPIA [ 8765 ]                 │
+│ Culoare de accent  (✓● Albastru)  ( ● Turcoaz)  ( ● Indigo)                        │
 │ Confidențialitate: [■] mascare date personale  [ Șterge istoricul conversațiilor ] │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
