@@ -230,6 +230,7 @@
     "judge": "Judecător (S3)"
   },
   "decision": {
+    "openFlow": "Vezi în Flux",
     "all": "Toate detaliile",
     "drawerTitle": "Detaliile deciziei",
     "scoreName": "Scor",
@@ -568,6 +569,22 @@
     "bypassed": "Trecute deși SPIA le-ar fi oprit: {{overrides}} prin suprascrierea administratorului, {{shadow}} cu protecția OFF."
   },
   "flow": {
+    "received": "primit",
+    "notRun": "nu a rulat",
+    "clean": "curat",
+    "playFrom": "Redă de la {{stage}}",
+    "slider": "Pasul din rulare",
+    "openFailed": "Rularea nu a putut fi deschisă: poate a fost ștearsă la retenție.",
+    "noRunsHint": "Trimite un mesaj în Chat sau rulează agentul demo, iar etapele lui apar aici.",
+    "help_input": "conținutul primit",
+    "help_V": "validare: lungime și codificare",
+    "help_S0": "normalizare: text ascuns sau codificat",
+    "help_S1": "reguli: tipare cunoscute de atac",
+    "help_S2": "clasificator: atacuri reformulate",
+    "help_S4": "politică: decizia",
+    "help_S3": "un al doilea model, pentru zona gri",
+    "help_action": "ce s-a întâmplat după decizie",
+    "help_S5": "filtru: secrete în răspuns",
     "title": "Flux",
     "intro": "Etapele reale ale unei rulări, din jurnal: alegeți o rulare sau lăsați Live să o urmeze pe cea mai nouă, apoi reluați-o pas cu pas.",
     "runs": "Rulări recente",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { RunSummary } from '../lib/api'
 import { explainKey } from '../lib/explain'
+import { flowLink } from '../screens/registry'
 import { FindingsList } from './FindingsList'
 import { Drawer } from './ui/Drawer'
 import { VerdictBadge } from './VerdictBadge'
@@ -13,7 +14,12 @@ export function RunDrawer({ analysis: a, open, onClose }: { analysis: RunSummary
   return (
     <Drawer open={open} onClose={onClose} title={t('decision.drawerTitle')}>
       <div className="space-y-5">
-        <VerdictBadge verdict={a.verdict} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <VerdictBadge verdict={a.verdict} />
+          <a href={flowLink(a.id)} className="text-xs font-medium text-accent underline">
+            {t('decision.openFlow')}
+          </a>
+        </div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
           <Row name={t('decision.scoreName')}>{a.score.toFixed(2)}</Row>
           <Row name={t('decision.duration')}>{t('decision.latency', { ms: a.latency_ms.toFixed(1) })}</Row>

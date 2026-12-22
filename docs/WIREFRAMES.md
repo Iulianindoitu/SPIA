@@ -114,6 +114,28 @@ Cu protecția OFF apare o bandă galbenă: „Protecție dezactivată — mod um
 
 ## 2. Vizualizarea fluxului (RF26, M3)
 
+**Varianta în vigoare (2026-12-22, etapa UI 3.2).** Schița inițială e păstrată mai jos.
+
+```
+┌ Rulări recente (●Live) ┬ Pasul 4 din 7: S1 · stage        ⏮ ◀ ⏸ ▶ ⏭ [1× ▾] ┐
+│ ⛔ BLOCK  19 ms        │ ───────────●───────────────────  (glisor)           │
+│ utilizator · chat      ├──────────────────────────────────┬──────────────────┤
+│ ✓ ALLOW   17 ms        │ (▽) Intrare              primit ▷│ ⛔ BLOCK · Blocat │
+│ …                      │  │                               │ scor · durată    │
+│                        │ (✓) V   < 0.01 ms      ✓ curat  ▷│ politică · id    │
+│                        │  │                               │ constatările     │
+│                        │ (✎) S0  0.30 ms        ✓ curat  ▷│                  │
+│                        │  ● ◄ pachet, în timpul redării   │                  │
+│                        │ (≡) S1  0.13 ms   ! 2 constatări▷│ ◄ ▷ redă de aici │
+│                        │  │                               │                  │
+│                        │ (⌬) S2 → S4 → [S3] → Acțiune → [S5]                 │
+└────────────────────────┴──────────────────────────────────┴──────────────────┘
+ clic pe o etapă → sertar: constatări, ora, durata, evenimentul complet, SHA-256
+ [S3] și [S5] apar numai când rularea le-a folosit;  #/flow/<id> deschide o rulare
+```
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Flux ── rulare 7f3c…  [ Live ● ]  [ Reluare ▶ ]  Viteză: [0,25× ▾]  ⏮ ◀ ▶ ⏭ ────────┐
 │                                                                                     │

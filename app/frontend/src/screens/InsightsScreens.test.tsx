@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuditPanel } from '../components/AuditPanel'
@@ -86,6 +86,53 @@ describe('insight screens', () => {
     // paused: nothing moves, the passed links stay lit
     expect(container.querySelector('[data-link="active"]')).toBeNull()
     expect(container.querySelector('[data-node="S4"] [data-link="done"]')).not.toBeNull()
+  })
+
+  describe('flow timeline', () => {
+    const FOUND = { detector: 'rules', stage: 'S1', category: 'direct_injection', rule_id: 'override-instructions', score: 0.9,
+      span_start: 0, span_end: 5, view: 'text', fragment: 'ignoră', message_key: 'rule.override-instructions' }
+    const serve = () =>
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.includes('/runs/gone')) return new Response('{"detail":"no"}', { status: 404 })
+        if (/\/runs\/r\d/.test(url)) return json({ run: { ...SUMMARY, id: url.slice(-2), findings: [FOUND] }, events: EVENTS })
+        return json([RUN])
+      })
+    afterEach(() => void (window.location.hash = ''))
+
+    it('opens the linked run at its end, and a stage with its rule, fragment and event', async () => {
+      window.location.hash = '#/flow/r7'
+      serve()
+      const { container } = render(<FlowScreen />)
+      expect(await screen.findByText(/Pasul 5 din 5/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Live' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByText('r7')).toBeInTheDocument()
+      expect(container.querySelector('[data-node="S2"]')).toHaveTextContent('nu a rulat')
+      fireEvent.click(screen.getByRole('button', { name: /^S1/ }))
+      const drawer = within(screen.getByRole('dialog'))
+      expect(drawer.getByText('override-instructions')).toBeInTheDocument()
+      expect(drawer.getByText(/„ignoră”/)).toBeInTheDocument()
+      expect(drawer.getByText(/#4 · S1 · stage/)).toBeInTheDocument()
+    })
+
+    it('moves with the slider and plays from a chosen stage', async () => {
+      window.location.hash = '#/flow/r7'
+      serve()
+      render(<FlowScreen />)
+      await screen.findByText(/Pasul 5 din 5/)
+      fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })
+      expect(screen.getByText(/Pasul 2 din 5: V/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Redă de la S0' }))
+      expect(screen.getByText(/Pasul 3 din 5: S0/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Pauză' })).toBeInTheDocument()
+    })
+
+    it('says so when the linked run no longer exists', async () => {
+      window.location.hash = '#/flow/gone'
+      serve()
+      render(<FlowScreen />)
+      expect(await screen.findByRole('alert')).toHaveTextContent(/nu a putut fi deschisă/)
+    })
   })
 
   it('audit panel filters and verifies the chain', async () => {

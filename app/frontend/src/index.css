@@ -664,7 +664,9 @@ pre,
 
 .flow-link {
   position: relative;
-  height: 2px;
+  flex: 1;
+  width: 2px;
+  min-height: 12px;
   border-radius: 9999px;
   background: var(--border);
   overflow: visible;
@@ -681,8 +683,8 @@ pre,
 .flow-link-active::after {
   content: '';
   position: absolute;
-  top: -3px;
-  left: 0;
+  top: 0;
+  left: -3px;
   width: 8px;
   height: 8px;
   border-radius: 9999px;
@@ -693,32 +695,26 @@ pre,
 
 @keyframes flow-packet {
   0% {
-    transform: translateX(-4px) scale(0.6);
+    transform: translateY(-4px) scale(0.6);
     opacity: 0;
   }
   20% {
     opacity: 1;
   }
   100% {
-    transform: translateX(16px) scale(1);
+    transform: translateY(24px) scale(1);
     opacity: 0;
   }
 }
 
 .flow-node-current {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .flow-link-active::after {
     animation: none !important;
     opacity: 1;
-    left: auto;
-    right: -4px;
-  }
-  .flow-node-current {
-    transform: none;
   }
 }
 

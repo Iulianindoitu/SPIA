@@ -22,7 +22,7 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | Ecran | La ce folosește |
 |---|---|
 | **Chat** | Conversații protejate cu modelul. Fiecare mesaj primește o decizie SPIA, vizibilă sub mesaj; „Toate detaliile” deschide tot ce s-a înregistrat despre ea. Deasupra câmpului de mesaj sunt comutatorul de protecție și etapele S0–S5 (o etapă inactivă e tăiată). Documentele se pot trage oriunde peste conversație. |
-| **Flux** | Etapele unei cereri (Intrare → V → S0 → S1 → S2 → S4 → Acțiune; S3 și S5 apar când rularea le-a folosit), în timp real sau reluate pas cu pas. În timpul redării, un punct luminos arată etapa la care a ajuns cererea. |
+| **Flux** | Etapele unei cereri (Intrare → V → S0 → S1 → S2 → S4 → Acțiune; S3 și S5 apar când rularea le-a folosit), în timp real sau reluate pas cu pas. În timpul redării, un punct luminos arată etapa la care a ajuns cererea. Glisorul mută la orice pas, ▷ redă de la o etapă (din jurnal, fără o nouă analiză), iar un clic pe etapă deschide constatările și evenimentul ei din jurnal. |
 | **Tablou de bord** | Cereri, rata de blocare, latența, decizii în timp, categorii și reguli frecvente, feedback. |
 | **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană: aprobați sau respingeți dintr-un clic. Numărul apelurilor care așteaptă apare în bara laterală, pe orice ecran, iar un apel nou aduce și o notificare. |
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |

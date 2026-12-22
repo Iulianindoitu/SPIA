@@ -50,6 +50,13 @@ export const SCREENS: readonly ScreenDef[] = [
 ]
 
 export function screenFromHash(hash: string): ScreenId {
-  const id = hash.replace(/^#\/?/, '')
+  const id = hash.replace(/^#\/?/, '').split('/')[0]
   return SCREENS.some((s) => s.id === id) ? (id as ScreenId) : 'chat'
 }
+
+/** The part after the screen: `#/flow/<run id>`. */
+export function hashParam(hash: string): string | null {
+  return decodeURIComponent(hash.replace(/^#\/?/, '').split('/')[1] ?? '') || null
+}
+
+export const flowLink = (runId: string) => `#/flow/${encodeURIComponent(runId)}`

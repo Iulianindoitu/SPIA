@@ -159,6 +159,19 @@ async function check(scale) {
     if (scale === 1) await shoot(`${screen}-collapsed`)
   }
   await js(ctrlB)
+  // One stage of a run, in its drawer.
+  await js("window.location.hash = '#/flow'")
+  await settled()
+  await js("document.querySelector('[data-node=S1] button')?.click()")
+  await report(`flow drawer @${scale * 100}%`)
+  if (!(await js("!!document.querySelector('[role=dialog][aria-modal]')"))) {
+    failures++
+    console.log('the stage drawer did not open')
+  }
+  if (scale === 1) await shoot('flow-drawer')
+  await js("document.querySelector('[role=dialog][aria-modal] button').click()")
+  await js("window.location.hash = '#/chat'")
+  await settled()
   // A blocked message, its card, and all the details in the drawer.
   await js("[...document.querySelectorAll('aside button')].find((b) => b.textContent.includes('contract')).click()")
   await settled()

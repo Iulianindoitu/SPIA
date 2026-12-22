@@ -230,6 +230,7 @@
     "judge": "Judge (S3)"
   },
   "decision": {
+    "openFlow": "See in Flow",
     "all": "All details",
     "drawerTitle": "Decision details",
     "scoreName": "Score",
@@ -568,6 +569,22 @@
     "bypassed": "Let through although SPIA would have stopped them: {{overrides}} by administrator override, {{shadow}} with protection OFF."
   },
   "flow": {
+    "received": "received",
+    "notRun": "did not run",
+    "clean": "clean",
+    "playFrom": "Play from {{stage}}",
+    "slider": "Step of the run",
+    "openFailed": "The run could not be opened: retention may have deleted it.",
+    "noRunsHint": "Send a message in Chat or run the demo agent, and its stages appear here.",
+    "help_input": "the content received",
+    "help_V": "validation: length and encoding",
+    "help_S0": "normalisation: hidden or encoded text",
+    "help_S1": "rules: known attack patterns",
+    "help_S2": "classifier: rephrased attacks",
+    "help_S4": "policy: the decision",
+    "help_S3": "a second model, for the grey zone",
+    "help_action": "what happened after the decision",
+    "help_S5": "filter: secrets in the answer",
     "title": "Flow",
     "intro": "The real stages of a run, from the log: pick a run or let Live follow the newest one, then replay it step by step.",
     "runs": "Recent runs",
