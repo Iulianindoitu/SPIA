@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\attachments_repo.py
+# hypothesis_version: 6.170.29
+
+['analysis', 'chars', 'conversation_id', 'created_utc', 'filename', 'id', 'kind', 'message_id', 'pages', 'run_id', 'sha256', 'size_bytes', 'summary', 'text', 'truncated']

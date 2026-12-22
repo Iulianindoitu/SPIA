@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\audit_repo.py
+# hypothesis_version: 6.170.29
+
+['audit.key', 'duration_us', 'payload', 'run_id', 'run_seq', 'stage', 'ts_utc', 'type']

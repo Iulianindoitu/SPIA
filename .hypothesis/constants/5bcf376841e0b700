@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\output.py
+# hypothesis_version: 6.170.29
+
+[0.5, 0.9, 0.95, 1.0, 1000, '+', '-', '.', '/', ':', '=', '?', 'S5', 'SPIA-CANARY-', '[\\s\u200b-\u200f\u2060\ufeff]+', '_', 'canary', 'compact', 'decoded', 'exfiltration', 'folded', 'image-exfil', 'output', 'output.canary', 'output.image_exfil', 'output.link', 'output.secret', 'output.system_prompt', 'prompt_leaking', 'text', 'undeclared-domain', 'undeclared_link', 'url', '…']

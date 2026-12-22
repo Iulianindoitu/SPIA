@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\agent.py
+# hypothesis_version: 6.170.29
+
+[1000, 200000, 5000000, '/agent', '/canary', '/ingest', '/output', '/tool-call', '/tool-result', 'agent', 'agent.user_source', 'input.invalid', 'tool_call.not_found']

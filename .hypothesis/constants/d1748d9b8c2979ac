@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\policy.py
+# hypothesis_version: 6.170.29
+
+[0.5, 1.0, 300, 86400, '.', '\\\\[SWDBAZG]', '^[a-z0-9][a-z0-9-]*$', 'after', 'any', 'approval_timeout_s', 'array', 'balanced', 'block', 'boolean', 'clean', 'decisions', 'detector_weights', 'duplicate rule id', 'duplicate tool name', 'email', 'external', 'forbid', 'integer', 'lc', 'loc', 'number', 'path', 'pattern', 'patterns', 'permissive', 'problem_mark', 'read', 'rt', 'rules', 'rules_file', 'strict', 'string', 'suspicious', 'tool_decisions', 'tools', 'tools_file', 'trusted', 'untrusted', 'url', 'utf-8', 'write']

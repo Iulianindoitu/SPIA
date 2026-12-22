@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\adapters\classifier.py
+# hypothesis_version: 6.170.29
+
+[60.0, 300.0, 512, 1000, 2031, 34388095, 268409234, '.part', '<pad>', 'Apache-2.0', 'CPUExecutionProvider', 'GET', '[PAD]', 'attention_mask', 'config.json', 'input_ids', 'not installed', 'rb', 'tokenizer.json', 'wb']

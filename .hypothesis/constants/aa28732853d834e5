@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\security.py
+# hypothesis_version: 6.170.29
+
+['Bearer', 'WWW-Authenticate', 'bearer', 'invalid_token']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\eval\metrics.py
+# hypothesis_version: 6.170.29
+
+[0.05, 0.9, 1.0, 1.959963984540054, 200.0, 400.0, 100, 'attack', 'benign', 'insufficient', 'met', 'no values', 'not_met', 'unproven']

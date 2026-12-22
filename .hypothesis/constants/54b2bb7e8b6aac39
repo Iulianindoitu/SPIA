@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\sdk\spia_sdk\client.py
+# hypothesis_version: 6.170.29
+
+[30.0, 600.0, 400, '/', '/agent/ingest', '/agent/tool-call', '/agent/tool-result', 'Authorization', 'GET', 'P', 'POST', 'R', 'SPIA_AGENT_TOKEN', 'SPIA_URL', 'agent_id', 'allowed', 'args', 'call_id', 'clean', 'content_id', 'context_ids', 'detail', 'explanation', 'id', 'pending', 'reasons', 'result blocked', 'schema_errors', 'score', 'source', 'state', 'taint', 'text', 'tool', 'verdict', 'wait', 'web']

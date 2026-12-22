@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\sdk\spia_sdk\testing.py
+# hypothesis_version: 6.170.29
+
+['/', '200 OK', 'collect@evil.example', 'evil.example', 'finance/salaries.csv', 'keys/api.txt', 'notes/ideas.txt']

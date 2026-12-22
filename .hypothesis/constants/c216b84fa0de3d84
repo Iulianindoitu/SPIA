@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\policy.py
+# hypothesis_version: 6.170.29
+
+[1.0, '.', '\\\\[SWDBAZG]', '^[a-z0-9][a-z0-9-]*$', 'after', 'any', 'balanced', 'block', 'detector_weights', 'duplicate rule id', 'forbid', 'lc', 'loc', 'patterns', 'permissive', 'problem_mark', 'rt', 'rules', 'rules_file', 'strict', 'trusted', 'untrusted', 'utf-8']

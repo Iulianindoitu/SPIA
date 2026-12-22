@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\detectors\rules.py
+# hypothesis_version: 6.170.29
+
+[1.0, 200, 250, 600, '"', "'‘’", 'S1', '\\b(19|20)\\d{2}\\b', 'rule.citation', 'rules', 'untrusted', '“', '“„«', '”»']

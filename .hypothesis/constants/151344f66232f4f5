@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\masking.py
+# hypothesis_version: 6.170.29
+
+['CARD', 'EMAIL', 'IBAN', 'IDNP', 'KEY', 'PHONE', 'SECRET', '\\D', '\\b[0-2]\\d{12}\\b', 'utf-8']

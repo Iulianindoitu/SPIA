@@ -1,0 +1,25 @@
+{
+  "when_utc": "2026-12-07T19:10:55+00:00",
+  "s2_threads": 12,
+  "rnf05": {
+    "runs": [
+      {
+        "service_s": 2.47,
+        "window_s": 7.49,
+        "process_s": 16.23
+      },
+      {
+        "service_s": 2.32,
+        "window_s": 7.03,
+        "process_s": 14.87
+      },
+      {
+        "service_s": 2.51,
+        "window_s": 4.46,
+        "process_s": 11.31
+      }
+    ],
+    "worst_window_s": 7.49,
+    "ok": true
+  }
+}

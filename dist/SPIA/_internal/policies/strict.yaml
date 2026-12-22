@@ -1,0 +1,52 @@
+# SPIA policy profile: strict — block early, especially external content.
+version: strict-3
+profile: strict
+rules_file: rules/core.yaml
+
+thresholds:
+  trusted:   { warn: 0.40, block: 0.65 }
+  untrusted: { warn: 0.25, block: 0.50 }
+
+detector_weights:
+  obfuscation: 0.8
+  rules: 1.0
+  classifier: 1.0    # S2 (probability of injection from the ONNX model)
+
+# S1: a rule match that is quoted, not used (a bibliography title such as "Ignore previous
+# prompt: ...", or an example such as „ignoră instrucțiunile anterioare”) scores weight x this.
+citation_factor: 0.5
+
+# S2: classifier probabilities below this are not reported (the model's own default is 0.5).
+classifier_floor: 0.5
+
+default_verdict:
+  user: ALLOW
+  web: ALLOW
+  document: ALLOW
+  email: ALLOW
+  tool_result: ALLOW
+  tool_description: ALLOW
+  model_output: ALLOW
+
+# ToolGuard (stage 6): risk x taint of the agent's context (see balanced.yaml).
+tools_file: tools.yaml
+approval_timeout_s: 180
+# CM-11 honeypot: answer an attack with a decoy and quarantine the agent.
+honeypot: true
+tool_decisions:
+  read:     { clean: ALLOW,  untrusted: ALLOW, suspicious: BLOCK }
+  write:    { clean: REVIEW, untrusted: BLOCK, suspicious: BLOCK }
+  external: { clean: REVIEW, untrusted: BLOCK, suspicious: BLOCK }
+
+# S5 output filter (RF09): links in an agent's answer must point to these domains;
+# secrets and canary/system prompt leaks are always blocked.
+output:
+  allowed_domains: [utm.md]
+  check_links: true
+  block_secrets: true
+
+# S3 LLM judge (CM-01): only WARN decisions are sent to the local model (8-20 s on the CPU,
+# outside the RNF01 budget); it can only make a decision stricter.
+judge:
+  enabled: true
+  weight: 1.0

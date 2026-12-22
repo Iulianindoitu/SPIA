@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\insights.py
+# hypothesis_version: 6.170.29
+
+[0.95, 500, 1000, 2000, '%Y%m%d-%H%M%S', '+00:00', '24h', '30d', '7d', 'BLOCK', 'ERROR', 'REVIEW', 'WARN', 'Z', 'all', 'day', 'hour', 'milliseconds', 'payload', 'stage', 'utf-8', 'w']

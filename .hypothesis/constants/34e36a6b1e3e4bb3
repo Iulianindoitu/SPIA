@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\eval_repo.py
+# hypothesis_version: 6.170.29
+
+['attacks', 'benign', 'cancelled', 'category', 'chars', 'correct', 'dataset_id', 'dataset_version', 'decided_by', 'detected', 'detectors', 'eval_run_id', 'excluded', 'excluded_json', 'expected', 'finished_utc', 'fragment', 'id', 'label', 'language', 'latency_mean_ms', 'latency_ms', 'meta_json', 'metrics_json', 'policy_profile', 'policy_version', 'rd', 'rf', 'rules', 'scenario_id', 'score', 'seq', 'source', 'split', 'started_utc', 'tags', 'verdict']

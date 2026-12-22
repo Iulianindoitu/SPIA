@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\pipeline.py
+# hypothesis_version: 6.170.29
+
+[1.0, 1000000.0, 300, 1000, 'S0', 'S4', 'T', 'V', 'duration_us', 'empty', 'encoding', 'error.internal', 'fail-closed', 'findings', 'input.invalid', 'latency_ms', 's1', 's1+s2', 's2', 'score', 'span', 'stages', 'text', 'too_long', 'utf-8', 'validation', 'verdict.ERROR']

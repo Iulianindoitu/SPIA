@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\agents_repo.py
+# hypothesis_version: 6.170.29
+
+[200, 'agent_id', 'allowed', 'approved', 'args_json', 'blocked', 'comment', 'context_json', 'created_utc', 'decided_by', 'decided_utc', 'expired', 'expires_utc', 'findings_json', 'id', 'latency_ms', 'pending', 'policy_version', 'reasons_json', 'rejected', 'risk', 'schema_errors_json', 'state', 'taint', 'tool', 'verdict']

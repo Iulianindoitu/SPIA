@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\schema.py
+# hypothesis_version: 6.170.29
+
+[100, 200, 'CASCADE', 'ck', 'content', 'conversation', 'conversation.id', 'conversation_id', 'created_utc', 'duration_ms', 'error_key', 'fk', 'id', 'ix', 'message', 'model', 'pk', 'pk_%(table_name)s', 'role', 'seq', 'status', 'title', 'tokens_in', 'tokens_out', 'updated_utc', 'uq']

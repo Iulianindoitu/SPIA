@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\providers.py
+# hypothesis_version: 6.170.29
+
+[500, '/providers/external', '/{name}', '/{name}/test', 'Value error, ', 'admin', 'base_url', 'has_key', 'msg', 'name', 'provider.not_found', 'provider_added', 'provider_removed', 'providers']

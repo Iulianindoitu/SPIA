@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\evaluation.py
+# hypothesis_version: 6.170.29
+
+['/datasets', '/eval', '/runs', '/runs/{run_id}', 'Cache-Control', 'X-Accel-Buffering', 'balanced', 'en', 'eval.busy', 'eval.empty_split', 'eval.run_not_found', 'eval.s2_unavailable', 'evaluation', 'html', 'no', 'no-store', 'policy.invalid', 'ro', 's1+s2', 'test', 'text/event-stream']
