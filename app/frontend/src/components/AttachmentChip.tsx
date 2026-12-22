@@ -1,4 +1,14 @@
-import { CircleAlert, FileText, Loader2, X } from 'lucide-react'
+import {
+  CircleAlert,
+  FileCode,
+  FileSpreadsheet,
+  FileText,
+  FileType,
+  Loader2,
+  type LucideIcon,
+  Presentation,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,6 +18,13 @@ import { DecisionCard } from './DecisionCard'
 import { VerdictBadge } from './VerdictBadge'
 
 const STOPPING = new Set(['BLOCK', 'ERROR'])
+
+const ICONS: [RegExp, LucideIcon][] = [
+  [/\.pdf$/i, FileType],
+  [/\.(xlsx?|xlsm|ods|csv|tsv)$/i, FileSpreadsheet],
+  [/\.(pptx?|pptm|odp)$/i, Presentation],
+  [/\.(json|jsonl|xml|ya?ml|x?html?|py|js|ts|java|c|cpp|h|cs|go|rs|sh|ps1|bat|sql|toml|ini|cfg)$/i, FileCode],
+]
 
 export interface ChipProps {
   name: string
@@ -40,6 +57,7 @@ export function AttachmentChip({
 }: ChipProps) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
+  const Icon = ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? FileText
   const stopped = analysis != null && STOPPING.has(analysis.verdict)
   const withheld = stopped && analysis.protection_on
   const tone = errorKey
@@ -53,7 +71,7 @@ export function AttachmentChip({
   return (
     <div className={`w-full rounded-md border ${tone} bg-surface px-2 py-1.5 text-xs text-text`}>
       <div className="flex items-center gap-2">
-        <FileText aria-hidden size={14} className="shrink-0 text-muted" />
+        <Icon aria-hidden size={18} className="shrink-0 text-accent" />
         <span className="min-w-0 truncate font-medium" title={name}>
           {name}
         </span>

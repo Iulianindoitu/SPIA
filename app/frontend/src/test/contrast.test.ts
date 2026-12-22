@@ -61,6 +61,7 @@ function pairs(t: Record<string, string>): [string, RGB, RGB][] {
       out.push([`${s} on ${s}/15 over ${bg}`, c(s), blend(c(s), c(bg), 0.15)])
     }
   }
+  out.push(['text on the user bubble', c('text'), blend(c('accent'), c('surface'), 0.15)])
   out.push(['accent-text on accent', c('accent-text'), c('accent')])
   out.push(['accent-text on accent-2 (gradient end)', c('accent-text'), c('accent-2')])
   out.push(['bg on danger (pending approvals badge)', c('bg'), c('danger')])

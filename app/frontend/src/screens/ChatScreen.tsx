@@ -1,28 +1,15 @@
-import {
-  ArrowDown,
-  BookOpen,
-  Bot,
-  CircleAlert,
-  EyeOff,
-  Paperclip,
-  Plus,
-  RotateCcw,
-  Send,
-  Shield,
-  ShieldAlert,
-  ShieldHalf,
-  ShieldOff,
-  Square,
-  Trash2,
-} from 'lucide-react'
+import { ArrowDown, BookOpen, CircleAlert, EyeOff, Paperclip, Plus, Send, ShieldHalf, Square, Trash2 } from 'lucide-react'
 import { type DragEvent, type KeyboardEvent, type UIEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AttachmentChip } from '../components/AttachmentChip'
-import { DecisionCard, HighlightedText } from '../components/DecisionCard'
+import { errorText } from '../components/chat/errors'
+import { MessageItem, SystemNote } from '../components/chat/MessageItem'
+import { ProtectionBar } from '../components/chat/ProtectionBar'
 import { InjectionMenu } from '../components/InjectionMenu'
-import { Markdown } from '../components/Markdown'
-import { OverrideForm } from '../components/OverrideForm'
+import { Button } from '../components/ui/Button'
+import { Modal } from '../components/ui/Modal'
+import { Skeleton } from '../components/ui/Skeleton'
 import {
   api,
   ApiError,
@@ -53,29 +40,6 @@ interface PendingDoc {
   errorKey?: string
 }
 
-const ERROR_TEXT: Record<string, string> = {
-  'provider.unreachable': 'provider.unreachableHelp',
-  'provider.timeout': 'provider.timeoutHelp',
-  'provider.bad_response': 'provider.badResponseHelp',
-  'provider.model_not_found': 'provider.modelNotFoundHelp',
-  'chat.busy': 'errors.busy',
-  'input.invalid': 'errors.invalidInput',
-  'attachment.not_found': 'attach.error.not_found',
-  'output.blocked': 'chat.outputBlocked',
-  'retry.not_allowed': 'chat.retryNotAllowed',
-  'override.expired': 'override.error.expired',
-  'override.used': 'override.error.used',
-  'override.not_latest': 'override.error.notLatest',
-  'override.not_blocked': 'override.error.notBlocked',
-  'override.not_allowed': 'override.error.notAllowed',
-  'override.content_changed': 'override.error.contentChanged',
-  'override.confirm_required': 'override.error.confirmRequired',
-}
-
-function errorText(key: string | null): string {
-  return (key && ERROR_TEXT[key]) || 'errors.generic'
-}
-
 export function ChatScreen() {
   const { t } = useTranslation()
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -85,6 +49,9 @@ export function ChatScreen() {
   const [draftModel, setDraftModel] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState(false)
+  // The history on its way: a placeholder instead of an empty or a wrong conversation.
+  const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState<Conversation | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Protection ON/OFF (CM-03). OFF = shadow mode, for this session only: the service keeps it
   // in memory, so every start is ON. Unknown = ON.
@@ -135,7 +102,10 @@ export function ChatScreen() {
         if (cancelled) return
         setConversations(list)
         setActiveId((current) => current ?? list[0]?.id ?? null) // reopen the latest one
+        if (list.length === 0) setLoading(false)
       } catch (err) {
+        if (cancelled) return
+        setLoading(false)
         setError(err instanceof ApiError ? `errors.${err.kind}` : 'errors.generic')
       }
       try {
@@ -163,8 +133,16 @@ export function ChatScreen() {
     }
     let cancelled = false
     void api.conversation(activeId).then(
-      (detail) => !cancelled && setMessages(detail.messages),
-      () => !cancelled && setError('errors.generic'),
+      (detail) => {
+        if (cancelled) return
+        setMessages(detail.messages)
+        setLoading(false)
+      },
+      () => {
+        if (cancelled) return
+        setError('errors.generic')
+        setLoading(false)
+      },
     )
     return () => {
       cancelled = true
@@ -206,9 +184,10 @@ export function ChatScreen() {
     if (id !== activeId) {
       discardPending()
       follow()
+      setMessages([])
     }
+    setLoading(id !== null && (loading || id !== activeId))
     creatingRef.current = null
-    if (id === null) setMessages([])
     setActiveId(id)
   }
 
@@ -221,6 +200,7 @@ export function ChatScreen() {
       setConversations((prev) => [conv, ...prev])
       setActiveId(conv.id)
       setMessages([])
+      setLoading(false)
       return conv.id
     })
     const creating = creatingRef.current
@@ -272,7 +252,12 @@ export function ChatScreen() {
 
   const uploading = pending.some((d) => !d.attachment && !d.errorKey)
 
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+  const onDragLeave = (e: DragEvent<HTMLElement>) => {
+    // moving over a child is not leaving
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+  }
+
+  const onDrop = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
     setDragging(false)
     if (!streaming && e.dataTransfer.files.length > 0) void addFiles(e.dataTransfer.files)
@@ -458,8 +443,13 @@ export function ChatScreen() {
   }
 
   const remove = async (conv: Conversation) => {
-    if (!window.confirm(t('chat.confirmDelete', { title: conv.title || t('chat.untitled') }))) return
-    await api.deleteConversation(conv.id)
+    setDeleting(null)
+    try {
+      await api.deleteConversation(conv.id)
+    } catch {
+      toast(t('errors.generic'), 'danger')
+      return
+    }
     if (conv.id === activeId) selectConversation(null)
     await reloadConversations()
   }
@@ -473,7 +463,7 @@ export function ChatScreen() {
             type="button"
             onClick={() => selectConversation(null)}
             disabled={streaming}
-            className="btn-shine flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-60"
+            className="btn-shine flex w-full items-center justify-center gap-2 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap text-accent-text disabled:opacity-60"
           >
             <Plus aria-hidden size={16} />
             {t('chat.newConversation')}
@@ -484,7 +474,9 @@ export function ChatScreen() {
         </h2>
         <ul className="flex-1 overflow-y-auto px-2 pb-2">
           {conversations.length === 0 && (
-            <li className="px-2 py-1 text-sm text-muted">{t('chat.empty')}</li>
+            <li className="px-2 py-1 text-sm text-muted">
+              {loading ? <Skeleton className="h-6" count={3} /> : t('chat.empty')}
+            </li>
           )}
           {conversations.map((c) => (
             <li key={c.id} className="group flex items-center">
@@ -500,7 +492,7 @@ export function ChatScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => void remove(c)}
+                onClick={() => setDeleting(c)}
                 aria-label={t('chat.delete')}
                 title={t('chat.delete')}
                 className="invisible rounded p-1 text-muted hover:text-danger group-hover:visible focus:visible"
@@ -513,36 +505,25 @@ export function ChatScreen() {
       </aside>
 
       {/* thread */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        onDragOver={(e) => {
+          e.preventDefault()
+          if (!streaming) setDragging(true)
+        }}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
+        {dragging && (
+          <div className="animate-fade-in pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-lg border-2 border-dashed border-accent bg-surface/90 p-6 text-center text-sm font-medium text-accent">
+            {t('attach.drop')}
+          </div>
+        )}
         <header className="flex items-center justify-between gap-4 border-b border-border bg-surface/80 px-6 py-3 backdrop-blur">
           <h2 className="truncate text-base font-semibold">
             {active?.title || t('chat.newConversation')}
           </h2>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={protect}
-            aria-label={t('protection.toggle')}
-            onClick={() => void toggleProtect()}
-            disabled={streaming}
-            className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-              !protect
-                ? 'protect-off border-caution/60 text-caution'
-                : reduced
-                  ? 'border-warn/60 bg-warn/10 text-warn'
-                  : 'protect-on border-ok/50 bg-ok/10 text-ok'
-            }`}
-          >
-            {!protect ? (
-              <ShieldOff aria-hidden size={14} />
-            ) : reduced ? (
-              <ShieldHalf aria-hidden size={14} />
-            ) : (
-              <Shield aria-hidden size={14} />
-            )}
-            {t('protection.label')}: {t(!protect ? 'protection.off' : reduced ? 'protection.onReduced' : 'protection.on')}
-          </button>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex shrink-0 items-center gap-2 text-sm">
             <span className="sr-only text-muted min-[1100px]:not-sr-only">{t('chat.model')}</span>
             <select
               value={currentModel}
@@ -596,7 +577,17 @@ export function ChatScreen() {
           className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-4"
           aria-live="polite"
         >
-          {messages.length === 0 && !streaming && (
+          {loading && (
+            <div className="mx-auto max-w-3xl space-y-4" data-testid="history-loading">
+              <div className="ml-auto w-1/2">
+                <Skeleton className="h-10" />
+              </div>
+              <div className="w-3/4">
+                <Skeleton className="h-24" />
+              </div>
+            </div>
+          )}
+          {messages.length === 0 && !streaming && !loading && (
             <div className="mt-16 text-center">
               <p className="text-muted">{t('chat.start')}</p>
               <p className="mt-4 text-xs text-muted">{t('onboarding.examples')}</p>
@@ -657,11 +648,7 @@ export function ChatScreen() {
               <p className="mt-1.5 text-xs text-muted">{t('chat.readingHint')}</p>
             </div>
           )}
-          {notice && (
-            <p role="status" className="mx-auto mt-3 max-w-3xl text-xs text-warn">
-              {notice}
-            </p>
-          )}
+          {notice && <SystemNote>{notice}</SystemNote>}
           <div ref={bottomRef} />
         </div>
         {away && (
@@ -683,15 +670,8 @@ export function ChatScreen() {
           </p>
         )}
 
-        <div
-          className={`border-t px-6 py-3 ${dragging ? 'border-accent bg-accent/5' : 'border-border'}`}
-          onDragOver={(e) => {
-            e.preventDefault()
-            if (!streaming) setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-        >
+        <div className="border-t border-border px-6 py-3">
+          <ProtectionBar protect={protect} reduced={reduced} disabled={streaming} onToggle={() => void toggleProtect()} />
           {pending.length > 0 && (
             <ul className="mx-auto mb-2 grid max-w-3xl gap-1.5" aria-label={t('attach.list')}>
               {pending.map((d) => (
@@ -711,11 +691,6 @@ export function ChatScreen() {
                 </li>
               ))}
             </ul>
-          )}
-          {dragging && (
-            <p className="mx-auto mb-2 max-w-3xl text-center text-xs text-accent">
-              {t('attach.drop')}
-            </p>
           )}
           <div className="mx-auto flex max-w-3xl items-end gap-2">
             <input
@@ -757,27 +732,22 @@ export function ChatScreen() {
               placeholder={t('chat.placeholder')}
               aria-label={t('chat.placeholder')}
               rows={Math.min(8, Math.max(1, draft.split('\n').length))}
-              className="flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2 text-sm"
+              className="autosize min-w-0 flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2 text-sm"
             />
             {streaming ? (
-              <button
-                type="button"
-                onClick={() => abortRef.current?.abort()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm"
-              >
+              <Button variant="danger" onClick={() => abortRef.current?.abort()}>
                 <Square aria-hidden size={14} />
                 {t('chat.stop')}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 onClick={() => void send()}
                 disabled={!draft.trim() || draft.length > MAX_CHARS || !currentModel || uploading}
-                className="btn-shine inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-50"
               >
                 <Send aria-hidden size={14} />
                 {t('chat.send')}
-              </button>
+              </Button>
             )}
           </div>
           {draft.length > MAX_CHARS * 0.9 && (
@@ -791,117 +761,23 @@ export function ChatScreen() {
           )}
         </div>
       </section>
-    </div>
-  )
-}
-
-function MessageItem({
-  message: m,
-  onOverride,
-  onRetry,
-  busy = false,
-}: {
-  message: ChatMessage
-  onOverride?: (reason: string, confirm: string) => Promise<void>
-  onRetry?: () => void
-  busy?: boolean
-}) {
-  const { t } = useTranslation()
-  if (m.role === 'user') {
-    return (
-      <li className="animate-fade-up flex flex-col items-end">
-        {m.attachments && m.attachments.length > 0 && (
-          <ul className="mb-1 grid w-full max-w-[85%] gap-1" aria-label={t('attach.list')}>
-            {m.attachments.map((a) => (
-              <li key={a.id}>
-                <AttachmentChip
-                  name={a.filename}
-                  sizeBytes={a.size_bytes}
-                  pages={a.pages}
-                  truncated={a.truncated}
-                  longDocument={a.long_document}
-                  hasSummary={a.has_summary}
-                  analysis={a.analysis}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        <div
-          className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2 text-sm [overflow-wrap:anywhere] ${
-            m.status === 'blocked'
-              ? 'bubble-blocked border border-danger/50 text-text line-through decoration-danger/40'
-              : 'bubble-user text-accent-text'
-          }`}
-        >
-          <span className="sr-only">{t('chat.you')}: </span>
-          <HighlightedText text={m.content} analysis={m.analysis} />
-        </div>
-        {m.analysis && (
-          <div className="w-full max-w-[85%]">
-            <DecisionCard analysis={m.analysis} blocked={m.status === 'blocked'} />
-            {onOverride && (
-              <OverrideForm score={m.analysis.score} disabled={busy} onSubmit={onOverride} />
-            )}
-          </div>
-        )}
-        {m.override?.used_utc && (
-          <p className="mt-1 flex w-full max-w-[85%] items-center gap-1.5 text-xs font-medium text-warn">
-            <ShieldAlert aria-hidden size={12} />
-            {t('override.sent', { reason: m.override.reason })}
-          </p>
-        )}
-      </li>
-    )
-  }
-  const seconds = m.duration_ms != null ? (m.duration_ms / 1000).toFixed(1) : null
-  return (
-    <li className="animate-fade-up flex items-start gap-2">
-      <span
-        aria-hidden
-        className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-border bg-surface text-accent shadow-sm"
+      <Modal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={t('chat.delete')}
+        footer={
+          <>
+            <Button data-autofocus onClick={() => setDeleting(null)}>
+              {t('ui.cancel')}
+            </Button>
+            <Button variant="danger" onClick={() => deleting && void remove(deleting)}>
+              {t('ui.delete')}
+            </Button>
+          </>
+        }
       >
-        <Bot size={15} />
-      </span>
-      <div className="bubble-assistant max-w-[85%] rounded-lg border border-border bg-surface px-4 py-2 text-sm [overflow-wrap:anywhere]">
-        <span className="sr-only">{t('chat.assistant')}: </span>
-        {m.content ? <Markdown text={m.content} /> : null}
-        {m.status === 'streaming' &&
-          (m.content ? (
-            <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-muted align-middle" />
-          ) : (
-            <span aria-hidden className="typing">
-              <span />
-              <span />
-              <span />
-            </span>
-          ))}
-        {m.status === 'interrupted' && (
-          <p className="mt-1 text-xs italic text-muted">{t('chat.interrupted')}</p>
-        )}
-        {m.status === 'error' && (
-          <p className="mt-1 flex items-center gap-1 text-xs text-danger">
-            <CircleAlert aria-hidden size={12} />
-            {t(errorText(m.error_key))}
-          </p>
-        )}
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={busy}
-            className="retry-btn mt-2 inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-surface-2 disabled:opacity-50"
-          >
-            <RotateCcw aria-hidden size={12} />
-            {t('chat.retry')}
-          </button>
-        )}
-        {m.status === 'complete' && m.tokens_out != null && seconds && (
-          <p className="mt-1 text-right text-[11px] text-muted">
-            {t('chat.stats', { tokens: m.tokens_out, seconds })}
-          </p>
-        )}
-      </div>
-    </li>
+        {t('chat.confirmDelete', { title: deleting?.title || t('chat.untitled') })}
+      </Modal>
+    </div>
   )
 }

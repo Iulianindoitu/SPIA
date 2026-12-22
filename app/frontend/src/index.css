@@ -489,8 +489,36 @@ pre,
 }
 
 .bubble-user {
-  background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 6px 16px -10px var(--glow);
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  border: 1px solid rgb(from var(--accent) r g b / 0.3);
+}
+
+/* The message box grows with its text, wrapped lines included, up to 8 rows. */
+.autosize {
+  field-sizing: content;
+  max-height: calc(8lh + 1rem + 2px);
+}
+
+/* An answer being written: a cursor right after the last word, also inside a list. */
+.md-streaming > :last-child:not(ul, ol)::after,
+.md-streaming > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .bubble-assistant {

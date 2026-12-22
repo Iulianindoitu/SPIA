@@ -60,6 +60,31 @@ Schița inițială (Etapa 0):
 
 ## 1. Chat protejat (RF25, CM-03)
 
+**Varianta în vigoare (2026-12-22, etapa UI 3.1).** Schița inițială e păstrată mai jos.
+
+```
+┌ Conversații ────┬ Titlul conversației ───────────────── Model [gemma4 ▾] ┐
+│ [+ Conversație] │                         ┌───────────────────────────┐  │
+│ ▌Raport…    [🗑]│                         │ mesajul meu (accent pal)  │  │
+│  Contract       │                         └───────────────────────────┘  │
+│                 │       ┌ ⛔ BLOCK · injectare directă · scor 0.90 [⌃] ┐ │
+│                 │       │ de ce · detector · regulă · „fragment”        │ │
+│                 │       │ politică balanced-4       [Toate detaliile]──┼─┼─► sertar
+│                 │       └───────────────────────────────────────────────┘ │
+│                 │ 🤖 ┌───────────────────────────┐                        │
+│                 │    │ răspunsul, scris treptat ▌│                        │
+│                 │    │        42 tokeni · 1.4 s ⧉│ ◄─ copiază             │
+│                 │    └───────────────────────────┘                        │
+│                 │       notă a aplicației, centrată, cursivă              │
+│                 ├─────────────────────────────────────────────────────────┤
+│                 │ (⛨ Protecție: ON)  S0 → S1 → S2 → S3 → S4 → S5         │
+│                 │ [📎][💉] [ mesaj, crește până la 8 rânduri ] [ Trimite ]│
+└─────────────────┴─────────────────────────────────────────────────────────┘
+ Un document poate fi lăsat oriunde peste conversație. O etapă inactivă e tăiată.
+```
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Conversații ─────────┬─ Analiză factură ─────────────────────────────────────────┐
 │ + Conversație nouă   │ Agent: [ Ollama · qwen3.6:35b ▾ ]   Protecție: [■ ON ]     │

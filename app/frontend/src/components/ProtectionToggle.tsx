@@ -60,7 +60,7 @@ export function ProtectionToggle() {
         footer={
           <>
             <Button data-autofocus onClick={() => setAsking(false)}>
-              {t('topbar.cancel')}
+              {t('ui.cancel')}
             </Button>
             <Button variant="danger" loading={busy} onClick={() => void set(false)}>
               {t('topbar.pause')}

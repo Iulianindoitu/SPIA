@@ -159,6 +159,19 @@ async function check(scale) {
     if (scale === 1) await shoot(`${screen}-collapsed`)
   }
   await js(ctrlB)
+  // A blocked message, its card, and all the details in the drawer.
+  await js("[...document.querySelectorAll('aside button')].find((b) => b.textContent.includes('contract')).click()")
+  await settled()
+  await report(`blocked message @${scale * 100}%`)
+  if (scale === 1) await shoot('chat-blocked')
+  await js("[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Toate detaliile'))?.click()")
+  if (!(await js("!!document.querySelector('[role=dialog][aria-modal]')"))) {
+    failures++
+    console.log('the decision drawer did not open')
+  }
+  await report(`decision drawer @${scale * 100}%`)
+  if (scale === 1) await shoot('chat-drawer')
+  await js("document.querySelector('[role=dialog][aria-modal] button').click()")
   if (scale === 1) {
     // The protection states and the notifications, at the smallest size.
     await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: 1, mobile: false })

@@ -22,6 +22,8 @@
     "indigo": "Indigo"
   },
   "ui": {
+    "cancel": "Cancel",
+    "delete": "Delete",
     "close": "Close",
     "loading": "Loading…"
   },
@@ -40,8 +42,18 @@
     "protectionHint_unknown": "The SPIA service is not responding",
     "pauseTitle": "Pause the chat protection?",
     "pauseBody": "SPIA will still analyse and log the messages, but will no longer stop them: dangerous ones will reach the model. Agents stay protected. The protection comes back when you click again or when the app restarts.",
-    "pause": "Pause",
-    "cancel": "Cancel"
+    "pause": "Pause"
+  },
+  "stage": {
+    "label": "Protection stages, from S0 to S5",
+    "S0": "normalisation: uncovers hidden or encoded text",
+    "S1": "rules: known attack patterns",
+    "S2": "classifier: also recognises rephrased attacks",
+    "S3": "judge: a second model, only when the policy asks for it",
+    "S4": "policy: decides ALLOW, WARN, REVIEW or BLOCK",
+    "S5": "output: stops secrets in the answer",
+    "inactive": "not active now",
+    "shadow": "Protection is OFF: the stages run but stop nothing."
   },
   "theme": {
     "toLight": "Light theme",
@@ -99,6 +111,9 @@
     "body": "The “{{screen}}” screen is planned for stage {{stage}}."
   },
   "chat": {
+    "copy": "Copy the answer",
+    "copied": "Copied ✓",
+    "copyFailed": "The text could not be copied.",
     "newConversation": "New conversation",
     "conversations": "Conversations",
     "untitled": "New conversation",
@@ -215,6 +230,20 @@
     "judge": "Judge (S3)"
   },
   "decision": {
+    "all": "All details",
+    "drawerTitle": "Decision details",
+    "scoreName": "Score",
+    "duration": "Duration",
+    "source": "Source",
+    "trust_trusted": "trusted",
+    "trust_untrusted": "not trusted",
+    "time": "Time",
+    "policyName": "Policy",
+    "run": "Run",
+    "why": "Why",
+    "stages": "Stages passed",
+    "stage": "Stage",
+    "count": "Findings",
     "score": "score {{score}}",
     "latency": "{{ms}} ms",
     "findings": "What was detected",

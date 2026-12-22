@@ -11,7 +11,7 @@ import remarkGfm from 'remark-gfm'
  *   not trigger the request itself;
  * - links are shown as text with their target, never followed from inside the window.
  */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const { t } = useTranslation()
   const components: Components = {
     img: ({ src, alt }) => (
@@ -48,7 +48,7 @@ export function Markdown({ text }: { text: string }) {
     td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
   }
   return (
-    <div className="leading-relaxed">
+    <div className={`leading-relaxed ${streaming ? 'md-streaming' : ''}`}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml>
         {text}
       </ReactMarkdown>

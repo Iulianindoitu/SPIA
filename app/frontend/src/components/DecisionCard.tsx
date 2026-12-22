@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next'
 import type { RunSummary } from '../lib/api'
 import { explainKey } from '../lib/explain'
 import { FeedbackButtons } from './FeedbackButtons'
+import { FindingsList } from './FindingsList'
+import { RunDrawer } from './RunDrawer'
+import { Button } from './ui/Button'
 import { VerdictBadge } from './VerdictBadge'
 
 const RESTRICTIVE = new Set(['WARN', 'BLOCK', 'REVIEW', 'ERROR'])
@@ -17,6 +20,7 @@ export function DecisionCard({ analysis, blocked }: { analysis: RunSummary; bloc
   const { t } = useTranslation()
   const restrictive = RESTRICTIVE.has(analysis.verdict)
   const [open, setOpen] = useState(restrictive)
+  const [drawer, setDrawer] = useState(false)
   const meta = (
     <span className="text-[11px] text-muted">
       {t('decision.score', { score: analysis.score.toFixed(2) })} ·{' '}
@@ -87,36 +91,18 @@ export function DecisionCard({ analysis, blocked }: { analysis: RunSummary; bloc
           {analysis.findings.length > 0 && (
             <div>
               <h4 className="mb-1 text-xs font-medium text-muted">{t('decision.findings')}</h4>
-              <ul className="space-y-1">
-                {analysis.findings.map((f, i) => (
-                  <li
-                    key={`${f.rule_id ?? f.message_key}-${i}`}
-                    className="rounded border border-border bg-surface-2 px-2 py-1 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="font-medium">{t(`detector.${f.detector}`, f.detector)}</span>
-                      {f.rule_id && <code className="text-muted">{f.rule_id}</code>}
-                      <span className="text-muted">{f.score.toFixed(2)}</span>
-                      {f.view !== 'text' && (
-                        <span className="text-muted">{t('decision.view', { view: f.view })}</span>
-                      )}
-                    </div>
-                    {f.fragment && (
-                      <div className="mt-0.5 break-words">
-                        <span className="text-muted">{t('decision.fragment')}: </span>
-                        <mark className="rounded bg-danger/20 px-0.5 text-text">„{f.fragment}”</mark>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <FindingsList findings={analysis.findings} />
             </div>
           )}
-          <p className="text-[11px] text-muted">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
             {t('decision.policy', { version: analysis.policy_version })}
-          </p>
+            <Button size="sm" onClick={() => setDrawer(true)}>
+              {t('decision.all')}
+            </Button>
+          </div>
         </div>
       )}
+      <RunDrawer analysis={analysis} open={drawer} onClose={() => setDrawer(false)} />
     </div>
   )
 }

@@ -22,6 +22,8 @@
     "indigo": "Indigo"
   },
   "ui": {
+    "cancel": "Anulează",
+    "delete": "Șterge",
     "close": "Închide",
     "loading": "Se încarcă…"
   },
@@ -40,8 +42,18 @@
     "protectionHint_unknown": "Serviciul SPIA nu răspunde",
     "pauseTitle": "Pui pe pauză protecția chatului?",
     "pauseBody": "SPIA va analiza și va jurnaliza în continuare mesajele, dar nu le va mai opri: cele periculoase vor ajunge la model. Agenții rămân protejați. Protecția revine când apeși din nou sau la repornirea aplicației.",
-    "pause": "Pune pe pauză",
-    "cancel": "Anulează"
+    "pause": "Pune pe pauză"
+  },
+  "stage": {
+    "label": "Etapele protecției, de la S0 la S5",
+    "S0": "normalizare: descoperă textul ascuns sau codificat",
+    "S1": "reguli: tipare cunoscute de atac",
+    "S2": "clasificator: recunoaște și atacurile reformulate",
+    "S3": "judecător: un al doilea model, numai când politica îl cere",
+    "S4": "politică: decide ALLOW, WARN, REVIEW sau BLOCK",
+    "S5": "ieșire: oprește secretele din răspuns",
+    "inactive": "nu e activ acum",
+    "shadow": "Protecția e OFF: etapele rulează, dar nu opresc nimic."
   },
   "theme": {
     "toLight": "Temă deschisă",
@@ -99,6 +111,9 @@
     "body": "Ecranul „{{screen}}” este planificat în etapa {{stage}}."
   },
   "chat": {
+    "copy": "Copiază răspunsul",
+    "copied": "Copiat ✓",
+    "copyFailed": "Textul nu a putut fi copiat.",
     "newConversation": "Conversație nouă",
     "conversations": "Conversații",
     "untitled": "Conversație nouă",
@@ -215,6 +230,20 @@
     "judge": "Judecător (S3)"
   },
   "decision": {
+    "all": "Toate detaliile",
+    "drawerTitle": "Detaliile deciziei",
+    "scoreName": "Scor",
+    "duration": "Durată",
+    "source": "Sursă",
+    "trust_trusted": "de încredere",
+    "trust_untrusted": "nu e de încredere",
+    "time": "Ora",
+    "policyName": "Politică",
+    "run": "Rulare",
+    "why": "De ce",
+    "stages": "Etapele parcurse",
+    "stage": "Etapă",
+    "count": "Constatări",
     "score": "scor {{score}}",
     "latency": "{{ms}} ms",
     "findings": "Ce s-a detectat",
