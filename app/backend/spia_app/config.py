@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     # retention anchor so the hash chain stays verifiable; a warning past ``audit_warn_mb``.
     audit_retention_days: int = Field(default=30, ge=1, le=3650)
     audit_warn_mb: int = Field(default=200, ge=1)
+    # A signed checkpoint of the log after this many events, and at closing.
+    audit_checkpoint_every: int = Field(default=100, ge=1)
 
     # Where API keys of external providers live (RNF12). "memory" is for tests only.
     secrets: Literal["keyring", "memory"] = "keyring"

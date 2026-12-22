@@ -189,7 +189,7 @@ def test_rnf30_os_specific_code_is_isolated() -> None:
     allowed = {
         "app/backend/spia_app/adapters/openai_compat.py",  # keyring (credential store)
         "app/backend/spia_app/tokens.py",  # keyring (agent token)
-        "app/backend/spia_app/desktop.py",  # desktop shell
+        "app/backend/spia_app/winshell.py",  # desktop shell: one instance, message box
         "app/backend/spia_app/services/evaluation.py",  # opening a folder (os.startfile)
         "app/backend/spia_app/resources.py",  # CPU/RAM probe
     }

@@ -88,6 +88,7 @@ class AgentConnection(BaseModel):
 
     url: str
     token: str
+    busy_port: int | None = None  # the usual port, when another program holds it
 
 
 @router.get("/agents")
@@ -123,7 +124,9 @@ def release(request: Request, agent_id: str, _: UiAuth) -> AgentView:
 @router.get("/agent-connection")
 def connection(request: Request, _: UiAuth) -> AgentConnection:
     return AgentConnection(
-        url=request.app.state.settings.base_url, token=request.app.state.agent_token
+        url=request.app.state.settings.base_url,
+        token=request.app.state.agent_token,
+        busy_port=request.app.state.busy_port,
     )
 
 

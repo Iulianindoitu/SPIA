@@ -12,6 +12,7 @@ every following hash, which ``verify_chain`` detects.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -56,3 +57,23 @@ def verify_chain(events: Iterable[ChainedEvent], start_hash: str = GENESIS) -> C
         expected_prev = ev.hash
         checked += 1
     return ChainReport(True, checked)
+
+
+# ---- signed checkpoints ---------------------------------------------------------------------
+# The chain has no key: whoever can write to the database can recompute all of it. A checkpoint
+# is an HMAC-SHA256 over (seq, hash of that event), made with a key kept outside the database,
+# so a recomputed chain no longer matches the checkpoints already made.
+
+
+def key_id(key: bytes) -> str:
+    """Public name of a signing key (tells which key made a checkpoint, reveals nothing)."""
+    return hashlib.sha256(b"SPIA-AUDIT-KEY-ID\n" + key).hexdigest()[:16]
+
+
+def checkpoint_mac(key: bytes, seq: int, event_hash: str, created_utc: str) -> str:
+    body = {"v": 1, "seq": seq, "hash": event_hash, "created_utc": created_utc}
+    return hmac.new(key, b"SPIA-CHECKPOINT-v1\n" + canonical(body), hashlib.sha256).hexdigest()
+
+
+def checkpoint_ok(key: bytes, seq: int, event_hash: str, created_utc: str, mac: str) -> bool:
+    return hmac.compare_digest(checkpoint_mac(key, seq, event_hash, created_utc), mac)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -31,7 +32,7 @@ from spia_app.api import providers as providers_api
 from spia_app.api import study as study_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
-from spia_app.security import new_token
+from spia_app.security import SecurityHeaders, new_token
 from spia_app.services.agents import AgentService
 from spia_app.services.chat import ChatService
 from spia_app.services.classifier import ClassifierManager
@@ -42,6 +43,7 @@ from spia_app.services.policy_editor import PolicyEditor
 from spia_app.services.preferences import PreferenceStore
 from spia_app.services.protection import Protection
 from spia_app.services.providers import ProviderRegistry
+from spia_app.services.status import ProtectionMonitor
 from spia_app.services.study import StudyService
 from spia_app.storage.agents_repo import AgentRepository
 from spia_app.storage.attachments_repo import AttachmentRepository
@@ -52,11 +54,13 @@ from spia_app.storage.eval_repo import EvalRepository
 from spia_app.storage.feedback_repo import FeedbackRepository
 from spia_app.storage.overrides_repo import OverrideRepository
 from spia_app.storage.runs_repo import RunRepository
+from spia_app.tokens import make_audit_signer
 from spia_core.detectors.classifier import Scorer
 from spia_core.masking import Masker
 from spia_core.pipeline import Pipeline
 
 API_PREFIX = "/api/v1"
+log = logging.getLogger(__name__)
 
 
 def create_app(
@@ -95,7 +99,12 @@ def create_app(
     )
     protection = Protection(settings, judge=judge)
     masker = Masker(load_or_create_key(settings.data_dir))
-    audit_log = AuditLog(db, masker)
+    audit_log = AuditLog(
+        db,
+        masker,
+        make_audit_signer(settings.data_dir, use_keyring=settings.secrets == "keyring"),
+        settings.audit_checkpoint_every,
+    )
     runs = RunRepository(db, masker)
     attachments = AttachmentRepository(db)
 
@@ -142,6 +151,10 @@ def create_app(
             await loading
         await ollama_client.aclose()
         await providers.aclose()
+        try:
+            await asyncio.to_thread(audit_log.checkpoint)  # sign what was logged since the last
+        except Exception:
+            log.exception("audit checkpoint at closing failed")
         db.dispose()
 
     app = FastAPI(
@@ -166,6 +179,8 @@ def create_app(
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
     app.state.demo_mode = demo_mode
+    app.state.protection_monitor = ProtectionMonitor(protection, classifier, demo_mode, audit_log)
+    app.state.busy_port = None  # set by the desktop shell when it had to use another port
     app.state.insights = InsightsService(db)
     app.state.feedback = FeedbackRepository(db)
     app.state.study = StudyService(settings.study_dir, db)
@@ -206,6 +221,8 @@ def create_app(
         TrustedHostMiddleware,
         allowed_hosts=["127.0.0.1", "localhost", "[::1]"],
     )
+
+    app.add_middleware(SecurityHeaders)  # last added = outermost: also on refusals
 
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(models.router, prefix=API_PREFIX)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from spia_app.config import BUNDLED_POLICY_DIR, seed_policies
+from spia_app.config import BUNDLED_POLICY_DIR, Settings, seed_policies
 
 
 def test_policies_are_copied_once_and_never_overwritten(tmp_path: Path) -> None:
@@ -35,3 +35,8 @@ def test_installed_app_keeps_policies_in_its_data_folder(
     assert settings.policy_dir == tmp_path / "policies"
     explicit = config.Settings(data_dir=tmp_path, policy_dir=tmp_path / "x", secrets="memory")
     assert explicit.policy_dir == tmp_path / "x"  # an explicit setting wins
+
+
+def test_the_suite_never_uses_the_real_credential_store(tmp_path: Path) -> None:
+    """A test that forgets secrets="memory" left a signing key behind at each run."""
+    assert Settings(data_dir=tmp_path).secrets == "memory"

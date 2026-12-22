@@ -89,6 +89,7 @@ def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         if name.startswith("SPIA_"):
             monkeypatch.delenv(name)
     monkeypatch.chdir(tmp_path)  # Settings reads ".env" from the working directory
+    monkeypatch.setenv("SPIA_SECRETS", "memory")  # never the developer's Credential Manager
 
 
 @pytest.fixture

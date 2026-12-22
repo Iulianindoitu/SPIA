@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from spia_app import __version__
 from spia_app.resources import ResourceReport, report
 from spia_app.security import UiAuth
+from spia_app.services.status import ProtectionMonitor, ProtectionStatus
 
 router = APIRouter(tags=["system"])
 
@@ -31,6 +32,24 @@ async def health() -> Health:
 @router.get("/info")
 async def info(request: Request, _: UiAuth) -> AppInfo:
     return AppInfo(default_chat_model=request.app.state.preferences.chat_model)
+
+
+class ChatProtection(BaseModel):
+    on: bool
+
+
+@router.get("/protection")
+def protection(request: Request, _: UiAuth) -> ProtectionStatus:
+    """The state shown everywhere (sidebar, chat, tray): one source, never guessed by the UI."""
+    monitor: ProtectionMonitor = request.app.state.protection_monitor
+    return monitor.status()
+
+
+@router.put("/protection/chat")
+def set_chat_protection(request: Request, body: ChatProtection, _: UiAuth) -> ProtectionStatus:
+    """CM-03: chat protection ON/OFF, for this session only."""
+    monitor: ProtectionMonitor = request.app.state.protection_monitor
+    return monitor.set_chat(body.on)
 
 
 @router.get("/resources")

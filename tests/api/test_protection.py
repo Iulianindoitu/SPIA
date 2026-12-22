@@ -125,6 +125,8 @@ def test_audit_chain_verifies_and_detects_tampering(
         conn.execute("DROP TRIGGER event_no_update")
         conn.execute("UPDATE event SET payload_json = '{\"x\":1}' WHERE seq = 3")
     report = client.post("/api/v1/audit/verify", headers=auth).json()
+    signatures = report.pop("signatures")  # judged separately: test_audit_signatures.py
+    assert signatures["state"] != "valid"
     assert report == {"ok": False, "checked": 2, "first_bad_seq": 3, "reason": "hash_mismatch"}
 
 

@@ -157,6 +157,17 @@ event = Table(
     sqlite_autoincrement=True,
 )
 
+# Signed checkpoints of the log: HMAC over (seq, event_hash), key in the credential store.
+audit_checkpoint = Table(
+    "audit_checkpoint",
+    metadata,
+    Column("seq", Integer, primary_key=True, autoincrement=False),
+    Column("event_hash", String(64), nullable=False),
+    Column("created_utc", String(30), nullable=False),
+    Column("key_id", String(16), nullable=False),
+    Column("mac", String(64), nullable=False),
+)
+
 # --- stage 4: evaluation lab (SRS figure 3.1: scenariu, rezultat, rulare de evaluare) -------
 
 eval_run = Table(

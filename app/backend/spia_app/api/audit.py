@@ -8,7 +8,12 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from spia_app.security import UiAuth
-from spia_app.storage.audit_repo import AuditEvent, AuditLog, RetentionResult
+from spia_app.storage.audit_repo import (
+    AuditEvent,
+    AuditLog,
+    RetentionResult,
+    SignatureReport,
+)
 from spia_app.storage.runs_repo import RunRepository, RunSummary
 
 router = APIRouter(tags=["audit"])
@@ -20,10 +25,11 @@ class RunDetail(BaseModel):
 
 
 class VerifyResult(BaseModel):
-    ok: bool
+    ok: bool  # the hash chain alone; the signatures are judged separately
     checked: int
     first_bad_seq: int | None = None
     reason: str | None = None
+    signatures: SignatureReport
 
 
 @router.get("/runs/{run_id}")
@@ -38,7 +44,7 @@ def get_run(request: Request, run_id: str, _: UiAuth) -> RunDetail:
 
 @router.post("/audit/verify")
 def verify(request: Request, _: UiAuth) -> VerifyResult:
-    """RNF13: recompute the SHA-256 chain over the whole log."""
+    """RNF13: recompute the SHA-256 chain over the whole log and check the signed checkpoints."""
     audit: AuditLog = request.app.state.audit
     report = audit.verify()
     return VerifyResult(
@@ -46,6 +52,7 @@ def verify(request: Request, _: UiAuth) -> VerifyResult:
         checked=report.checked,
         first_bad_seq=report.first_bad_seq,
         reason=report.reason,
+        signatures=audit.verify_signatures(),
     )
 
 
