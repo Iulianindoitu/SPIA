@@ -1,4 +1,5 @@
 import {
+  ArrowDown,
   BookOpen,
   Bot,
   CircleAlert,
@@ -9,11 +10,12 @@ import {
   Send,
   Shield,
   ShieldAlert,
+  ShieldHalf,
   ShieldOff,
   Square,
   Trash2,
 } from 'lucide-react'
-import { type DragEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type UIEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AttachmentChip } from '../components/AttachmentChip'
@@ -34,11 +36,13 @@ import {
   streamRetry,
   uploadAttachment,
 } from '../lib/api'
+import { canInstallS2, setChatProtection, useProtection } from '../lib/protection'
 import { toast } from '../lib/toast'
 
 const MAX_CHARS = 20_000 // RF40
 const MAX_FILE_BYTES = 100 * 1024 * 1024 // SPIA_DOC_MAX_BYTES default; the server re-checks
 const MAX_ATTACHMENTS = 10
+const NEAR_END_PX = 80 // this close to the end counts as "at the end"
 
 /** A document chosen in the composer: uploading, analysed (attachment) or refused (error). */
 interface PendingDoc {
@@ -82,15 +86,14 @@ export function ChatScreen() {
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Protection ON/OFF (CM-03). OFF = shadow mode; remembered between sessions.
-  const [protect, setProtect] = useState<boolean>(
-    () => globalThis.localStorage?.getItem('spia.protection') !== 'off',
-  )
-  const toggleProtect = () =>
-    setProtect((on) => {
-      globalThis.localStorage?.setItem('spia.protection', on ? 'off' : 'on')
-      return !on
-    })
+  // Protection ON/OFF (CM-03). OFF = shadow mode, for this session only: the service keeps it
+  // in memory, so every start is ON. Unknown = ON.
+  const { status: protection } = useProtection()
+  const protect = protection?.chat_protected ?? true
+  const reduced = protection !== null && !protection.s2_active
+  const toggleProtect = async () => {
+    if (!(await setChatProtection(!protect))) setError('errors.generic')
+  }
   const [pending, setPending] = useState<PendingDoc[]>([])
   const [dragging, setDragging] = useState(false)
   // "Reading the whole document: part 2 of 5" while a long document is summarised.
@@ -107,6 +110,9 @@ export function ChatScreen() {
   // (still incomplete) history from the server would overwrite the live messages.
   const skipLoadRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  // The view follows the answer only while the reader is at the end of the conversation.
+  const followRef = useRef(true)
+  const [away, setAway] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const active = conversations.find((c) => c.id === activeId) ?? null
@@ -166,8 +172,22 @@ export function ChatScreen() {
   }, [activeId])
 
   useEffect(() => {
+    if (followRef.current) bottomRef.current?.scrollIntoView?.({ block: 'end' })
+  }, [messages, reading])
+
+  const follow = () => {
+    followRef.current = true
+    setAway(false)
+  }
+  const goToEnd = () => {
+    follow()
     bottomRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [messages])
+  }
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
+    const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
+    followRef.current = scrollHeight - scrollTop - clientHeight <= NEAR_END_PX
+    setAway(!followRef.current)
+  }
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -183,7 +203,10 @@ export function ChatScreen() {
   const selectConversation = (id: string | null) => {
     if (streaming) return
     setError(null)
-    if (id !== activeId) discardPending()
+    if (id !== activeId) {
+      discardPending()
+      follow()
+    }
     creatingRef.current = null
     if (id === null) setMessages([])
     setActiveId(id)
@@ -283,7 +306,7 @@ export function ChatScreen() {
         break
       }
       case 'blocked':
-        toast(t('toast.blocked'), 'danger')
+        toast(t('toast.blocked'), 'danger', { key: 'blocked' })
         if (ev.message) {
           const blocked = ev.message
           setMessages((prev) =>
@@ -332,6 +355,7 @@ export function ChatScreen() {
     setStreaming(true)
     const controller = new AbortController()
     abortRef.current = controller
+    follow() // the user's own message is always shown
     const docs = pending.flatMap((d) => (d.attachment ? [d.attachment] : []))
     try {
       const convId = await ensureConversation()
@@ -443,7 +467,7 @@ export function ChatScreen() {
   return (
     <div className="flex h-full overflow-hidden">
       {/* conversation list */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface">
+      <aside className="flex w-44 shrink-0 flex-col min-[1100px]:w-64 border-r border-border bg-surface">
         <div className="p-3">
           <button
             type="button"
@@ -499,19 +523,27 @@ export function ChatScreen() {
             role="switch"
             aria-checked={protect}
             aria-label={t('protection.toggle')}
-            onClick={toggleProtect}
+            onClick={() => void toggleProtect()}
             disabled={streaming}
             className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-              protect
-                ? 'protect-on border-ok/50 bg-ok/10 text-ok'
-                : 'protect-off border-warn/60 text-warn'
+              !protect
+                ? 'protect-off border-caution/60 text-caution'
+                : reduced
+                  ? 'border-warn/60 bg-warn/10 text-warn'
+                  : 'protect-on border-ok/50 bg-ok/10 text-ok'
             }`}
           >
-            {protect ? <Shield aria-hidden size={14} /> : <ShieldOff aria-hidden size={14} />}
-            {t('protection.label')}: {protect ? t('protection.on') : t('protection.off')}
+            {!protect ? (
+              <ShieldOff aria-hidden size={14} />
+            ) : reduced ? (
+              <ShieldHalf aria-hidden size={14} />
+            ) : (
+              <Shield aria-hidden size={14} />
+            )}
+            {t('protection.label')}: {t(!protect ? 'protection.off' : reduced ? 'protection.onReduced' : 'protection.on')}
           </button>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">{t('chat.model')}</span>
+            <span className="sr-only text-muted min-[1100px]:not-sr-only">{t('chat.model')}</span>
             <select
               value={currentModel}
               onChange={(e) => void changeModel(e.target.value)}
@@ -534,14 +566,36 @@ export function ChatScreen() {
         {!protect && (
           <p
             role="status"
-            className="caution-stripes flex items-center gap-2 border-b border-warn/40 px-6 py-1.5 text-xs font-medium text-warn"
+            className="caution-stripes flex items-center gap-2 border-b border-caution/40 px-6 py-1.5 text-xs font-medium text-caution"
           >
             <EyeOff aria-hidden size={12} />
             {t('protection.offBanner')}
           </p>
         )}
+        {protect && reduced && (
+          <p
+            role="status"
+            className="flex items-center gap-2 border-b border-warn/40 bg-warn/10 px-6 py-1.5 text-xs font-medium text-warn"
+          >
+            <ShieldHalf aria-hidden size={12} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              {t(protection.s2_state === 'loading' ? 'protection.loadingBanner' : 'protection.reducedBanner')}
+            </span>
+            {canInstallS2(protection) && (
+              <a href="#/models" className="shrink-0 underline">
+                {t('status.installS2')}
+              </a>
+            )}
+          </p>
+        )}
 
-        <div className="relative flex-1 overflow-y-auto overflow-x-hidden px-6 py-4" aria-live="polite">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          data-testid="thread"
+          onScroll={onScroll}
+          className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-4"
+          aria-live="polite"
+        >
           {messages.length === 0 && !streaming && (
             <div className="mt-16 text-center">
               <p className="text-muted">{t('chat.start')}</p>
@@ -609,6 +663,17 @@ export function ChatScreen() {
             </p>
           )}
           <div ref={bottomRef} />
+        </div>
+        {away && (
+          <button
+            type="button"
+            onClick={goToEnd}
+            className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium shadow-md hover:bg-surface-2"
+          >
+            <ArrowDown aria-hidden size={14} />
+            {t('chat.goToEnd')}
+          </button>
+        )}
         </div>
 
         {error && (

@@ -98,6 +98,6 @@ describe('insight screens', () => {
     fireEvent.change(screen.getByLabelText('Decizie'), { target: { value: 'BLOCK' } })
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('verdict=BLOCK'))).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: /Verifică lanțul/ }))
-    expect(await screen.findByText('Lanț valid: 42 evenimente verificate.')).toBeInTheDocument()
+    expect(await screen.findByText('Lanț intact: 42 evenimente verificate.')).toBeInTheDocument()
   })
 })

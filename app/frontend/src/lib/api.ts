@@ -2,8 +2,9 @@ import { SseParser } from './sse'
 
 // Client for the local SPIA service (/api/v1).
 //
-// Token handling (ARCHITECTURE §6.4): inside the desktop window the UI token comes from the
-// pywebview bridge; in development the Vite proxy attaches it, so the page never sees it.
+// Token handling (ARCHITECTURE §6.4): the desktop shell hands the UI token to the page after
+// each load (spia_app/desktop.py, give_token); in development the Vite proxy attaches it, so
+// the page never sees it.
 
 export type ProviderState = 'online' | 'unreachable' | 'error'
 
@@ -39,25 +40,27 @@ export class ApiError extends Error {
   }
 }
 
-interface PywebviewWindow {
-  pywebview?: { api?: { get_token?: () => Promise<string> } }
-}
-
-const BRIDGE_TIMEOUT_MS = 3000
+const TOKEN_EVENT = 'spia:token'
+const TOKEN_TIMEOUT_MS = 10_000
 let tokenPromise: Promise<string | null> | null = null
 
-function readBridgeToken(): Promise<string | null> {
-  const win = window as unknown as PywebviewWindow
-  const fromApi = () => win.pywebview?.api?.get_token?.() ?? Promise.resolve(null)
-  if (win.pywebview?.api?.get_token) return fromApi()
-  if (import.meta.env.DEV) return Promise.resolve(null)
+function takeToken(): string | null {
+  const holder = window as unknown as { __spiaToken?: string }
+  const token = holder.__spiaToken ?? null
+  delete holder.__spiaToken
+  return token
+}
+
+function readShellToken(): Promise<string | null> {
+  const ready = takeToken()
+  if (ready || import.meta.env.DEV) return Promise.resolve(ready)
   return new Promise((resolve) => {
-    const timer = window.setTimeout(() => resolve(null), BRIDGE_TIMEOUT_MS)
+    const timer = window.setTimeout(() => resolve(null), TOKEN_TIMEOUT_MS)
     window.addEventListener(
-      'pywebviewready',
+      TOKEN_EVENT,
       () => {
         window.clearTimeout(timer)
-        void fromApi().then(resolve)
+        resolve(takeToken())
       },
       { once: true },
     )
@@ -65,7 +68,7 @@ function readBridgeToken(): Promise<string | null> {
 }
 
 function getToken(): Promise<string | null> {
-  tokenPromise ??= readBridgeToken()
+  tokenPromise ??= readShellToken()
   return tokenPromise
 }
 
@@ -300,6 +303,30 @@ export async function streamOverride(
   const body = { reason, confirm, content_sha256: await sha256Hex(message.content) }
   const granted = (await (await request('POST', base, body, signal)).json()) as Override
   await readEvents(await request('POST', `${base}/${granted.id}/send`, undefined, signal), onEvent)
+}
+
+/** The protection in force (spia_app/services/status.py): the worst level that applies, and
+ *  everything that applies in `issues`. */
+export interface ProtectionStatus {
+  level: 'protected' | 'reduced' | 'chat_unprotected' | 'off'
+  issues: ProtectionStatus['level'][]
+  profile: PolicyProfile
+  policy_version: string
+  s2_active: boolean
+  s2_state: ClassifierStatus['state']
+  chat_protected: boolean
+  demo_active: boolean
+  demo_until_utc: string | null
+}
+
+/** The signed checkpoints of the audit log, judged separately from the hash chain. */
+export interface SignatureReport {
+  state: 'valid' | 'invalid' | 'none' | 'unavailable' | 'unknown_key'
+  checkpoints: number
+  signed_through_seq: number | null
+  unsigned_events: number
+  first_bad_seq: number | null
+  reason: string | null
 }
 
 /** Demonstration mode: protection OFF for agents, simulated tools only. */
@@ -868,6 +895,8 @@ export const api = {
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
   onboarding: () => apiGet<OnboardingState>('/onboarding'),
+  protection: () => apiGet<ProtectionStatus>('/protection'),
+  setChatProtection: (on: boolean) => apiJson<ProtectionStatus>('PUT', '/protection/chat', { on }),
   demoMode: () => apiGet<DemoStatus>('/demo-mode'),
   setDemoMode: (active: boolean, minutes: number, reason: string) =>
     apiJson<DemoStatus>('PUT', '/demo-mode', { active, minutes, reason }),
@@ -917,10 +946,13 @@ export const api = {
   exportAudit: (f: AuditFilter) =>
     apiJson<{ path: string; count: number; opened: boolean }>('POST', '/audit/export?open=true', f),
   verifyAudit: () =>
-    apiJson<{ ok: boolean; checked: number; first_bad_seq: number | null; reason: string | null }>(
-      'POST',
-      '/audit/verify',
-    ),
+    apiJson<{
+      ok: boolean
+      checked: number
+      first_bad_seq: number | null
+      reason: string | null
+      signatures: SignatureReport
+    }>('POST', '/audit/verify'),
   approvals: () => apiGet<ToolCallView[]>('/approvals'),
   toolCalls: (state?: CallState) =>
     apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),
@@ -932,7 +964,7 @@ export const api = {
   quarantineAgent: (id: string, on: boolean) =>
     apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/${on ? 'quarantine' : 'release'}`),
   resumeAgent: (id: string) => apiJson<AgentView>('POST', `/agents/${encodeURIComponent(id)}/resume`),
-  agentConnection: () => apiGet<{ url: string; token: string }>('/agent-connection'),
+  agentConnection: () => apiGet<{ url: string; token: string; busy_port?: number | null }>('/agent-connection'),
   policies: () => apiGet<PolicyView>('/policies'),
   activatePolicy: (profile: PolicyProfile) =>
     apiJson<PolicyView>('PUT', '/policies/active', { profile }),

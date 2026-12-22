@@ -13,6 +13,18 @@ type NodeId = (typeof NODES)[number]
 const OPTIONAL: readonly NodeId[] = ['S3', 'S5']
 const SPEEDS = [0.5, 1, 2, 4]
 const STEP_MS = 900
+// One row when the nodes fit, otherwise a vertical list: from 700 px for the usual seven
+// nodes, from 900 px when S3 or S5 are drawn too.
+const ROW = {
+  list: '@[43.75rem]:flex-row @[43.75rem]:items-stretch @[43.75rem]:gap-0',
+  node: '@[43.75rem]:block',
+  link: '@[43.75rem]:block',
+}
+const WIDE_ROW = {
+  list: '@[56rem]:flex-row @[56rem]:items-stretch @[56rem]:gap-0',
+  node: '@[56rem]:block',
+  link: '@[56rem]:block',
+}
 
 function nodeOf(e: AuditEvent): NodeId {
   if (e.stage === 'input') return 'input'
@@ -74,12 +86,15 @@ export function FlowScreen() {
     () => NODES.filter((n) => !OPTIONAL.includes(n) || events.some((e) => nodeOf(e) === n)),
     [events],
   )
+  const row = visible.length > 7 ? WIDE_ROW : ROW
   const currentNode = current ? nodeOf(current) : undefined
   const verdict = detail?.run.verdict as Verdict | undefined
 
   return (
-    <section className="flex h-full min-h-0 gap-4 p-6">
-      <aside className="flex w-72 shrink-0 flex-col rounded-lg border border-border bg-surface">
+    // Laid out by the width of the container, not of the window (the sidebar takes its part).
+    <section className="@container h-full min-h-0">
+    <div className="flex flex-col gap-4 p-6 @[52rem]:h-full @[52rem]:flex-row">
+      <aside className="flex max-h-52 w-full shrink-0 flex-col rounded-lg border border-border bg-surface @[52rem]:max-h-none @[52rem]:w-60 @[80rem]:w-72">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <h2 className="text-sm font-semibold">{t('flow.runs')}</h2>
           <button
@@ -122,7 +137,7 @@ export function FlowScreen() {
         </ul>
       </aside>
 
-      <div className="min-w-0 flex-1 space-y-4 overflow-y-auto">
+      <div className="@container min-w-0 flex-1 space-y-4 @[52rem]:overflow-y-auto">
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <Workflow aria-hidden size={22} />
@@ -169,7 +184,7 @@ export function FlowScreen() {
           <p className="card p-5 text-sm text-muted">{t('flow.pick')}</p>
         ) : (
           <>
-            <ol className="flex items-stretch px-1.5 py-1.5" aria-label={t('flow.pipeline')}>
+            <ol className={`flex flex-col gap-1.5 px-1.5 py-1.5 ${row.list}`} aria-label={t('flow.pipeline')}>
               {visible.map((n, i) => {
                 const evs = reached.get(n)
                 const isCurrent = currentNode === n
@@ -179,10 +194,10 @@ export function FlowScreen() {
                 const tone = !evs
                   ? 'border-border text-muted opacity-50'
                   : blockedHere
-                    ? 'border-danger bg-danger/10'
+                    ? 'border-danger bg-danger/10 text-text'
                     : found > 0
-                      ? 'border-warn bg-warn/10'
-                      : 'border-ok/60 bg-ok/5'
+                      ? 'border-warn bg-warn/10 text-text'
+                      : 'border-ok/60 bg-ok/5 text-text'
                 const next = visible[i + 1]
                 // While the run is replayed, the link into the current node carries a moving
                 // packet; links already passed stay lit (a paused view does not move).
@@ -203,12 +218,12 @@ export function FlowScreen() {
                         const idx = events.findIndex((e) => nodeOf(e) === n)
                         if (idx >= 0) setStep(idx)
                       }}
-                      className={`flow-node min-w-0 flex-1 rounded-lg border-2 px-2.5 py-2 text-left transition-all duration-300 ${tone} ${
+                      className={`flow-node flex min-w-0 flex-1 items-baseline gap-3 rounded-lg border-2 px-2.5 py-2 text-left transition-[border-color,background-color,opacity,transform,box-shadow] duration-300 ${row.node} ${tone} ${
                         isCurrent ? 'flow-node-current ring-2 ring-accent' : ''
                       } ${OPTIONAL.includes(n) ? 'border-dashed' : ''}`}
                     >
-                      <div className="truncate text-sm font-semibold">{t(`flow.node_${n}`)}</div>
-                      <div className="truncate text-xs text-muted">
+                      <div className="text-sm font-semibold [overflow-wrap:anywhere]">{t(`flow.node_${n}`)}</div>
+                      <div className="text-xs text-muted">
                         {!evs ? '—' : n === 'S4' && verdict ? verdict : found > 0 ? t('flow.findings', { n: found }) : '✓'}
                       </div>
                       {evs && us > 0 && <div className="text-[10px] tabular-nums text-muted">{(us / 1000).toFixed(2)} ms</div>}
@@ -217,7 +232,7 @@ export function FlowScreen() {
                       <span
                         aria-hidden
                         data-link={linkState}
-                        className={`flow-link mx-1 w-5 shrink-0 ${linkState === 'active' ? 'flow-link-active' : ''} ${
+                        className={`flow-link mx-1 hidden w-5 shrink-0 ${row.link} ${linkState === 'active' ? 'flow-link-active' : ''} ${
                           linkState === 'done' ? 'flow-link-done' : ''
                         }`}
                       />
@@ -227,9 +242,9 @@ export function FlowScreen() {
               })}
             </ol>
 
-            <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-              <div className="card p-4">
-                <div className="flex items-center justify-between text-sm">
+            <div className="grid grid-cols-1 gap-4 @[43.75rem]:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="card min-w-0 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                   <span className="font-semibold">
                     {t('flow.step', { n: step + 1, total: events.length })}: {current?.stage} · {current?.type}
                   </span>
@@ -248,7 +263,7 @@ export function FlowScreen() {
                   </p>
                 )}
               </div>
-              <div className="space-y-3 card p-4 text-sm">
+              <div className="card min-w-0 space-y-3 p-4 text-sm">
                 <div className="flex items-center gap-2">
                   <VerdictBadge verdict={detail.run.verdict} />
                 </div>
@@ -261,7 +276,7 @@ export function FlowScreen() {
                     {detail.run.findings.map((f, i) => (
                       <li key={i} className="rounded border border-border px-2 py-1">
                         <span className="font-medium">{f.stage}</span> · {t(`detector.${f.detector}`, f.detector)}
-                        {f.rule_id && <code className="ml-1">{f.rule_id}</code>} · {f.score.toFixed(2)}
+                        {f.rule_id && <code className="ml-1 [overflow-wrap:anywhere]">{f.rule_id}</code>} · {f.score.toFixed(2)}
                         {f.fragment && <span className="block break-words text-muted">„{f.fragment}”</span>}
                       </li>
                     ))}
@@ -272,6 +287,7 @@ export function FlowScreen() {
           </>
         )}
       </div>
+    </div>
     </section>
   )
 }

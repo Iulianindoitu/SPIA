@@ -86,7 +86,8 @@
     "reading": "Reading the whole document “{{name}}”: part {{current}} of {{total}}…",
     "readingHint": "On the processor this takes a few minutes; you can press Stop at any time.",
     "readFailed": "Reading the whole document “{{name}}” failed; answering from the relevant passages.",
-    "outputBlocked": "The answer was stopped by the S5 output filter before display: it contained a secret (key, password, card) or an image that would have sent data to an outside site."
+    "outputBlocked": "The answer was stopped by the S5 output filter before display: it contained a secret (key, password, card) or an image that would have sent data to an outside site.",
+    "goToEnd": "Go to the end"
   },
   "verdict": {
     "ALLOW": "Allowed",
@@ -194,7 +195,10 @@
     "on": "ON",
     "off": "OFF",
     "offBanner": "Protection disabled — shadow mode: SPIA analyses and logs, but does not block.",
-    "toggle": "Toggle SPIA protection"
+    "toggle": "Toggle SPIA protection",
+    "onReduced": "ON, reduced",
+    "reducedBanner": "Reduced protection: the S2 classifier is not active, so only the rules check the messages. Many reworded attacks can pass.",
+    "loadingBanner": "The S2 classifier is loading. Messages sent now wait until it is ready."
   },
   "attach": {
     "add": "Attach documents",
@@ -458,7 +462,8 @@
     "release": "Release",
     "s3On": "active",
     "s3Deep": "deep scan: {{sources}}",
-    "honeypotLabel": "honeypot"
+    "honeypotLabel": "honeypot",
+    "portBusy": "Port {{port}} is used by another program, so SPIA now listens at {{url}}. Change SPIA_URL in the agents' environment: with the old address, an agent would send its token to the other program."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -528,7 +533,7 @@
   },
   "audit": {
     "title": "Audit log",
-    "intro": "Every event, in a SHA-256 hash chain; personal data is masked.",
+    "intro": "All events, with a SHA-256 hash chain and signed checkpoints; personal data is masked.",
     "period": "Period",
     "period_1h": "last hour",
     "period_24h": "24 hours",
@@ -542,7 +547,7 @@
     "anySource": "Any source",
     "verify": "Verify the chain",
     "export": "Export JSONL",
-    "chainOk": "Valid chain: {{n}} events checked.",
+    "chainOk": "Chain intact: {{n}} events checked.",
     "chainBad": "Chain altered at event #{{seq}}: {{reason}}",
     "exported": "{{n}} events exported to {{path}}",
     "none": "No events for the chosen filters.",
@@ -553,7 +558,16 @@
     "storage": "{{n}} events · ~{{mb}} MB · kept for {{days}} days",
     "storageWarn": "The log reached its size threshold.",
     "applyRetention": "Apply retention now",
-    "retained": "{{n}} old events deleted; the chain stays verifiable through the retention anchor."
+    "retained": "{{n}} old events deleted; the chain stays verifiable through the retention anchor.",
+    "sign_valid": "Signatures valid: {{n}} checkpoints, up to event #{{seq}}; {{unsigned}} newer events not signed yet.",
+    "sign_invalid": "Signatures NOT valid at event #{{seq}}: {{reason}}",
+    "sign_none": "Signatures: no checkpoint yet ({{unsigned}} unsigned events). The first one is made after 100 events or when the application closes.",
+    "sign_unavailable": "Signatures unavailable: Windows Credential Manager cannot be used, so the log has only the hash chain.",
+    "sign_unknown_key": "Signatures cannot be checked: they were made with a key this account does not have (moved data folder or deleted key).",
+    "signReason_bad_mac": "the checkpoint was modified.",
+    "signReason_hash_mismatch": "the signed event was changed and the chain recomputed.",
+    "signReason_missing_event": "the signed event is missing.",
+    "signReason_truncated": "the last signed event is no longer in the log (log deleted, shortened or replaced)."
   },
   "external": {
     "title": "External providers (OpenAI-compatible)",
@@ -679,24 +693,42 @@
     "minutes": "{{count}} min"
   },
   "status": {
-    "on": "Protection on",
-    "off": "Protection OFF (demonstration)",
+    "level_protected": "Protection active",
+    "level_reduced": "Reduced protection",
+    "level_chat_unprotected": "Chat not protected",
+    "level_off": "Protection off",
+    "level_unknown": "Unknown state",
+    "short_protected": "Rules and classifier active",
+    "short_reduced": "The S2 classifier is not active",
+    "short_chat_unprotected": "SPIA only watches, it does not block",
+    "short_off": "Demonstration mode for agents",
+    "short_unknown": "The service does not answer",
     "profile": "{{profile}} profile",
-    "s2On": "S2 active",
-    "s2Off": "S2 inactive"
+    "installS2": "Install S2",
+    "details": "Protection state",
+    "row_s2": "S2 classifier",
+    "row_chat": "Chat",
+    "row_agents": "Agents",
+    "chatOn": "protected",
+    "chatOff": "not protected: dangerous messages reach the model (until restart)",
+    "openChat": "Open the chat",
+    "agentsOn": "protected",
+    "agentsOff": "not protected until {{until}} (demonstration mode)",
+    "unknownHelp": "The local SPIA service does not answer, so the protection state cannot be confirmed. Restart the application."
   },
   "toast": {
     "close": "Close",
     "policyActivated": "The {{profile}} profile is active.",
     "approved": "The {{tool}} call was approved.",
     "rejected": "The {{tool}} call was rejected.",
-    "approvalWaiting": "A tool call is waiting for approval ({{count}} in total). Open Approvals.",
+    "approvalWaiting": "A tool call is waiting for approval ({{count}} in total).",
     "feedbackSaved": "Mark saved; it shows on the dashboard.",
     "feedbackCleared": "Mark removed.",
     "demoOn": "Agent protection is OFF. Remember to turn it back on.",
     "demoOff": "Agent protection is on again.",
     "overrideSent": "The message was sent through an override; the action is logged.",
-    "blocked": "SPIA stopped the message before the model."
+    "blocked": "SPIA stopped the message before the model.",
+    "open": "Open"
   },
   "inject": {
     "button": "Demonstration injection",

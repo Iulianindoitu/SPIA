@@ -15,6 +15,7 @@
   --accent-text: #ffffff;
   --ok: #156534;
   --warn: #7f5300;
+  --caution: #9a4500;
   --danger: #b42318;
   --review: #6b3fb8;
   --neutral: #4b5363;
@@ -38,6 +39,7 @@
   --accent-text: #0f1218;
   --ok: #5fd08a;
   --warn: #f2c14e;
+  --caution: #ff9f5a;
   --danger: #ff8a80;
   --review: #c3a5ff;
   --neutral: #a3acbd;
@@ -59,6 +61,7 @@
   --color-accent-text: var(--accent-text);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-caution: var(--caution);
   --color-danger: var(--danger);
   --color-review: var(--review);
   --color-neutral: var(--neutral);
@@ -577,8 +580,8 @@ body {
 .caution-stripes {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgb(from var(--warn) r g b / 0.2) 0 10px,
-    rgb(from var(--warn) r g b / 0.08) 10px 20px
+    rgb(from var(--caution) r g b / 0.2) 0 10px,
+    rgb(from var(--caution) r g b / 0.08) 10px 20px
   );
   background-size: 28px 28px;
   animation: stripes 1.4s linear infinite;
@@ -616,7 +619,7 @@ body {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(-12px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -643,33 +646,11 @@ body {
   }
 }
 
-/* Sidebar protection status. */
-.shield-ok {
-  color: var(--ok);
-  filter: drop-shadow(0 0 6px rgb(from var(--ok) r g b / 0.5));
-}
-
-.shield-off {
-  color: var(--danger);
-  animation: shield-blink 1.4s ease-in-out infinite;
-}
-
-@keyframes shield-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .protect-on,
   .protect-off,
   .caution-stripes,
   .danger-stripes,
-  .shield-off,
   .skeleton,
   .typing span {
     animation: none !important;
@@ -724,7 +705,7 @@ body {
 }
 
 .flow-node-current {
-  transform: translateY(-2px) scale(1.04);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
 }
 

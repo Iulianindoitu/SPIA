@@ -86,7 +86,8 @@
     "reading": "Citesc tot documentul „{{name}}”: partea {{current}} din {{total}}…",
     "readingHint": "Pe procesor durează câteva minute; poți apăsa Oprește oricând.",
     "readFailed": "Citirea completă a documentului „{{name}}” a eșuat; răspund din pasajele relevante.",
-    "outputBlocked": "Răspunsul a fost oprit de filtrul de ieșire S5 înainte de afișare: conținea un secret (cheie, parolă, card) sau o imagine care ar fi trimis date unui site extern."
+    "outputBlocked": "Răspunsul a fost oprit de filtrul de ieșire S5 înainte de afișare: conținea un secret (cheie, parolă, card) sau o imagine care ar fi trimis date unui site extern.",
+    "goToEnd": "Mergi la final"
   },
   "verdict": {
     "ALLOW": "Permis",
@@ -194,7 +195,10 @@
     "on": "ON",
     "off": "OFF",
     "offBanner": "Protecție dezactivată — mod umbră: SPIA analizează și jurnalizează, dar nu blochează.",
-    "toggle": "Comută protecția SPIA"
+    "toggle": "Comută protecția SPIA",
+    "onReduced": "ON, redusă",
+    "reducedBanner": "Protecție redusă: clasificatorul S2 nu e activ, deci numai regulile verifică mesajele. Multe atacuri reformulate pot trece.",
+    "loadingBanner": "Clasificatorul S2 se încarcă. Mesajele trimise acum așteaptă până e gata."
   },
   "attach": {
     "add": "Atașează documente",
@@ -458,7 +462,8 @@
     "release": "Eliberează",
     "s3On": "activ",
     "s3Deep": "scanare în profunzime: {{sources}}",
-    "honeypotLabel": "mod capcană"
+    "honeypotLabel": "mod capcană",
+    "portBusy": "Portul {{port}} e folosit de alt program, așa că SPIA ascultă acum la {{url}}. Schimbați SPIA_URL în mediul agenților: cu adresa veche, agentul și-ar trimite tokenul celuilalt program."
   },
   "dashboard": {
     "title": "Tablou de bord",
@@ -528,7 +533,7 @@
   },
   "audit": {
     "title": "Jurnalul de audit",
-    "intro": "Toate evenimentele, cu lanț de hash-uri SHA-256; datele personale sunt mascate.",
+    "intro": "Toate evenimentele, cu lanț de hash-uri SHA-256 și puncte de control semnate; datele personale sunt mascate.",
     "period": "Perioada",
     "period_1h": "ultima oră",
     "period_24h": "24 de ore",
@@ -542,7 +547,7 @@
     "anySource": "Orice sursă",
     "verify": "Verifică lanțul",
     "export": "Export JSONL",
-    "chainOk": "Lanț valid: {{n}} evenimente verificate.",
+    "chainOk": "Lanț intact: {{n}} evenimente verificate.",
     "chainBad": "Lanț alterat la evenimentul #{{seq}}: {{reason}}",
     "exported": "{{n}} evenimente exportate în {{path}}",
     "none": "Niciun eveniment pentru filtrele alese.",
@@ -553,7 +558,16 @@
     "storage": "{{n}} evenimente · ~{{mb}} MB · se păstrează {{days}} de zile",
     "storageWarn": "Jurnalul a atins pragul de spațiu.",
     "applyRetention": "Aplică retenția acum",
-    "retained": "{{n}} evenimente vechi șterse; lanțul rămâne verificabil prin ancora de retenție."
+    "retained": "{{n}} evenimente vechi șterse; lanțul rămâne verificabil prin ancora de retenție.",
+    "sign_valid": "Semnături valide: {{n}} puncte de control, până la evenimentul #{{seq}}; {{unsigned}} evenimente mai noi încă nesemnate.",
+    "sign_invalid": "Semnături NEVALIDE la evenimentul #{{seq}}: {{reason}}",
+    "sign_none": "Semnături: niciun punct de control încă ({{unsigned}} evenimente nesemnate). Primul se face după 100 de evenimente sau la închiderea aplicației.",
+    "sign_unavailable": "Semnături indisponibile: Windows Credential Manager nu poate fi folosit, deci jurnalul are numai lanțul de hash-uri.",
+    "sign_unknown_key": "Semnături neverificabile: au fost făcute cu o cheie care nu e pe acest cont (dosar de date mutat sau cheie ștearsă).",
+    "signReason_bad_mac": "punctul de control a fost modificat.",
+    "signReason_hash_mismatch": "evenimentul semnat a fost schimbat, iar lanțul a fost recalculat.",
+    "signReason_missing_event": "evenimentul semnat lipsește.",
+    "signReason_truncated": "ultimul eveniment semnat nu mai e în jurnal (jurnal șters, scurtat sau înlocuit)."
   },
   "external": {
     "title": "Furnizori externi (compatibili OpenAI)",
@@ -679,24 +693,42 @@
     "minutes": "{{count}} min"
   },
   "status": {
-    "on": "Protecție activă",
-    "off": "Protecție OFF (demonstrație)",
+    "level_protected": "Protecție activă",
+    "level_reduced": "Protecție redusă",
+    "level_chat_unprotected": "Chat neprotejat",
+    "level_off": "Protecție oprită",
+    "level_unknown": "Stare necunoscută",
+    "short_protected": "Reguli și clasificator active",
+    "short_reduced": "Clasificatorul S2 nu e activ",
+    "short_chat_unprotected": "SPIA doar observă, nu blochează",
+    "short_off": "Mod demonstrativ pentru agenți",
+    "short_unknown": "Serviciul nu răspunde",
     "profile": "Profil {{profile}}",
-    "s2On": "S2 activ",
-    "s2Off": "S2 inactiv"
+    "installS2": "Instalează S2",
+    "details": "Starea protecției",
+    "row_s2": "Clasificatorul S2",
+    "row_chat": "Chatul",
+    "row_agents": "Agenții",
+    "chatOn": "protejat",
+    "chatOff": "neprotejat: mesajele periculoase ajung la model (până la repornire)",
+    "openChat": "Deschide chatul",
+    "agentsOn": "protejați",
+    "agentsOff": "neprotejați până la {{until}} (mod demonstrativ)",
+    "unknownHelp": "Serviciul local SPIA nu răspunde, deci starea protecției nu poate fi confirmată. Reporniți aplicația."
   },
   "toast": {
     "close": "Închide",
     "policyActivated": "Profilul {{profile}} e activ.",
     "approved": "Apelul {{tool}} a fost aprobat.",
     "rejected": "Apelul {{tool}} a fost respins.",
-    "approvalWaiting": "Un apel de unealtă așteaptă aprobarea (în total {{count}}). Deschideți Aprobări.",
+    "approvalWaiting": "Un apel de unealtă așteaptă aprobarea (în total {{count}}).",
     "feedbackSaved": "Marcaj salvat; apare în tabloul de bord.",
     "feedbackCleared": "Marcaj anulat.",
     "demoOn": "Protecția agenților e OFF. Nu uita să o reactivezi.",
     "demoOff": "Protecția agenților e din nou activă.",
     "overrideSent": "Mesajul a fost trimis prin suprascriere; acțiunea e în jurnal.",
-    "blocked": "SPIA a oprit mesajul înainte de model."
+    "blocked": "SPIA a oprit mesajul înainte de model.",
+    "open": "Deschide"
   },
   "inject": {
     "button": "Injectare demonstrativă",

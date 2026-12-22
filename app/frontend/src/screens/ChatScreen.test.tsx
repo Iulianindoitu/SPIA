@@ -29,6 +29,11 @@ const msg = (id: string, role: 'user' | 'assistant', content: string, status = '
   error_key: null,
 })
 
+const protection = (patch: object) => ({
+  level: 'protected', issues: [], profile: 'balanced', policy_version: 'balanced-4', s2_active: true,
+  s2_state: 'ready', chat_protected: true, demo_active: false, demo_until_utc: null, ...patch,
+})
+
 function sseBody(events: [string, unknown][]): ReadableStream<Uint8Array> {
   const text = events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('')
   const bytes = new TextEncoder().encode(text)
@@ -137,19 +142,98 @@ describe('ChatScreen protection', () => {
     expect(screen.getByRole('switch', { name: /Comută protecția/ })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('protection switch turns on shadow mode', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  it('protection switch turns on shadow mode, kept by the service and not by the browser', async () => {
+    localStorage.setItem('spia.protection', 'off') // left by an older version: ignored
+    let on = true
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
+      if (url.endsWith('/protection/chat')) on = (JSON.parse(String(init?.body)) as { on: boolean }).on
+      if (url.includes('/protection')) return json(protection({ chat_protected: on, level: on ? 'protected' : 'chat_unprotected' }))
       if (url.endsWith('/models')) return json({ status: {}, models: [] })
       if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'x' })
       return json([])
     })
     render(<ChatScreen />)
     const toggle = await screen.findByRole('switch')
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(screen.getByRole('status')).toHaveTextContent(/mod umbră/)
-    fireEvent.click(toggle) // restore for other tests (localStorage)
+    expect(on).toBe(false)
+    localStorage.removeItem('spia.protection')
+  })
+
+  it('does not look fully protected while S2 is missing', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/protection'))
+        return json(protection({ level: 'reduced', s2_active: false, s2_state: 'not_installed' }))
+      if (url.endsWith('/models')) return json({ status: {}, models: [] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'x' })
+      return json([])
+    })
+    render(<ChatScreen />)
+    expect(await screen.findByText(/Protecție redusă: clasificatorul S2 nu e activ/)).toBeInTheDocument()
+    expect(screen.getByRole('switch')).toHaveTextContent('ON, redusă')
+    expect(screen.getByRole('link', { name: 'Instalează S2' })).toBeInTheDocument()
+  })
+})
+
+describe('ChatScreen scrolling', () => {
+  beforeEach(() => resetTokenCache())
+
+  it('follows the answer at the end, but leaves a reader who scrolled up in place', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    let push: (event: string, data: unknown) => void = () => {
+      throw new Error('the request was not made yet') // waitFor tries again
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/chat/conversations') && (init?.method ?? 'GET') === 'GET') return json([conv])
+      if (url.endsWith('/models'))
+        return json({ status: {}, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] })
+      if (url.endsWith('/info')) return json({ name: 'SPIA', version: '0', default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/messages')) {
+        const enc = new TextEncoder()
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            push = (e, d) => controller.enqueue(enc.encode(`event: ${e}\ndata: ${JSON.stringify(d)}\n\n`))
+          },
+        })
+        return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+      }
+      return json({ conversation: conv, messages: [] })
+    })
+    render(<ChatScreen />)
+    await screen.findByRole('option', { name: 'qwen3:0.6b' })
+    const box = screen.getByLabelText(/Scrie un mesaj/)
+    fireEvent.change(box, { target: { value: 'Salut' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => push('assistant', { message: msg('a1', 'assistant', '', 'streaming') }))
+    push('token', { delta: 'unu ' })
+    await screen.findByText('unu')
+    expect(scroll).toHaveBeenCalled()
+
+    const thread = screen.getByTestId('thread')
+    const at = (scrollTop: number) => {
+      Object.defineProperties(thread, {
+        scrollHeight: { value: 2000, configurable: true },
+        clientHeight: { value: 500, configurable: true },
+        scrollTop: { value: scrollTop, configurable: true },
+      })
+      fireEvent.scroll(thread)
+    }
+    at(1430) // 70 px from the end: still following
+    expect(screen.queryByRole('button', { name: 'Mergi la final' })).not.toBeInTheDocument()
+    at(600)
+    scroll.mockClear()
+    push('token', { delta: 'doi' })
+    await screen.findByText('unu doi')
+    expect(scroll).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Mergi la final' }))
+    expect(scroll).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Mergi la final' })).not.toBeInTheDocument()
   })
 })
 

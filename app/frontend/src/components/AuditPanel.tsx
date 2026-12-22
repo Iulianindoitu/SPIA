@@ -2,21 +2,30 @@ import { FileDown, ScrollText, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, type AuditEvent, type AuditFilter, type Verdict } from '../lib/api'
+import { api, type AuditEvent, type AuditFilter, type SignatureReport, type Verdict } from '../lib/api'
 
 const PERIOD_HOURS: Record<string, number | null> = { '1h': 1, '24h': 24, '7d': 168, all: null }
 const VERDICTS: Verdict[] = ['ALLOW', 'WARN', 'REVIEW', 'BLOCK', 'ERROR']
 const DETECTORS = ['rules', 'classifier', 'obfuscation']
 const SOURCES = ['user', 'web', 'document', 'email', 'tool_result', 'tool_description', 'model_output']
 
-/** The audit log, filtered by period, decision, detector and source (RF24); chain check
- *  (RNF13) and JSON Lines export. */
+const SIGNATURE_TONE: Record<SignatureReport['state'], string> = {
+  valid: 'text-ok',
+  invalid: 'text-danger',
+  none: 'text-muted',
+  unavailable: 'text-warn',
+  unknown_key: 'text-warn',
+}
+
+/** The audit log, filtered by period, decision, detector and source (RF24); chain and signature
+ *  check (RNF13) and JSON Lines export. */
 export function AuditPanel() {
   const { t, i18n } = useTranslation()
   const [period, setPeriod] = useState('24h')
   const [filter, setFilter] = useState<AuditFilter>({})
   const [events, setEvents] = useState<AuditEvent[] | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [signatures, setSignatures] = useState<SignatureReport | null>(null)
 
   const effective = useCallback((): AuditFilter => {
     const hours = PERIOD_HOURS[period]
@@ -50,6 +59,7 @@ export function AuditPanel() {
 
   async function verify() {
     const r = await api.verifyAudit()
+    setSignatures(r.signatures)
     setMessage(
       r.ok
         ? { ok: true, text: t('audit.chainOk', { n: r.checked }) }
@@ -141,6 +151,16 @@ export function AuditPanel() {
           {message.text}
         </p>
       )}
+      {signatures && (
+        <p role="status" data-signatures={signatures.state} className={`mt-1 text-xs ${SIGNATURE_TONE[signatures.state]}`}>
+          {t(`audit.sign_${signatures.state}`, {
+            n: signatures.checkpoints,
+            seq: signatures.first_bad_seq ?? signatures.signed_through_seq,
+            unsigned: signatures.unsigned_events,
+            reason: signatures.reason ? t(`audit.signReason_${signatures.reason}`) : '',
+          })}
+        </p>
+      )}
       <div className="mt-3 max-h-96 overflow-auto">
         {events === null ? null : events.length === 0 ? (
           <p className="text-sm text-muted">{t('audit.none')}</p>
@@ -162,7 +182,7 @@ export function AuditPanel() {
                   <td className="pr-2 whitespace-nowrap">{new Date(e.ts_utc).toLocaleString(i18n.language)}</td>
                   <td className="pr-2 font-mono">{e.stage}</td>
                   <td className="pr-2">{e.type}</td>
-                  <td className="max-w-md truncate font-mono text-muted" title={JSON.stringify(e.payload)}>
+                  <td className="w-full max-w-0 truncate font-mono text-muted" title={JSON.stringify(e.payload)}>
                     {JSON.stringify(e.payload)}
                   </td>
                 </tr>

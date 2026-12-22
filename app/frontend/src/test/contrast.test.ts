@@ -39,7 +39,7 @@ function contrast(a: RGB, b: RGB): number {
 
 const light = tokens(':root')
 const dark = { ...light, ...tokens('.dark') }
-const SEMANTIC = ['ok', 'warn', 'danger', 'review', 'neutral', 'accent'] as const
+const SEMANTIC = ['ok', 'warn', 'caution', 'danger', 'review', 'neutral', 'accent'] as const
 
 function pairs(t: Record<string, string>): [string, RGB, RGB][] {
   const c = (k: string) => rgb(t[k]!)

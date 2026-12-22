@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { api, type ClassifierStatus, streamClassifierInstall } from '../lib/api'
 import { formatBytes } from '../lib/format'
+import { refreshProtection } from '../lib/protection'
 
 /** S2 classifier: state, pinned model, and the explicit download (~300 MB, SHA-256 checked). */
 export function ClassifierPanel() {
@@ -35,6 +36,7 @@ export function ClassifierPanel() {
     } finally {
       setProgress(null)
       refresh()
+      void refreshProtection()
     }
   }
 

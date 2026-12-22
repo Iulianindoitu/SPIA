@@ -10,7 +10,7 @@ import { usePolling } from './hooks/usePolling'
 import { useTheme } from './hooks/useTheme'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
-import { toast } from './lib/toast'
+import { dismissToast, toast } from './lib/toast'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
@@ -57,14 +57,21 @@ function useOnboarding(): [OnboardingState | null, () => void] {
 }
 
 /** Tool calls waiting for the administrator, on every screen (stage 13). A new one raises a
- *  toast unless the Approvals screen is already open: an unanswered call expires. */
+ *  toast unless the Approvals screen is already open. It stays until it is handled, because
+ *  an unanswered call expires. */
 function usePendingApprovals(screen: ScreenId): number {
   const { t } = useTranslation()
   const queue = usePolling(api.approvals, 4_000)
   const count = queue.data?.length ?? 0
   const seen = useRef(0)
   useEffect(() => {
-    if (count > seen.current && screen !== 'approvals') toast(t('toast.approvalWaiting', { count }), 'warn')
+    if (count === 0 || screen === 'approvals') dismissToast('approvals')
+    else if (count > seen.current)
+      toast(t('toast.approvalWaiting', { count }), 'warn', {
+        key: 'approvals',
+        sticky: true,
+        action: { label: t('toast.open'), href: '#/approvals' },
+      })
     seen.current = count
   }, [count, screen, t])
   return count
@@ -100,8 +107,10 @@ export default function App() {
         onToggleTheme={toggle}
         pendingApprovals={pendingApprovals}
       />
-      <main className={`app-backdrop flex min-w-0 flex-1 flex-col ${screen === 'chat' || screen === 'flow' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+      <main className="app-backdrop flex min-w-0 flex-1 flex-col overflow-hidden">
         <DemoModeBanner />
+        <div className="relative min-h-0 flex-1">
+        <div className={`flex h-full flex-col ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <ErrorBoundary key={`${screen}-${generation}`}>
           <div key={screen} className="animate-screen-in min-h-0 flex-1">
           {screen === 'chat' && <ChatScreen />}
@@ -120,8 +129,10 @@ export default function App() {
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
           </div>
         </ErrorBoundary>
+        </div>
+        <Toaster />
+        </div>
       </main>
-      <Toaster />
     </div>
   )
 }

@@ -312,12 +312,17 @@ function Connection() {
   const [show, setShow] = useState(false)
   const [copied, setCopied] = useState(false)
   if (!conn.data) return null
-  const { url, token } = conn.data
+  const { url, token, busy_port: busyPort } = conn.data
   const env = `$env:SPIA_URL = "${url}"\n$env:SPIA_AGENT_TOKEN = "${token}"`
   const masked = env.replace(token, '•'.repeat(12))
   return (
     <Card title={t('policies.connection')}>
       <p className="mb-2 text-xs text-muted">{t('policies.connectionHint')}</p>
+      {busyPort && (
+        <p role="note" className="mb-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-xs text-warn">
+          {t('policies.portBusy', { port: busyPort, url })}
+        </p>
+      )}
       <pre className="overflow-x-auto rounded bg-surface-2 p-3 text-xs">{show ? env : masked}</pre>
       <pre className="mt-2 overflow-x-auto rounded bg-surface-2 p-3 text-xs">{`from spia_sdk import Spia
 

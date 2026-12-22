@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePolling } from '../hooks/usePolling'
 import { api, ApiError, type DemoStatus } from '../lib/api'
+import { refreshProtection } from '../lib/protection'
 import { toast } from '../lib/toast'
 
 const DURATIONS = [5, 15, 30, 60]
@@ -35,7 +36,8 @@ export function DemoModePanel() {
     try {
       await api.setDemoMode(active, minutes, reason.trim())
       if (!active) setReason('')
-      toast(t(active ? 'toast.demoOn' : 'toast.demoOff'), active ? 'danger' : 'ok', 5000)
+      toast(t(active ? 'toast.demoOn' : 'toast.demoOff'), active ? 'danger' : 'ok', { ms: 5000, key: 'demo' })
+      void refreshProtection()
       refresh()
     } catch (err) {
       setError(err instanceof ApiError && err.kind === 'generic' ? `demo.error.${err.message.replace('demo.', '')}` : 'errors.generic')
