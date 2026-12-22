@@ -408,6 +408,7 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
 | evaluare | `POST /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs/{id}/report` | UI |
 | stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
+| tablou de bord | `GET /dashboard?period=&agent_id=` (`stage_timeline`: latența medie pe etape și interval; `previous`: cererile, rata de blocare și latența perioadei anterioare, `null` dacă nu există) | UI |
 | aspect | `GET/PUT /ui-preferences` (temă, limbă, accent, bara laterală; `PUT` schimbă numai câmpurile trimise) | UI |
 | modele | `GET /models/providers`, `GET /models`, `POST /models/pull` (SSE progres) | UI |
 | jurnal | `GET /audit/events`, `POST /audit/export` (JSONL), `POST /audit/verify` | UI |

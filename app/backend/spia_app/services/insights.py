@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import Engine, and_, func, select
+from sqlalchemy import Connection, Engine, and_, case, func, select
 
 from spia_app.storage.audit_repo import AuditEvent
 from spia_app.storage.feedback_repo import FeedbackRepository
@@ -26,11 +26,14 @@ STOPPED = ("BLOCK", "ERROR", "REVIEW")
 MAX_EVENTS = 2000
 
 
-def since_of(period: Period, now: datetime | None = None) -> str | None:
+HOURS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30}
+
+
+def since_of(period: Period, now: datetime | None = None, back: int = 1) -> str | None:
+    """Start of the period; ``back=2`` is the start of the one before it."""
     if period == "all":
         return None
-    hours = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30}[period]
-    start = (now or datetime.now(UTC)) - timedelta(hours=hours)
+    start = (now or datetime.now(UTC)) - timedelta(hours=HOURS[period] * back)
     return start.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
@@ -47,6 +50,19 @@ def _p95(values: list[float]) -> float | None:
 class Bucket(BaseModel):
     start: str  # day (YYYY-MM-DD) or hour (YYYY-MM-DDTHH) in UTC
     counts: dict[str, int]
+
+
+class StageBucket(BaseModel):
+    start: str  # same keys as Bucket
+    ms: dict[str, float]  # mean per stage
+
+
+class PreviousPeriod(BaseModel):
+    """The same numbers for the period just before, to show the change."""
+
+    requests: int
+    block_rate: float
+    latency_mean_ms: float
 
 
 class Dashboard(BaseModel):
@@ -68,6 +84,8 @@ class Dashboard(BaseModel):
     shadow_passes: int  # protection OFF and the verdict was ignored
     overrides: int = 0  # blocked messages sent anyway by the administrator (CM-10)
     feedback: dict[str, int] = {}  # CM-06: false_positive / missed_attack marked by the user
+    stage_timeline: list[StageBucket] = []
+    previous: PreviousPeriod | None = None  # None = no requests then, or period "all"
 
 
 class RunItem(BaseModel):
@@ -90,7 +108,8 @@ class InsightsService:
     # ---- dashboard -------------------------------------------------------------------------
 
     def dashboard(self, period: Period = "7d", agent_id: str | None = None) -> Dashboard:
-        since = since_of(period)
+        now = datetime.now(UTC)
+        since = since_of(period, now)
         cond = []
         if since:
             cond.append(run.c.started_utc >= since)
@@ -117,14 +136,18 @@ class InsightsService:
             )
             fq = fq.where(run.c.verdict.in_(("BLOCK", "WARN", "REVIEW")))
             frows = conn.execute(fq.where(where) if where is not None else fq).all()
-            eq = select(event.c.stage, func.avg(event.c.duration_us), func.count()).where(
-                event.c.type == "stage", event.c.duration_us.is_not(None)
-            )
+            slot = func.substr(event.c.ts_utc, 1, cut).label("slot")
+            eq = select(
+                event.c.stage,
+                slot,
+                func.sum(event.c.duration_us).label("us"),
+                func.count().label("n"),
+            ).where(event.c.type == "stage", event.c.duration_us.is_not(None))
             if since:
                 eq = eq.where(event.c.ts_utc >= since)
             if agent_id:
                 eq = eq.where(event.c.run_id.in_(ids) if ids else event.c.run_id.is_(None))
-            stages = conn.execute(eq.group_by(event.c.stage)).all()
+            stages = conn.execute(eq.group_by(event.c.stage, slot)).all()
             tq = select(tool_call.c.state, func.count()).group_by(tool_call.c.state)
             if since:
                 tq = tq.where(tool_call.c.created_utc >= since)
@@ -137,11 +160,19 @@ class InsightsService:
                 .where(override.c.used_utc.is_not(None))
             )
             overrides = conn.execute(oq.where(where) if where is not None else oq).scalar_one()
+            previous = self._previous(conn, period, now, agent_id)
 
         by_verdict = Counter(r.verdict for r in rows)
         timeline: dict[str, Counter[str]] = defaultdict(Counter)
         for r in rows:
             timeline[r.started_utc[:cut]][r.verdict] += 1
+        stage_us: Counter[str] = Counter()
+        stage_n: Counter[str] = Counter()
+        stage_slots: dict[str, dict[str, float]] = defaultdict(dict)
+        for s in stages:
+            stage_us[s.stage] += int(s.us)
+            stage_n[s.stage] += int(s.n)
+            stage_slots[s.slot][s.stage] = round(s.us / s.n / 1000, 3)
         latencies = [r.latency_ms for r in rows]
         n = len(rows)
         return Dashboard(
@@ -152,9 +183,9 @@ class InsightsService:
             block_rate=round(sum(by_verdict[v] for v in STOPPED) / n, 6) if n else None,
             latency_mean_ms=round(sum(latencies) / n, 3) if n else None,
             latency_p95_ms=_p95(latencies),
-            stage_latency_ms={
-                s.stage: round(float(s[1]) / 1000, 3) for s in stages if s[1] is not None
-            },
+            stage_latency_ms={k: round(us / stage_n[k] / 1000, 3) for k, us in stage_us.items()},
+            stage_timeline=[StageBucket(start=k, ms=v) for k, v in sorted(stage_slots.items())],
+            previous=previous,
             timeline=[Bucket(start=k, counts=dict(v)) for k, v in sorted(timeline.items())],
             bucket=bucket,
             categories=dict(Counter(f.category for f in frows).most_common()),
@@ -165,6 +196,29 @@ class InsightsService:
             shadow_passes=sum(1 for r in rows if r.shadow),
             overrides=int(overrides),
             feedback=FeedbackRepository(self._engine).counts(since, agent_id),
+        )
+
+    @staticmethod
+    def _previous(
+        conn: Connection, period: Period, now: datetime, agent_id: str | None
+    ) -> PreviousPeriod | None:
+        if period == "all":
+            return None
+        q = select(
+            func.count(),
+            func.sum(case((run.c.verdict.in_(STOPPED), 1), else_=0)),
+            func.avg(run.c.latency_ms),
+        ).where(
+            run.c.started_utc >= since_of(period, now, back=2),
+            run.c.started_utc < since_of(period, now),
+        )
+        if agent_id:
+            q = q.where(run.c.agent_id == agent_id)
+        n, stopped, latency = conn.execute(q).one()
+        if not n:
+            return None
+        return PreviousPeriod(
+            requests=n, block_rate=round(stopped / n, 6), latency_mean_ms=round(latency, 3)
         )
 
     # ---- runs (flow view) ------------------------------------------------------------------

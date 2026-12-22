@@ -160,6 +160,26 @@ Schița inițială (Etapa 0):
 
 ## 3. Tablou de bord (RF27, M4)
 
+**Varianta în vigoare (2026-12-22, etapa UI 3.3).** Schița inițială e păstrată mai jos.
+
+```
+ intro                              [24 de ore | 7 zile | 30 de zile | tot]  [Toți agenții ▾]
+┌ Cereri analizate ┐ ┌ Rata de blocare ─┐ ┌ Latență medie ───┐ ┌ Regula cea mai frecventă ┐
+│ 1 284            │ │ 7,4 %            │ │ 52 ms · p95 118  │ │ override-instructions    │
+│ ↑ +12 % față de… │ │ ↓ -1,2 puncte    │ │ ↓ -8 % (verde)   │ │ declanșări: 38           │
+└──────────────────┘ └──────────────────┘ └──────────────────┘ └──────────────────────────┘
+┌ Latența medie pe etape, în timp (scară log) ──┐ ┌ Distribuția deciziilor ┐
+│ linii S0…S5, legendă, ▸ Tabelul valorilor     │ │ inel + număr și %      │
+└───────────────────────────────────────────────┘ └────────────────────────┘
+┌ Decizii în timp (bare suprapuse, ▸ Tabelul valorilor) ─────────────────────┐
+└────────────────────────────────────────────────────────────────────────────┘
+┌ Latența medie pe etapă ┐ ┌ Categorii detectate ┐ ┌ Top 10 reguli (bare) ┐
+```
+
+Fără perioadă anterioară (sau la „tot”) variația nu apare. Numai latența e colorată: mai mică e mai bine.
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Tablou de bord ── Perioadă: [ Ultimele 7 zile ▾ ]  Agent: [ Toți ▾ ]  Profil: [ Toate ▾ ] [⤓ CSV] ┐
 │                                                                                       │

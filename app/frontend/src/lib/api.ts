@@ -758,6 +758,9 @@ export interface DashboardData {
   shadow_passes: number
   overrides: number
   feedback: Partial<Record<FeedbackKind, number>>
+  stage_timeline: { start: string; ms: Record<string, number> }[]
+  /** The period just before; null = nothing to compare with. */
+  previous: { requests: number; block_rate: number; latency_mean_ms: number } | null
 }
 
 export interface RunItem {

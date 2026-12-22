@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuditPanel } from '../components/AuditPanel'
 import '../i18n'
 import { resetTokenCache } from '../lib/api'
+import '../components/dashboard/Charts' // loaded here, so its slow import is not timed inside a test
 import { DashboardScreen } from './DashboardScreen'
 import { FlowScreen } from './FlowScreen'
 
@@ -12,12 +13,15 @@ const EMPTY = {
   period: '7d', since: null, requests: 0, by_verdict: {}, block_rate: null, latency_mean_ms: null,
   latency_p95_ms: null, stage_latency_ms: {}, timeline: [], bucket: 'day', categories: {}, top_rules: [],
   sources: {}, agents: {}, tool_calls: {}, shadow_passes: 0, overrides: 0, feedback: {},
+  stage_timeline: [], previous: null,
 }
 const FULL = {
   ...EMPTY, requests: 4, by_verdict: { ALLOW: 3, BLOCK: 1 }, block_rate: 0.25, latency_mean_ms: 12.5,
   latency_p95_ms: 30, stage_latency_ms: { S1: 0.2, S2: 12 },
   timeline: [{ start: '2026-12-07', counts: { ALLOW: 3, BLOCK: 1 } }],
   categories: { direct_injection: 1 }, top_rules: [['override-instructions', 1]], agents: { chat: 4 },
+  stage_timeline: [{ start: '2026-12-07', ms: { S1: 0.2, S2: 12 } }],
+  previous: { requests: 8, block_rate: 0.1, latency_mean_ms: 25 },
 }
 const RUN = { id: 'r1', agent_id: 'chat', conversation_id: 'c', source: 'user', verdict: 'BLOCK', score: 0.9,
   latency_ms: 1.5, started_utc: '2026-12-07T00:00:00Z', policy_version: 'balanced-2', shadow: false }
@@ -43,10 +47,21 @@ describe('insight screens', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(FULL))
     render(<DashboardScreen />)
     expect(await screen.findByText('25 %')).toBeInTheDocument()
-    expect(screen.getByText('override-instructions')).toBeInTheDocument()
+    expect(screen.getAllByText('override-instructions')).toHaveLength(2) // the tile and the list
     expect(screen.getByText('oprit (BLOCK sau ERROR)')).toBeInTheDocument() // legend
     fireEvent.click(screen.getByRole('radio', { name: '24 de ore' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('period=24h'))).toBe(true))
+  })
+
+  it('dashboard compares with the period before, and colours only the latency', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(FULL))
+    render(<DashboardScreen />)
+    expect(await screen.findByText('-50 % față de perioada anterioară', { selector: '.text-muted' })).toBeInTheDocument()
+    expect(screen.getByText('-50 % față de perioada anterioară', { selector: '.text-ok' })).toBeInTheDocument()
+    expect(screen.getByText('+15 puncte față de perioada anterioară')).toHaveClass('text-muted')
+    // the charts arrive with their own bundle
+    expect(await screen.findByText('3 · 75 %')).toBeInTheDocument()
+    expect(screen.getByText('S2', { selector: 'th' })).toBeInTheDocument()
   })
 
   it('flow replays a run step by step', async () => {
