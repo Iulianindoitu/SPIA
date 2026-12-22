@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\db.py
+# hypothesis_version: 6.170.29
+
+[':memory:', 'check_same_thread', 'connect', 'connection', 'head', 'migrations', 'script_location', 'sqlite:///']

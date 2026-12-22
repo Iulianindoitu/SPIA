@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\status.py
+# hypothesis_version: 6.170.29
+
+['admin', 'by', 'chat_protection_off', 'chat_protection_on', 'chat_unprotected', 'off', 'protected', 'reduced']

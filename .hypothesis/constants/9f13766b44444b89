@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\main.py
+# hypothesis_version: 6.170.29
+
+['/api/v1', '/assets', '/{path:path}', '127.0.0.1', 'Cache-Control', 'SPIA local API', '[::1]', 'assets', 'index.html', 'localhost', 'no-cache']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\chat.py
+# hypothesis_version: 6.170.29
+
+[200, 255, 500, 20000, '/chat', '/conversations', 'Cache-Control', 'X-Accel-Buffering', '^[0-9a-f]{64}$', 'attachment.not_found', 'chat', 'chat.busy', 'chat.not_found', 'content-length', 'document.too_large', 'document.unsupported', 'document.wrong_type', 'input.invalid', 'no', 'no-store', 'text/event-stream', 'user']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\feedback_repo.py
+# hypothesis_version: 6.170.29
+
+[500, 2000, 'created_utc', 'document_text', 'false_positive', 'kind', 'message_text', 'missed_attack', 'note']

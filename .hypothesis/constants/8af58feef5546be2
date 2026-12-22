@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\security.py
+# hypothesis_version: 6.170.29
+
+[b'content-security-policy', b'no-referrer', b'nosniff', b'referrer-policy', b'x-content-type-options', '; ', 'Bearer', 'WWW-Authenticate', "base-uri 'none'", 'bearer', "connect-src 'self'", "default-src 'self'", "form-action 'none'", 'headers', 'http', 'http.response.start', "img-src 'self'", 'invalid_token', "object-src 'none'", "script-src 'self'", "style-src 'self'", 'type']

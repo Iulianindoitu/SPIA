@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\chat.py
+# hypothesis_version: 6.170.29
+
+[1000, 'assistant', 'chat.busy', 'complete', 'delta', 'done', 'error', 'interrupted', 'key', 'message', 'stream ended early', 'streaming', 'token', 'user', 'user_message']

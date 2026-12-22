@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\classifier.py
+# hypothesis_version: 6.170.29
+
+[0.25, 300, 1000, 'classifier.busy', 'classifier.disabled', 'detail', 'disabled', 'done', 'downloading', 'error', 'key', 'loading', 'not_installed', 'progress', 'ready', 'total']

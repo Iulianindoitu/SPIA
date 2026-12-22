@@ -1,0 +1,59 @@
+{
+  "when_utc": "2026-12-07T18:57:24+00:00",
+  "s2_threads": 12,
+  "rnf27": [
+    {
+      "rules": 50,
+      "chars": 2000,
+      "runs": 60,
+      "mean_ms": 762.19,
+      "p95_ms": 855.5,
+      "ok": false
+    },
+    {
+      "rules": 200,
+      "chars": 2000,
+      "runs": 60,
+      "mean_ms": 802.45,
+      "p95_ms": 1107.61,
+      "ok": false
+    },
+    {
+      "rules": 500,
+      "chars": 2000,
+      "runs": 60,
+      "mean_ms": 873.96,
+      "p95_ms": 1426.9,
+      "ok": false
+    }
+  ],
+  "rnf03": {
+    "s2_active": true,
+    "requests": 50,
+    "errors": 0,
+    "mean_ms": 563.8,
+    "p95_ms": 708.1,
+    "ok": false
+  },
+  "rnf05": {
+    "runs": [
+      {
+        "service_s": 6.78,
+        "window_s": 9.7,
+        "process_s": 19.18
+      },
+      {
+        "service_s": 7.02,
+        "window_s": 9.99,
+        "process_s": 20.48
+      },
+      {
+        "service_s": 6.84,
+        "window_s": 10.21,
+        "process_s": 20.87
+      }
+    ],
+    "worst_window_s": 10.21,
+    "ok": false
+  }
+}

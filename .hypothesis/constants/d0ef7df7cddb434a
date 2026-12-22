@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\insights.py
+# hypothesis_version: 6.170.29
+
+[500, 2000, '/audit/events', '/audit/export', '/dashboard', '/runs', '7d', 'ALLOW', 'BLOCK', 'ERROR', 'REVIEW', 'WARN', 'exports', 'insights', 'limit']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\contracts.py
+# hypothesis_version: 6.170.29
+
+[1.0, 20000, 'ALLOW', 'BLOCK', 'ERROR', 'REVIEW', 'S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'TG', 'V', 'WARN', 'chat', 'document', 'email', 'model_output', 'text', 'tool_description', 'tool_result', 'trusted', 'untrusted', 'user', 'web']

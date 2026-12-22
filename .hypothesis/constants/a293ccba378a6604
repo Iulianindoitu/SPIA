@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\adapters\openai_compat.py
+# hypothesis_version: 6.170.29
+
+[10.0, 200, 300, 400, 401, 403, 404, 429, 1000, '/', '/chat/completions', '/models', '127.0.0.1', ':', '::1', 'Authorization', 'POST', 'SPIA', '[DONE]', 'base_url', 'choices', 'completion_tokens', 'content', 'data', 'data:', 'delta', 'http', 'https', 'id', 'include_usage', 'localhost', 'max_tokens', 'messages', 'model', 'models/', 'name', 'ollama', 'prompt_tokens', 'provider.bad_key', 'provider.timeout', 'provider.unreachable', 'replace', 'stream', 'stream_options', 'usage', 'utf-8']

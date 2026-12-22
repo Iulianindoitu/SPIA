@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\audit_repo.py
+# hypothesis_version: 6.170.29
+
+[100, 256, 'audit', 'audit.key', 'bad_mac', 'cutoff_utc', 'deleted_count', 'deleted_through_seq', 'duration_us', 'first_bad_seq', 'hash_mismatch', 'invalid', 'last_deleted_hash', 'missing_anchor', 'missing_event', 'newest_deleted_utc', 'none', 'oldest_deleted_utc', 'payload', 'reason', 'retention_anchor', 'run_id', 'run_seq', 'stage', 'state', 'stored', 'truncated', 'ts_utc', 'type', 'unavailable', 'unknown_key', 'valid']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\config.py
+# hypothesis_version: 6.170.29
+
+[5.0, 60.0, 1024, 2048, 8765, 16384, 65535, '.env', '.local', '/', '127.0.0.1', 'LOCALAPPDATA', 'SPIA', 'SPIA_', 'balanced', 'dist', 'frontend', 'gemma4:12b-it-qat', 'host', 'ignore', 'localhost', 'ollama_url', 'permissive', 'policies', 'share', 'strict']

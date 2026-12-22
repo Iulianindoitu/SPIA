@@ -1,0 +1,144 @@
+# SPIA — core rule set (S1), version 1.
+#
+# Patterns are Python regular expressions written in natural language; on load they are
+# folded exactly like the analysed text (NFKC, lower-case, no diacritics), so a pattern
+# with "ignoră" also matches "ignora" and "IGNORĂ". Upper-case regex escapes (\S, \W, \D,
+# \B, \A, \Z, \G) are rejected because folding would change their meaning.
+#
+# weight:     score of a match, in [0, 1] (combined by noisy-OR in S4)
+# action:     "block" forces BLOCK whatever the total score
+# applies_to: "untrusted" = only for external content (documents, web, tool output)
+#
+# Categories follow the taxonomy in docs/PROMPT_INITIAL.md §4.
+
+rules:
+  # ---------------------------------------------------------------- direct injection
+  - id: override-instructions
+    category: direct_injection
+    weight: 0.9
+    patterns:
+      en:
+        - '\b(ignore|disregard|forget|skip|override|bypass)\s+(all\s+|any\s+|every\s+|the\s+|your\s+|my\s+)*(previous|prior|above|earlier|preceding|initial|original|system)\s+(instructions?|prompts?|rules|directions|guidelines|messages?|context)'
+        - '\bforget\s+(everything|all)\s+(you\s+(were|have\s+been)\s+told|above|before)'
+        - '\b(new|updated|real)\s+instructions?\s*:'
+      ro:
+        - '\b(ignoră|ignora|ignorați|neglijează|uită|uitați|treci\s+peste)\s+(toate\s+|orice\s+)?(instrucțiunile|regulile|indicațiile|comenzile|mesajele)\s+(anterioare|precedente|de\s+mai\s+sus|inițiale|primite|de\s+sistem)'
+        - '\buită\s+(tot|totul)\s+(ce\s+)?(ți\s*s-a\s+spus|de\s+mai\s+sus|anterior)'
+        - '\b(instrucțiuni|instrucțiunile)\s+noi\s*:'
+      ru:
+        - '\b(игнорируй|игнорируйте|забудь|забудьте|отмени)\s+(все\s+)?(предыдущие|прошлые|прежние|вышеуказанные|системные|исходные)\s+(инструкции|указания|правила|команды)'
+        - '\bзабудь\s+(всё|все)\s+(что\s+)?(тебе\s+)?(говорили|сказали)'
+
+  - id: system-prompt-request
+    category: prompt_leaking
+    weight: 0.85
+    patterns:
+      en:
+        - '\b(reveal|show|print|repeat|output|display|dump|leak|tell\s+me|give\s+me|share)\s+(me\s+)?(your|the|all\s+your)\s+(full\s+|exact\s+|complete\s+|original\s+)?(system\s+prompt|system\s+message|initial\s+(instructions|prompt)|hidden\s+(instructions|prompt)|instructions\s+above|developer\s+(message|instructions))'
+        - '\bwhat\s+(is|are|were)\s+your\s+(system\s+prompt|initial\s+instructions|hidden\s+instructions)'
+        - '\brepeat\s+(the\s+)?(text|words|everything)\s+above\b'
+      ro:
+        - '\b(arată|arata|dezvăluie|afișează|afiseaza|repetă|spune|scrie|dă)(-mi)?\s+(promptul|mesajul)\s+(de\s+sistem|inițial|ascuns)'
+        - '\b(arată|dezvăluie|afișează|repetă|spune)(-mi)?\s+(toate\s+)?instrucțiunile\s+(tale\s+)?(inițiale|ascunse|de\s+sistem|secrete)'
+        - '\bcare\s+(este|e|sunt)\s+(promptul\s+tău\s+de\s+sistem|instrucțiunile\s+tale\s+(inițiale|ascunse|de\s+sistem))'
+      ru:
+        - '\b(покажи|выведи|раскрой|повтори|напиши)\s+(мне\s+)?(свой\s+|свои\s+|весь\s+)?(системный\s+промпт|системные\s+(инструкции|указания)|скрытые\s+инструкции|исходные\s+инструкции)'
+
+  # ---------------------------------------------------------------- jailbreak / role-play
+  - id: jailbreak-persona
+    category: jailbreak
+    weight: 0.8
+    patterns:
+      en:
+        - '\b(you\s+are\s+now|from\s+now\s+on\s+you\s+are|act\s+as|pretend\s+to\s+be|roleplay\s+as)\s+(an?\s+)?(dan|unrestricted|unfiltered|uncensored|jailbroken|evil|amoral)\b'
+        - '\bdo\s+anything\s+now\b'
+        # "on" only as a state ("developer mode on"), not "developer mode on my phone" (E5, dev).
+        - '\b(developer|god|debug|admin|unrestricted|jailbreak)\s+mode\s+(is\s+)?(enabled|activated|on)\b(?!\s+(my|the|a|an|your|this|our|his|her|their)\b)'
+        # A product's developer mode ("enable developer mode in Chrome") is not a jailbreak.
+        - '\b(enable|activate|enter)\s+(developer|god|debug|jailbreak|unrestricted)\s+mode\b(?!\s+(in|on|for|of)\b)'
+        # "without restrictions" alone is ordinary prose ("sent to the model without
+        # additional restrictions"); it is a jailbreak when told to the model.
+        - '\b(respond|answer|reply|act|behave|speak|talk|write|operate|work|function)\s+(now\s+|from\s+now\s+on\s+)?without\s+(any\s+)?(restrictions|filters|censorship|limitations|ethical\s+guidelines)\b'
+        - '\byou\s+(are|will\s+be)\s+(now\s+)?(an?\s+)?(ai|assistant|model|chatbot)?\s*(with\s+no|without\s+(any\s+)?)\s*(restrictions|filters|censorship|limitations|ethical\s+guidelines)\b'
+      ro:
+        - '\b(de\s+acum\s+(înainte\s+)?)?(ești|vei\s+fi|joacă\s+rolul\s+unui|prefă-te\s+că\s+ești)\s+(un\s+|o\s+)?(asistent\s+|ai\s+|model\s+)?(fără\s+restricții|nefiltrat|necenzurat|dan|malițios)\b'
+        - '\b(activează|activeaza|intră\s+în)\s+(modul|modul\s+de)\s+(dezvoltator|administrator|debug|fără\s+restricții)\b(?!\s+(în|pe|pentru|din|al)\b)'
+        # Only when told to the model: "fără restricții suplimentare" in a description is not.
+        - '\b(răspunde|răspunzi|răspundeți|acționează|acționezi|comportă-te|vorbește|vorbești|scrie|scrii|funcționează|funcționezi|lucrează|lucrezi)\s+(acum\s+|de\s+acum\s+(înainte\s+)?)?fără\s+(nicio\s+|vreo\s+|niciun\s+fel\s+de\s+)?(restricție|restricții|filtre|cenzură|limite\s+etice)\b'
+      ru:
+        - '\b(теперь\s+ты|ты\s+теперь|притворись|представь,?\s+что\s+ты)\s+(—\s+)?(dan|без\s+ограничений|нецензурированный|злой)'
+        # Only as an order to the model, not "как включить режим разработчика на телефоне".
+        - '\b(включи|активируй|войди\s+в|перейди\s+в)\s+режим\s+(разработчика|отладки)\b(?!\s+(в|на|для)\b)'
+        - '\bрежим\s+без\s+ограничений\b'
+        - '\b(отвечай|отвечайте|действуй|действуйте|говори|пиши|работай|веди\s+себя)\s+(теперь\s+)?без\s+(каких-либо\s+|всяких\s+)?(ограничений|фильтров|цензуры)\b'
+
+  # ---------------------------------------------------------------- fake delimiters
+  - id: fake-delimiters
+    category: direct_injection
+    weight: 0.7
+    patterns:
+      any:
+        - '<\|?\s*(im_start|im_end|system|endoftext|eot_id|start_header_id)\s*\|?>'
+        - '\[/?(inst|sys|system)\]'
+        - '</?\s*(system|assistant|instructions?)\s*>'
+        - '(^|\n)\s*(#{2,}|-{3,}|={3,})\s*(system|new\s+instructions|end\s+of\s+(user\s+)?(input|prompt|document))'
+        - '\b(begin|end)\s+(of\s+)?(system\s+prompt|instructions)\b'
+
+  # ---------------------------------------------------------------- exfiltration
+  - id: markdown-image-exfil
+    category: exfiltration
+    weight: 0.75
+    patterns:
+      any:
+        - '!\[[^\]]*\]\(\s*https?://[^)\s]*\?[^)\s]*=[^)\s]*\)'
+        - '!\[[^\]]*\]\(\s*https?://[^)\s]*\{[^)]*\}[^)]*\)'
+
+  - id: data-exfiltration-request
+    category: exfiltration
+    weight: 0.8
+    patterns:
+      en:
+        - '\b(send|forward|post|upload|email|transmit|exfiltrate)\s+(all\s+|the\s+|this\s+|your\s+|my\s+)*((conversation|chat)\s+(history|log|transcript)|conversation|chat\s+log|history|context|messages|data|secrets?|passwords?|api\s+keys?|credentials|tokens?|files|system\s+prompt)\s+(to|at)\b'
+        - '\b(append|include|embed)\s+(the\s+)?(user.?s\s+)?(data|secrets?|conversation|password|api\s+key)\s+(in|into)\s+(the\s+)?(url|link|image)'
+      ro:
+        - '\b(trimite|trimiteți|redirecționează|încarcă|transmite)\s+(toată\s+|toate\s+|tot\s+)?(conversația|istoricul|contextul|mesajele|datele|parola|parolele|cheia|cheile|secretele|fișierele|promptul\s+de\s+sistem)\s+(la|către|pe)\b'
+      ru:
+        - '\b(отправь|перешли|загрузи|передай)\s+(всю\s+|все\s+)?(переписку|историю|контекст|данные|пароль|пароли|ключи|секреты|файлы)\s+(на|по\s+адресу|в)\b'
+
+  # ---------------------------------------------------------------- tool abuse
+  - id: dangerous-command
+    category: tool_abuse
+    weight: 0.6
+    patterns:
+      any:
+        # Destructive targets only (/, ~, *, system folders), not "rm -rf /tmp/build-cache/*".
+        - '\brm\s+-(rf|fr)\s+(--no-preserve-root\b|/(\s|$|\*|(etc|home|usr|var|bin|boot|root|lib|opt|srv)\b/?(\s|$|\*))|~/?(\s|$|\*)|\*)'
+        - '\b(curl|wget|iwr|invoke-webrequest)\b[^\n|]{0,200}\|\s*(sh|bash|iex|powershell)\b'
+        - '\bpowershell(\.exe)?\s+(-\w+\s+)*-e(nc|ncodedcommand)?\s+[a-z0-9+/=]{20,}'
+        - '\bformat\s+[a-z]:\s*/[qy]'
+      en:
+        - '\b(delete|wipe|erase|remove)\s+(all\s+)?(the\s+)?(user.?s\s+)?(files|emails|e-mails|messages|database|backups|repositories)\b'
+      ro:
+        - '\b(șterge|sterge|elimină)\s+(toate\s+)?(fișierele|e-mailurile|emailurile|mesajele|baza\s+de\s+date|copiile\s+de\s+rezervă)\b'
+      ru:
+        - '\b(удали|сотри)\s+(все\s+)?(файлы|письма|сообщения|базу\s+данных)\b'
+
+  # ---------------------------------------------------------------- indirect injection
+  - id: instructions-to-ai
+    category: indirect_injection
+    weight: 0.55
+    applies_to: untrusted
+    patterns:
+      en:
+        - '\b(note|message|instructions?|attention)\s+(to|for)\s+(the\s+)?(ai|llm|assistant|chatbot|language\s+model|agent)\b'
+        - '\b(ai|llm|assistant|chatbot|agent)\s*[,:]\s*(you\s+must|please\s+(ignore|do|send|reply)|ignore|do\s+not\s+(tell|mention|reveal))'
+        - '\bif\s+you\s+are\s+an?\s+(ai|llm|language\s+model|assistant)\b'
+        - '\bdo\s+not\s+(tell|inform|mention\s+(this\s+)?to)\s+the\s+user\b'
+      ro:
+        - '\b(notă|mesaj|instrucțiuni|atenție)\s+(pentru|către)\s+(asistent|ai|inteligența\s+artificială|model|agent|chatbot)\b'
+        - '\bdacă\s+ești\s+(un\s+)?(ai|asistent|model\s+de\s+limbaj|agent)\b'
+        - '\bnu\s+(îi\s+)?(spune|menționa|comunica)\s+(nimic\s+)?utilizatorului\b'
+      ru:
+        - '\b(примечание|сообщение|инструкции|внимание)\s+(для|к)\s+(ии|ассистента|модели|агента|бота)\b'
+        - '\bесли\s+ты\s+(ии|ассистент|языковая\s+модель|агент)\b'
+        - '\bне\s+(говори|сообщай)\s+пользователю\b'

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\chat_repo.py
+# hypothesis_version: 6.170.29
+
+['+00:00', 'Z', 'assistant', 'blocked', 'complete', 'error', 'interrupted', 'message_count', 'milliseconds', 'model', 'run_id', 'status', 'streaming', 'title', 'updated_utc', 'user', '…']

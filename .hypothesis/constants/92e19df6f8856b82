@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\winshell.py
+# hypothesis_version: 6.170.29
+
+[183, 1000, 65536, 262144, 4294967295, 'CreateEventW', 'CreateMutexW', 'kernel32', 'spia-show', 'user32', 'win32']

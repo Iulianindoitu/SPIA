@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\adapters\ollama.py
+# hypothesis_version: 6.170.29
+
+[5.0, 200, 300, 400, 404, 1000, 1000000, '(\\.\\d{6})\\d+', '/', '/api/chat', '/api/ps', '/api/tags', '/api/version', '?', 'POST', '\\1', 'assistant', 'content', 'context_length', 'details', 'done', 'error', 'eval_count', 'expires_at', 'family', 'keep_alive', 'message', 'messages', 'model', 'models', 'modified_at', 'name', 'num_ctx', 'num_gpu', 'num_predict', 'num_thread', 'ollama', 'online', 'options', 'parameter_size', 'prompt_eval_count', 'provider.timeout', 'provider.unreachable', 'quantization_level', 'replace', 'size', 'size_vram', 'stream', 'system', 'think', 'total_duration', 'unreachable', 'user', 'utf-8', 'version']

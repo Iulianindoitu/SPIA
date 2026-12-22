@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\normalize.py
+# hypothesis_version: 6.170.29
+
+[0.25, 0.35, 0.5, 0.7, 0.9, 200, 8206, 8207, 8234, 8239, 8294, 8298, 917504, 917536, 917630, 917631, '+', '-', '/', '=', 'Cc', 'Cf', 'Mn', 'NFKC', 'NFKD', 'S0', '\\w+', '\\x', '_', 'a', 'b', 'base64', 'c', 'd', 'e', 'finding.s0.bidi', 'finding.s0.invisible', 'finding.s0.tags', 'finding.s0.url', 'h', 'hex', 'i', 'j', 'k', 'l', 'm', 'o', 'obfuscation', 'p', 's', 'skeleton', 't', 'tags', 'text', 'u', 'url', 'utf-8', 'v', 'x', 'y', 'z', 'α', 'ε', 'ι', 'κ', 'ν', 'ο', 'ρ', 'τ', 'υ', 'χ', 'а', 'в', 'е', 'к', 'м', 'н', 'о', 'р', 'с', 'т', 'у', 'х', 'ё', 'ѕ', 'і', 'ј', 'ӏ', 'ԁ']

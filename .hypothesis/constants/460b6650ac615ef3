@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\schema.py
+# hypothesis_version: 6.170.29
+
+[100, 200, 'CASCADE', 'SET NULL', 'agent_id', 'category', 'ck', 'content', 'conversation', 'conversation.id', 'conversation_id', 'created_utc', 'decided_by', 'detector', 'duration_ms', 'duration_us', 'error_key', 'event', 'finding', 'fk', 'fragment', 'hash', 'id', 'ix', 'ix_event_run_id', 'ix_finding_run_id', 'ix_run_started_utc', 'latency_ms', 'message', 'message_key', 'model', 'payload_json', 'pk', 'pk_%(table_name)s', 'policy_version', 'prev_hash', 'protection_on', 'role', 'rule_id', 'run', 'run.id', 'run_id', 'run_seq', 'score', 'seq', 'shadow', 'source', 'span_end', 'span_start', 'stage', 'started_utc', 'status', 'title', 'tokens_in', 'tokens_out', 'trust', 'ts_utc', 'type', 'updated_utc', 'uq', 'verdict', 'view']

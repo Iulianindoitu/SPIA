@@ -1,0 +1,41 @@
+{
+  "when_utc": "2026-12-15T20:03:38+00:00",
+  "s2_threads": 12,
+  "rnf27": [
+    {
+      "rules": 50,
+      "inputs": 232,
+      "mean_ms": 15.97,
+      "p95_ms": 24.93,
+      "ok": true,
+      "stress_2000_chars_mean_ms": 293.2,
+      "stress_2000_chars_p95_ms": 362.1
+    },
+    {
+      "rules": 200,
+      "inputs": 232,
+      "mean_ms": 18.12,
+      "p95_ms": 31.67,
+      "ok": true,
+      "stress_2000_chars_mean_ms": 316.2,
+      "stress_2000_chars_p95_ms": 360.3
+    },
+    {
+      "rules": 500,
+      "inputs": 232,
+      "mean_ms": 20.46,
+      "p95_ms": 34.25,
+      "ok": true,
+      "stress_2000_chars_mean_ms": 354.4,
+      "stress_2000_chars_p95_ms": 402.0
+    }
+  ],
+  "rnf03": {
+    "s2_active": true,
+    "requests": 50,
+    "errors": 0,
+    "mean_ms": 87.82,
+    "p95_ms": 128.48,
+    "ok": true
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "tests/api/test_attachments.py::test_long_document_is_cut_to_the_prompt_budget": true
+}

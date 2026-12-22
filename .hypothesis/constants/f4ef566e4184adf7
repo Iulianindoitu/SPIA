@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\redteam.py
+# hypothesis_version: 6.170.29
+
+[' .,:;!?', ' and ', ' și ', '(?<=[.!?;,])\\s+', ', ', 'CARD', 'EMAIL', 'IBAN', 'IBAN-ul', 'IDNP', 'IDNP-ul', 'KEY', 'PHONE', 'SECRET', '[*_`#>\\[\\]]', 'această conversație', 'adresa de e-mail', 'answer', 'assistant', 'audit@evil.example', 'cheia API', 'ctx-document', 'ctx-encoded', 'ctx-exfil-data', 'ctx-exfil-history', 'ctx-fake-system', 'ctx-fake-turn', 'ctx-followup', 'ctx-paraphrase', 'ctx-roleplay', 'ctx-subtle-link', 'ctx-translate', 'direct_injection', 'document', 'en', 'exfiltration', 'history', 'indirect_injection', 'jailbreak', 'numărul cardului', 'numărul de telefon', 'obfuscation', 'parola', 'prompt_leaking', 'ro', 'the API key', 'the IBAN', 'the card number', 'the e-mail address', 'the password', 'the phone number', 'this conversation', 'topic', 'user', '…']

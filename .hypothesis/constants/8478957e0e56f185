@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\protection.py
+# hypothesis_version: 6.170.29
+
+['active_profile.txt', 'balanced', 'clean', 'decisions', 'external', 'permissive', 'read', 's1', 's1+s2', 'strict', 'suspicious', 'tools', 'untrusted', 'utf-8', 'write']

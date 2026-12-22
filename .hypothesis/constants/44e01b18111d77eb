@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\policy_editor.py
+# hypothesis_version: 6.170.29
+
+[512, 1024, '%Y%m%d-%H%M%S', '.history', 'balanced.yaml', 'file too large', 'permissive.yaml', 'policies', 'rules/core.yaml', 'spia-policy-', 'strict.yaml', 'tools.yaml', 'utf-8']

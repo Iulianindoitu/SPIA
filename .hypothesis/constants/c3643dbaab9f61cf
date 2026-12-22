@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\audit.py
+# hypothesis_version: 6.170.29
+
+[1024, 3650, '+00:00', '/audit/retention', '/audit/storage', '/audit/verify', '/runs/{run_id}', 'Z', 'audit', 'milliseconds', 'run.not_found']

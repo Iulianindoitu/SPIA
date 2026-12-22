@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\services\chat.py
+# hypothesis_version: 6.170.29
+
+[1000, 'S4', 'action', 'agent_id', 'analysis', 'assistant', 'blocked', 'call', 'category', 'chars', 'chat', 'chat.busy', 'complete', 'conversation_id', 'decided_by', 'decision', 'delta', 'detector', 'done', 'error', 'explanation', 'findings', 'fragment', 'input', 'interrupted', 'key', 'latency_ms', 'message', 'model', 'model_called', 'policy_version', 'protection_on', 'received', 'rule_id', 'score', 'shadow_pass', 'source', 'stage', 'stream ended early', 'streaming', 'token', 'tokens_in', 'tokens_out', 'user', 'user_message', 'verdict']

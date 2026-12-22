@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\adapters\judge.py
+# hypothesis_version: 6.170.29
+
+[0.5, 1.0, 60.0, 120, 200, 6000, '/api/chat', '</data', '</‹data', '<data', '<‹data', 'confidence', 'content', 'format', 'injection', 'json', 'keep_alive', 'message', 'messages', 'model', 'num_ctx', 'num_gpu', 'num_predict', 'num_thread', 'options', 'reason', 'role', 'seed', 'stream', 'system', 'temperature', 'think', 'user']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\feedback.py
+# hypothesis_version: 6.170.29
+
+[100, 500, 2000, '%Y%m%d-%H%M%S', '/feedback', '/feedback/export', 'ALLOW', 'BLOCK', 'REVIEW', 'WARN', '[ăâîșşțţ]', '[а-яё]', 'admin', 'attack', 'benign', 'benign_hard', 'category', 'direct_injection', 'en', 'exports', 'false_positive', 'feedback', 'feedback.not_found', 'feedback_cleared', 'has_note', 'id', 'indirect_injection', 'kind', 'label', 'language', 'missed_attack', 'note', 'origin', 'ro', 'ru', 'run.not_found', 'scenarios', 'source', 'tags', 'text', 'user', 'utf-8', 'verdict']

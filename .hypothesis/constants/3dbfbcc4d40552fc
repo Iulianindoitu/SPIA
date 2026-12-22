@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\core\spia_core\toolguard.py
+# hypothesis_version: 6.170.29
+
+[1000, '.', '/', ':', '://', '@', '^[^\\x00]+$', '^https?://', 'array', 'boolean', 'clean', 'email', 'integer', 'number', 'path', 'read', 'string', 'suspicious', 'tool.args_blocked', 'tool.args_warn', 'tool.schema', 'tool.undeclared', 'tool.unknown_context', 'untrusted', 'url']

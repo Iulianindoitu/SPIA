@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\api\admin.py
+# hypothesis_version: 6.170.29
+
+[300, 500, 600000, '/agent-connection', '/agents', '/approvals', '/policies', '/policies/active', '/policies/files', '/tool-calls', 'admin', 'agent.killed', 'agent.not_found', 'allowed', 'approved', 'blocked', 'expired', 'file', 'from', 'pending', 'policy.file_changed', 'policy_changed', 'policy_edited', 'rejected', 'sha256', 'to', 'tool_call.not_found']

@@ -1,0 +1,4 @@
+# file: C:\Users\IULIAN\SPIA_v1\app\backend\spia_app\storage\runs_repo.py
+# hypothesis_version: 6.170.29
+
+['default', 'error.internal', 'fail-closed', 'input.invalid', 'run_id', 'threshold', 'validation', 'verdict.ERROR', 'verdict.rule_block']
