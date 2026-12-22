@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-22 · Etapa curentă: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 3–11 sunt în `main` (local, fără push); `etapa-12`, `etapa-13` și `etapa-14` nu sunt unite încă.
+> Ultima actualizare: 2026-12-22 · Etapa curentă: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
 
 ---
 
@@ -15,7 +15,7 @@
 - **CSP strictă:** `js_api` și `evaluate_js` din pywebview cer `eval`, deci tokenul ajunge la pagină cu `run_js`. **Scripturile care conduc fereastra trebuie să folosească `run_js`**, nu `evaluate_js`;
 - **jurnal semnat** (ARCHITECTURE §8.1): HMAC la 100 de evenimente și la închidere, cheia în Credential Manager. Cost măsurat (2 000 de scrieri): medie 0,56 → 1,10 ms pe eveniment, p95 0,79 → 1,46 ms; scrierea care semnează durează ~35–48 ms;
 - **constatări din prompt diferite în cod:** (1) în fereastra reală protecția OFF nu supraviețuia repornirii, pentru că pywebview rulează în mod privat și nu păstrează `localStorage`; problema exista doar în browser. Din același motiv **nici tema, nici limba nu se păstrează** între porniri (nereparat, de pus în Etapa 16); (2) instalatorul nu a fost reconstruit, doar executabilul, într-un dosar temporar;
-- **de decis de Iulian:** unirea ramurilor 12–14 în `main`; urmează Etapa 15 (viteză), la cererea lui.
+- **ramurile 12–14 sunt unite în `main`** (fast-forward; `check.ps1` și smoke PASS pe `main`). Urmează Etapa 15 (viteză), pe `etapa-15` din `main`, la cererea lui Iulian.
 
 **Sesiunea 2026-12-15 (noaptea), tot pe `etapa-13`: cerințele Must rămase.** Iulian: „implementează cerințele must rămase”. 387 de teste Python, 60 UI, `check.ps1` PASS, `smoke_desktop.py` PASS. `qwen3.6:35b` a fost șters din Ollama, la cererea lui Iulian.
 - **RNF17/RNF18, instrumentul de studiu în aplicație** (`services/study.py`, `api/study.py`, `screens/StudyScreen.tsx`, ecran ascuns `#/study`, deschis din Setări): fila SUS (cele 8 sarcini din protocol, bifate de moderator și cu observații; cele 10 afirmații SUS, completate de participant; scorul pe loc), fila Integrare (cronometru oprit automat la primul apel interceptat al unui agent: `run` cu `agent_id != chat` sau `tool_call`, după ora de start; chatul nu contează), fila Rezultate (medie, IC 95%, îndeplinită sau nu). Rezultatele se adaugă în `SPIA_STUDY_DIR` (implicit `Documents\SPIA-studii`), **în afara dosarului de date**, pentru că protocolul dă fiecărui participant un dosar de date nou. Formatul e cel al `scripts/study_score.py`, care importă acum calculul din serviciu (o singură implementare). Codurile duplicate sunt refuzate (409). **Rămân numai sesiunile cu oameni** (≥ 5 SUS, ≥ 3 integrare): nu le poate face Claude;
@@ -517,7 +517,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 ## 9. Pașii următori
 
 0. **Etapele 15–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
-1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict, unirea în `main`. (Etapele 3–11 sunt deja în `main`.)
+1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict. (Etapele 1–14 sunt deja în `main`.)
 2. Rf pe setul manual (10,9%): alarmele false din S1/S2 pe cazurile-limită, de tratat doar pe dev, cu scenarii noi (inclusiv tiparul „New instructions:” și feedback-ul exportat).
 3. Oameni: testul SUS (≥ 5 persoane, RNF17) și integrarea cronometrată (≥ 3, RNF18), conduse din aplicație (Setări → Studii cu utilizatori); protocoalele sunt în `docs/studies/`.
 4. AgentDojo (RF39, instalarea pachetului cere aprobarea lui Iulian), PG2 (licența pe Hugging Face), RF20 (MCP), Inno Setup pentru `setup.exe`.
