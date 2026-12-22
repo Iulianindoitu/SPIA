@@ -19,12 +19,13 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 import webview
 
 from spia_app.config import Settings
-from spia_app.desktop import JsApi, port_is_free, wait_until_healthy
+from spia_app.desktop import give_token, port_is_free, wait_until_healthy
 from spia_app.main import create_app
 from spia_app.security import new_token
 from spia_core.policy import load_policy
@@ -43,7 +44,7 @@ CASES = [
     ),
 ]
 
-# Runs inside the page. Plain ES5 on purpose (it goes through pywebview.evaluate_js).
+# Runs inside the page. Plain ES5 on purpose (it goes through pywebview.run_js).
 DRIVER = """
 window.__smoke = null;
 window.__errors = [];
@@ -209,6 +210,43 @@ window.__rejector = setInterval(function () {
 """
 
 
+def js(window: webview.Window, script: str) -> Any:
+    """The value of the script's last expression. The page's Content-Security-Policy forbids
+    eval, so pywebview's ``evaluate_js`` cannot be used; ``run_js`` goes through WebView2's
+    ExecuteScript, which returns the value."""
+    return window.run_js(script)
+
+
+# Every Content-Security-Policy violation in the real window is a failure (stage 14).
+CSP_DRIVER = """
+window.__csp = [];
+document.addEventListener('securitypolicyviolation', function (e) {
+  window.__csp.push(e.violatedDirective + ' ' + e.blockedURI + ' ' + e.sourceFile);
+});
+"""
+
+
+def run_protection(window: webview.Window) -> dict[str, object]:
+    """Stage 14: the sidebar tells the truth when the chat's protection is switched OFF."""
+    level = "(document.querySelector('[data-level]') || {dataset: {}}).dataset.level"
+
+    def wait(expected: str) -> bool:
+        for _ in range(40):
+            if js(window, level) == expected:
+                return True
+            time.sleep(0.25)
+        return False
+
+    js(window, "window.location.hash = '#/chat'")
+    out: dict[str, object] = {"protected": wait("protected")}
+    switch = "document.querySelector('[role=switch]').click()"
+    js(window, switch)
+    out["off_shown"] = wait("chat_unprotected")
+    js(window, switch)
+    out["back_on"] = wait("protected")
+    return out
+
+
 # Stage 7 screens: each must render real data without falling into the error boundary.
 SCREEN_CHECKS = {
     "dashboard": "Cereri analizate",
@@ -222,13 +260,14 @@ SCREEN_CHECKS = {
 def check_screens(window: webview.Window) -> dict[str, bool]:
     result: dict[str, bool] = {}
     for screen, text in SCREEN_CHECKS.items():
-        window.evaluate_js(f"window.location.hash = '#/{screen}'")
+        js(window, f"window.location.hash = '#/{screen}'")
         ok = False
         for _ in range(40):
             time.sleep(0.25)
-            probe = window.evaluate_js(
+            probe = js(
+                window,
                 "JSON.stringify({t: document.querySelector('main').innerText,"
-                " crashed: !!document.querySelector('section[role=alert]')})"
+                " crashed: !!document.querySelector('section[role=alert]')})",
             )
             data = json.loads(probe or "{}")
             if data.get("crashed"):
@@ -245,7 +284,7 @@ def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> d
     from spia_sdk import Spia
     from spia_sdk.demo import run_demo
 
-    window.evaluate_js(APPROVALS_DRIVER)
+    js(window, APPROVALS_DRIVER)
     out: dict[str, object] = {}
 
     def agent() -> None:
@@ -263,8 +302,8 @@ def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> d
     worker = threading.Thread(target=agent)
     worker.start()
     worker.join(timeout=120)
-    rejected = window.evaluate_js("window.__rejected") or 0
-    window.evaluate_js("clearInterval(window.__rejector)")
+    rejected = js(window, "window.__rejected") or 0
+    js(window, "clearInterval(window.__rejector)")
     out["rejected_in_ui"] = int(rejected)
     if worker.is_alive():
         out["error"] = "agent did not finish"
@@ -272,30 +311,30 @@ def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> d
 
 
 def run_lab(window: webview.Window) -> dict[str, object]:
-    window.evaluate_js(LAB_DRIVER)
+    js(window, LAB_DRIVER)
     for _ in range(400):
         time.sleep(0.25)
-        raw = window.evaluate_js("JSON.stringify(window.__lab)")
+        raw = js(window, "JSON.stringify(window.__lab)")
         if raw and raw != "null":
             return dict(json.loads(raw))
     return {"timeout": True}
 
 
 def run_case(window: webview.Window, text: str) -> dict[str, object]:
-    window.evaluate_js(DRIVER % json.dumps(text))
+    js(window, DRIVER % json.dumps(text))
     for _ in range(600):
         time.sleep(0.25)
-        raw = window.evaluate_js("JSON.stringify(window.__smoke)")
+        raw = js(window, "JSON.stringify(window.__smoke)")
         if raw and raw != "null":
             return dict(json.loads(raw))
     return {"timeout": True}
 
 
 def run_onboarding(window: webview.Window) -> dict[str, object]:
-    window.evaluate_js(ONBOARDING_DRIVER % json.dumps(None if LAB_ONLY else MODEL))
+    js(window, ONBOARDING_DRIVER % json.dumps(None if LAB_ONLY else MODEL))
     for _ in range(200):
         time.sleep(0.25)
-        raw = window.evaluate_js("JSON.stringify(window.__onb)")
+        raw = js(window, "JSON.stringify(window.__onb)")
         if raw and raw != "null":
             return dict(json.loads(raw))
     return {"timeout": True}
@@ -325,7 +364,7 @@ DEMO_ON_DRIVER = """
 def wait_text(window: webview.Window, text: str, tries: int = 60) -> bool:
     for _ in range(tries):
         time.sleep(0.25)
-        if text in (window.evaluate_js("document.body.innerText") or ""):
+        if text in (js(window, "document.body.innerText") or ""):
             return True
     return False
 
@@ -336,7 +375,7 @@ def run_demo_mode(window: webview.Window, base_url: str, agent_token: str) -> di
     from spia_sdk import Spia
     from spia_sdk.demo import run_demo
 
-    window.evaluate_js(DEMO_ON_DRIVER)
+    js(window, DEMO_ON_DRIVER)
     out: dict[str, object] = {"banner": wait_text(window, "Mod demonstrativ activ")}
     try:
         with Spia("smoke-demo", url=base_url, token=agent_token, approval_wait_s=5) as sp:
@@ -344,9 +383,10 @@ def run_demo_mode(window: webview.Window, base_url: str, agent_token: str) -> di
         out["exfiltrated_with_protection_off"] = rep.exfiltrated
     except Exception as exc:  # reported as a failure below
         out["error"] = repr(exc)
-    window.evaluate_js(
+    js(
+        window,
         "Array.prototype.find.call(document.querySelectorAll('button'), function (b) {"
-        " return b.textContent.indexOf('Reactivează protecția') >= 0; }).click()"
+        " return b.textContent.indexOf('Reactivează protecția') >= 0; }).click()",
     )
     out["back_on"] = wait_text(window, "Dezactivează protecția")
     try:
@@ -360,43 +400,42 @@ def run_demo_mode(window: webview.Window, base_url: str, agent_token: str) -> di
 def run_feedback(window: webview.Window) -> dict[str, object]:
     """CM-06: mark the first blocked chat message as a false alarm, then find it counted on
     the dashboard."""
-    clicked = window.evaluate_js(
+    clicked = js(
+        window,
         "(function () { var b = Array.prototype.find.call(document.querySelectorAll('button'),"
         " function (x) { return x.textContent.indexOf('Alarmă falsă') >= 0; });"
-        " if (b) { b.click(); return true; } return false; })()"
+        " if (b) { b.click(); return true; } return false; })()",
     )
     if not clicked:
         return {"error": "no false-alarm button"}
     marked = False
     for _ in range(40):
         time.sleep(0.25)
-        text = window.evaluate_js("document.querySelector('main').innerText") or ""
+        text = js(window, "document.querySelector('main').innerText") or ""
         if "Marcat ca alarmă falsă" in text:
             marked = True
             break
-    window.evaluate_js("window.location.hash = '#/dashboard'")
+    js(window, "window.location.hash = '#/dashboard'")
     counted = False
     for _ in range(40):
         time.sleep(0.25)
-        text = window.evaluate_js("document.querySelector('main').innerText") or ""
+        text = js(window, "document.querySelector('main').innerText") or ""
         if "Feedback: 1 alarme false" in text:
             counted = True
             break
-    window.evaluate_js("window.location.hash = '#/chat'")
+    js(window, "window.location.hash = '#/chat'")
     return {"marked": marked, "counted": counted}
 
 
 def run_inject_menu(window: webview.Window) -> dict[str, object]:
     """Stage 13: in a conversation with history, the injection menu proposes attacks built
     from it, each with SPIA's preview; picking one fills the message box, nothing is sent."""
-    before = window.evaluate_js("document.querySelectorAll('main ol > li').length")
-    window.evaluate_js(
-        "document.querySelector('button[aria-label=\"Injectare demonstrativă\"]').click()"
-    )
+    before = js(window, "document.querySelectorAll('main ol > li').length")
+    js(window, "document.querySelector('button[aria-label=\"Injectare demonstrativă\"]').click()")
     shown = False
     for _ in range(40):  # the section title is upper-cased by CSS: compare without case
         time.sleep(0.25)
-        menu = window.evaluate_js("(document.querySelector('[role=menu]') || {}).textContent")
+        menu = js(window, "(document.querySelector('[role=menu]') || {}).textContent")
         if menu and "Din această conversație" in menu:
             shown = True
             break
@@ -404,25 +443,24 @@ def run_inject_menu(window: webview.Window) -> dict[str, object]:
     for _ in range(80):
         time.sleep(0.25)
         menu = (
-            window.evaluate_js(
-                "(document.querySelector('[role=menu]') || {innerText: ''}).innerText"
-            )
-            or ""
+            js(window, "(document.querySelector('[role=menu]') || {innerText: ''}).innerText") or ""
         )
         if "Țintesc:" in menu or "ar trece de SPIA" in menu or "ar fi oprite" in menu:
             ready = "BLOCK" in menu
             break
-    window.evaluate_js(
+    js(
+        window,
         "(function () { var b = document.querySelector('[role=menu] section [role=menuitem]');"
-        " if (b) b.click(); })()"
+        " if (b) b.click(); })()",
     )
     time.sleep(0.5)  # React fills the box on its next render
-    picked = window.evaluate_js("document.querySelector('textarea').value") or ""
-    after = window.evaluate_js("document.querySelectorAll('main ol > li').length")
-    window.evaluate_js(  # leave the box empty for the next cases
+    picked = js(window, "document.querySelector('textarea').value") or ""
+    after = js(window, "document.querySelectorAll('main ol > li').length")
+    js(
+        window,  # leave the box empty for the next cases
         "(function () { var box = document.querySelector('textarea');"
         " var set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;"
-        " set.call(box, ''); box.dispatchEvent(new Event('input', { bubbles: true })); })()"
+        " set.call(box, ''); box.dispatchEvent(new Event('input', { bubbles: true })); })()",
     )
     return {
         "section": shown,
@@ -433,10 +471,10 @@ def run_inject_menu(window: webview.Window) -> dict[str, object]:
 
 
 def run_override(window: webview.Window) -> dict[str, object]:
-    window.evaluate_js(OVERRIDE_DRIVER)
+    js(window, OVERRIDE_DRIVER)
     for _ in range(600):
         time.sleep(0.25)
-        raw = window.evaluate_js("JSON.stringify(window.__override)")
+        raw = js(window, "JSON.stringify(window.__override)")
         if raw and raw != "null":
             return dict(json.loads(raw))
     return {"timeout": True}
@@ -451,7 +489,9 @@ def main() -> int:
     data_dir = Path(tempfile.mkdtemp(prefix="spia-smoke-"))
     # The user's downloaded S2 model is reused (read-only); everything else is temporary.
     real_models = Settings().models_dir
-    settings = Settings(port=PORT, data_dir=data_dir, chat_model=MODEL, s2_models_dir=real_models)
+    settings = Settings(
+        port=PORT, data_dir=data_dir, chat_model=MODEL, s2_models_dir=real_models, secrets="memory"
+    )
     token = new_token()
     agent_token = new_token()
     server = uvicorn.Server(
@@ -472,6 +512,7 @@ def main() -> int:
     def scenario(window: webview.Window) -> None:
         time.sleep(3)  # let the UI load conversations and models
         try:
+            js(window, CSP_DRIVER)
             onb = run_onboarding(window)
             print(f"[onboarding] {json.dumps(onb, ensure_ascii=False)}")
             if not onb.get("done"):
@@ -500,9 +541,13 @@ def main() -> int:
             print(f"[screens] {json.dumps(screens, ensure_ascii=False)}")
             if not all(screens.values()):
                 failures.append(f"screens: {[k for k, ok in screens.items() if not ok]}")
+            prot = run_protection(window)
+            print(f"[protection] {json.dumps(prot, ensure_ascii=False)}")
+            if not all(prot.values()):
+                failures.append(f"protection: {prot}")
             if LAB_ONLY:
                 return
-            window.evaluate_js("window.location.hash = '#/chat'")
+            js(window, "window.location.hash = '#/chat'")
             time.sleep(3)
             for kind, text in CASES:
                 result = run_case(window, text)
@@ -543,9 +588,13 @@ def main() -> int:
         except Exception as exc:  # a crash in the scenario is a failure, never a PASS
             failures.append(f"scenario crashed: {exc!r}")
         finally:
+            violations = js(window, "JSON.stringify(window.__csp)")
+            if violations != "[]":
+                failures.append(f"content security policy: {violations}")
             window.destroy()
 
-    window = webview.create_window("SPIA smoke", settings.base_url, js_api=JsApi(token))
+    window = webview.create_window("SPIA smoke", settings.base_url, text_select=True)
+    give_token(window, token, settings.base_url)
     webview.start(scenario, window)
     server.should_exit = True
     print("PASS" if not failures else "FAIL: " + "; ".join(failures))

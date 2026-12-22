@@ -1,0 +1,190 @@
+// Driven by scripts/ui_check.py: opens every screen in headless Edge through the DevTools
+// protocol (Node's own WebSocket, no extra package) and looks for cut-off content.
+import { spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const [base, token, out] = process.argv.slice(2)
+const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings', 'study']
+// Client areas: the smallest window, the usual one, a full HD one, and a 1920x1080 screen at 150%.
+const SIZES = [[944, 601], [1264, 781], [1264, 621], [1904, 1041]]
+const STATE = { issues: [], profile: 'balanced', policy_version: 'balanced-4', s2_active: true, s2_state: 'ready',
+  chat_protected: true, demo_active: false, demo_until_utc: null }
+const STATES = {
+  protected: {},
+  reduced: { s2_active: false, s2_state: 'not_installed' },
+  chat_unprotected: { chat_protected: false },
+  off: { demo_active: true, demo_until_utc: '2026-12-22T20:15:00.000Z', chat_protected: false, s2_active: false, s2_state: 'error' },
+}
+const SHOTS = new Set(['944x601', '1264x781'])
+const EDGE = process.env.SPIA_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const profile = mkdtempSync(join(tmpdir(), 'spia-edge-'))
+const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  '--no-first-run', '--disable-extensions', 'about:blank'])
+// Edge writes the port it chose into its profile (on Windows it does not print it).
+let endpoint = null
+for (let i = 0; i < 100 && !endpoint; i++) {
+  await sleep(100)
+  try {
+    const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf-8').split('\n')
+    if (path) endpoint = `ws://127.0.0.1:${port}${path.trim()}`
+  } catch {
+    /* not written yet */
+  }
+}
+if (!endpoint) {
+  edge.kill()
+  throw new Error('Edge did not start')
+}
+
+const ws = new WebSocket(endpoint)
+await new Promise((r) => ws.addEventListener('open', r))
+let id = 0
+const waiting = new Map()
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data)
+  if (m.id) waiting.get(m.id)?.(m)
+})
+const send = (method, params = {}, sessionId) =>
+  new Promise((resolve, reject) => {
+    const n = ++id
+    waiting.set(n, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
+    ws.send(JSON.stringify({ id: n, method, params, sessionId }))
+  })
+
+// Runs in the page. Reports visible elements that reach past the side of their nearest clipping
+// ancestor (or of the window), and containers that scroll sideways without being meant to.
+function inspect() {
+  const problems = []
+  const name = (el) => `<${el.tagName.toLowerCase()}> ${(el.innerText || el.getAttribute('aria-label') || String(el.className)).trim().slice(0, 50).replace(/\n/g, ' / ')}`
+  const wide = (el) => el.closest('pre, table, [data-wide], .overflow-x-auto')
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect()
+    const style = getComputedStyle(el)
+    if (style.visibility === 'hidden' || r.height === 0 || el.closest('svg') || el.closest('[aria-hidden]')) continue
+    if (el.classList.contains('sr-only') || style.position === 'absolute' && r.width <= 1) continue
+    if (/(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1 && !wide(el))
+      problems.push(`horizontal scroll ${el.scrollWidth}/${el.clientWidth}: ${name(el)}`)
+    if (el.children.length === 0 && el.innerText?.trim() && r.width < 2) problems.push(`zero width: ${name(el)}`)
+    if (wide(el)) continue
+    let clip = el.parentElement
+    while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement
+    const c = clip?.getBoundingClientRect()
+    const right = Math.min(c?.right ?? Infinity, innerWidth)
+    const left = Math.max(c?.left ?? 0, 0)
+    // text-overflow: ellipsis is a decision of the design; anything else that is cut is a bug
+    if (r.right > right + 1 || r.left < left - 1) problems.push(`cut ${Math.round(r.right - right)} px: ${name(el)}`)
+    // Only an element's own text: a decoration (the sidebar's aurora) may reach past the side.
+    const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim())
+    if (ownText && style.overflowX === 'hidden' && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+      problems.push(`hidden ${el.scrollWidth}/${el.clientWidth}: ${name(el)}`)
+  }
+  return JSON.stringify([...new Set(problems)].slice(0, 6))
+}
+
+let failures = 0
+async function check(scale) {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+  const cdp = (m, p) => send(m, p, sessionId)
+  const js = async (expression) => (await cdp('Runtime.evaluate', { expression })).result.value
+  /** Until the screen has its data: no request in progress for 300 ms (at most 8 s). */
+  const settled = async () => {
+    for (let i = 0, quiet = 0; i < 80 && quiet < 3; i++) {
+      await sleep(100)
+      quiet = (await js('window.__busy')) === 0 ? quiet + 1 : 0
+    }
+  }
+  const shoot = async (name) => {
+    for (const theme of ['light', 'dark']) {
+      await js(`document.documentElement.classList.toggle('dark', ${theme === 'dark'})`)
+      await sleep(350) // colour transitions
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png' })
+      writeFileSync(join(out, `${name}-${theme}.png`), Buffer.from(data, 'base64'))
+    }
+  }
+  const report = async (label) => {
+    const problems = JSON.parse(await js(`(${inspect})()`))
+    for (const p of problems) console.log(`${label}: ${p}`)
+    failures += problems.length
+  }
+  await cdp('Page.enable')
+  // No animations: a screenshot must not catch a colour half way.
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    // Counts the requests in progress, and lets the state pass answer for /protection.
+    source: `const real = window.fetch; window.__busy = 0
+      window.fetch = async (url, init) => {
+        if (window.__protection && String(url).endsWith('/protection')) return new Response(JSON.stringify(window.__protection))
+        window.__busy++
+        try { return await real(url, init) } finally { window.__busy-- }
+      }
+      window.__spiaToken = ${JSON.stringify(token)}; window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI))`,
+  })
+  await cdp('Page.navigate', { url: `${base}/#/chat` })
+  for (let i = 0; i < 40 && !(await js("!!document.querySelector('[role=dialog]')")); i++) await sleep(100)
+  await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.includes('Sari peste'))?.click()")
+  await sleep(300)
+  for (const [width, height] of SIZES) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
+    for (const screen of SCREENS) {
+      await js(`window.location.hash = '#/${screen}'`)
+      await settled()
+      const label = `${screen} ${width}x${height} @${scale * 100}%`
+      await report(label)
+      if (scale === 1 && SHOTS.has(`${width}x${height}`)) await shoot(`${screen}-${width}x${height}`)
+    }
+  }
+  if (scale === 1) {
+    // The protection states and the notifications, at the smallest size.
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: 1, mobile: false })
+    await js("window.location.hash = '#/chat'")
+    await settled()
+    for (const [level, patch] of Object.entries(STATES)) {
+      await js(`window.__protection = ${JSON.stringify({ ...STATE, level, ...patch })}`)
+      // shown at the next poll of the page (3 s)
+      for (let i = 0; i < 80 && (await js("document.querySelector('[data-level]')?.dataset.level")) !== level; i++) await sleep(100)
+      await js("document.querySelector('[data-level]').click()")
+      await js(`window.dispatchEvent(new CustomEvent('spia:toast', { detail: { id: 1, key: 'x', ms: 9e6, tone: 'warn', sticky: true,
+        text: 'Un apel de unealtă așteaptă aprobarea (în total 2).', action: { label: 'Deschide', href: '#/approvals' } } }))`)
+      await sleep(400)
+      if ((await js("document.querySelector('[data-level]').dataset.level")) !== level) {
+        failures++
+        console.log(`state ${level}: not shown`)
+      }
+      await report(`state ${level}`)
+      const covered = await js(`(() => {
+        const send = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Trimite')).getBoundingClientRect()
+        return !!document.elementFromPoint(send.x + send.width / 2, send.y + send.height / 2)?.closest('.toast') })()`)
+      if (covered) {
+        failures++
+        console.log('a notification covers the Send button')
+      }
+      await shoot(`state-${level}`)
+      await js("document.querySelector('[data-level]').click()")
+    }
+  }
+  const csp = await js('JSON.stringify([...new Set(window.__csp)])')
+  if (csp !== '[]') {
+    failures++
+    console.log(`CSP violations @${scale * 100}%: ${csp}`)
+  }
+}
+
+try {
+  await Promise.all([1, 1.25, 1.5].map(check)) // three tabs side by side
+} finally {
+  await send('Browser.close').catch(() => {})
+  await sleep(500)
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  } catch {
+    /* a temporary folder still held by Edge */
+  }
+}
+console.log(failures ? `FAIL: ${failures} problems` : `PASS: ${SCREENS.length} screens, ${SIZES.length} sizes, 3 scales. Screenshots: ${out}`)
+process.exit(failures ? 1 : 0)

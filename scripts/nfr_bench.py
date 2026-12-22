@@ -227,7 +227,7 @@ WINDOW = textwrap.dedent(
     from pathlib import Path
     import uvicorn, webview
     from spia_app.config import Settings
-    from spia_app.desktop import JsApi, wait_until_healthy
+    from spia_app.desktop import give_token, wait_until_healthy
     from spia_app.main import create_app
     from spia_app.security import new_token
 
@@ -244,13 +244,14 @@ WINDOW = textwrap.dedent(
 
     def ready(window):
         for _ in range(400):
-            if window.evaluate_js("!!document.querySelector('nav a')"):
+            if window.run_js("!!document.querySelector('nav a')"):
                 out["window_s"] = round(time.perf_counter() - t0, 2)
                 break
             time.sleep(0.025)
         window.destroy()
 
-    window = webview.create_window("SPIA start", settings.base_url, js_api=JsApi(token))
+    window = webview.create_window("SPIA start", settings.base_url)
+    give_token(window, token, settings.base_url)
     webview.start(ready, window)
     server.should_exit = True
     print(json.dumps(out), flush=True)
