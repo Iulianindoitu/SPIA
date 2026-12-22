@@ -19,7 +19,8 @@ const SIGNATURE_TONE: Record<SignatureReport['state'], string> = {
 
 /** The audit log, filtered by period, decision, detector and source (RF24); chain and signature
  *  check (RNF13) and JSON Lines export. */
-export function AuditPanel() {
+/** `heading={false}`: the screen around it already has the title. */
+export function AuditPanel({ heading = true }: { heading?: boolean }) {
   const { t, i18n } = useTranslation()
   const [period, setPeriod] = useState('24h')
   const [filter, setFilter] = useState<AuditFilter>({})
@@ -75,11 +76,13 @@ export function AuditPanel() {
   const select = 'rounded-md border border-border bg-surface px-2 py-1 text-xs'
   return (
     <div className="card p-5">
-      <h2 className="flex items-center gap-2 text-base font-semibold">
-        <ScrollText aria-hidden size={16} />
-        {t('audit.title')}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{t('audit.intro')}</p>
+      {heading && (
+        <h2 className="mb-1 flex items-center gap-2 text-base font-semibold">
+          <ScrollText aria-hidden size={16} />
+          {t('audit.title')}
+        </h2>
+      )}
+      <p className="text-sm text-muted">{t('audit.intro')}</p>
       {store && (
         <div
           className={`mt-2 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs ${

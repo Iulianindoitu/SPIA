@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <section role="alert" className="mx-auto flex max-w-xl flex-col items-center gap-3 p-16 text-center">
         <TriangleAlert aria-hidden size={36} className="text-warn" />
-        <h1 className="text-lg font-semibold">{i18n.t('errors.crash')}</h1>
+        <h2 className="text-lg font-semibold">{i18n.t('errors.crash')}</h2>
         <code className="max-w-full break-words rounded bg-surface-2 px-2 py-1 text-xs text-muted">
           {error.message}
         </code>

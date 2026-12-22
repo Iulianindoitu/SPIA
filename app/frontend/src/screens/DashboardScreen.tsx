@@ -1,4 +1,4 @@
-import { Flag, Gauge } from 'lucide-react'
+import { Flag } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,14 +26,10 @@ export function DashboardScreen() {
   const [agents, setAgents] = useState<string[]>([])
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Gauge aria-hidden size={22} />
-            {t('dashboard.title')}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{t('dashboard.intro')}</p>
+          <p className="text-sm text-muted">{t('dashboard.intro')}</p>
         </div>
         {/* Filters in one row above the charts. */}
         <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -345,6 +345,7 @@ export interface UiPreferences {
   theme: 'light' | 'dark' | null
   language: 'ro' | 'en' | null
   accent: 'blue' | 'teal' | 'indigo' | null
+  sidebar: 'expanded' | 'collapsed' | null
 }
 
 export interface OnboardingState {

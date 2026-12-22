@@ -1,5 +1,4 @@
 import {
-  Beaker,
   CircleCheck,
   CircleHelp,
   CircleX,
@@ -170,13 +169,9 @@ export function LabScreen() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Beaker aria-hidden size={22} />
-          {t('lab.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('lab.intro')}</p>
+        <p className="text-sm text-muted">{t('lab.intro')}</p>
       </header>
 
       <div className="space-y-4 card p-5">

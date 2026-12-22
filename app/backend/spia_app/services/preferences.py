@@ -23,6 +23,7 @@ class UiPreferences(BaseModel):
     theme: Literal["light", "dark"] | None = None
     language: Literal["ro", "en"] | None = None
     accent: Literal["blue", "teal", "indigo"] | None = None
+    sidebar: Literal["expanded", "collapsed"] | None = None
 
 
 class Preferences(BaseModel):

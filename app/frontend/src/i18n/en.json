@@ -11,6 +11,7 @@
     "policies": "Policies",
     "lab": "Lab",
     "models": "Models",
+    "audit": "Log",
     "settings": "Settings",
     "study": "Studies"
   },
@@ -24,6 +25,24 @@
     "close": "Close",
     "loading": "Loading…"
   },
+  "topbar": {
+    "collapse": "Collapse the sidebar",
+    "expand": "Expand the sidebar",
+    "protection_protected": "ON",
+    "protection_reduced": "ON, reduced",
+    "protection_chat_unprotected": "PAUSED",
+    "protection_off": "OFF",
+    "protection_unknown": "unknown",
+    "protectionHint_protected": "Click to pause the chat protection",
+    "protectionHint_reduced": "The S2 classifier is not active. Click to pause the chat protection",
+    "protectionHint_chat_unprotected": "The chat is not protected. Click to resume the protection",
+    "protectionHint_off": "The agents are not protected (demonstration mode). Click to open Policies",
+    "protectionHint_unknown": "The SPIA service is not responding",
+    "pauseTitle": "Pause the chat protection?",
+    "pauseBody": "SPIA will still analyse and log the messages, but will no longer stop them: dangerous ones will reach the model. Agents stay protected. The protection comes back when you click again or when the app restarts.",
+    "pause": "Pause",
+    "cancel": "Cancel"
+  },
   "theme": {
     "toLight": "Light theme",
     "toDark": "Dark theme"
@@ -34,6 +53,13 @@
     "en": "English"
   },
   "provider": {
+    "pill_online": "active",
+    "pill_unreachable": "inactive",
+    "pill_error": "error",
+    "pill_checking": "connecting…",
+    "activeModel": "Model in memory: {{model}}",
+    "noModel": "No model in memory",
+    "latency": "Latency: {{ms}} ms",
     "online": "online",
     "unreachable": "unreachable",
     "error": "error",

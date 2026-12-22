@@ -7,10 +7,12 @@
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Sesiunea 2026-12-22 (seara), branch `etapa-ui` (din `main`): interfața, Etapa 1 din 7** (din `promt_nou.md`; numerotarea lui e separată de etapele 14–18). 416 pytest, 89 vitest, `ui_check.py` PASS, smoke în fereastra reală PASS. Ordinea rămasă: 2 (bară laterală, bară de sus), 4 + 3 (ecranele), 5 (paletă de comenzi), 7 (performanță), 6 (funcții noi).
+**Sesiunea 2026-12-22 (seara), branch `etapa-ui` (din `main`): interfața, etapele 1 și 2 din 7** (din `promt_nou.md`; numerotarea lui e separată de etapele 14–18). 416 pytest, 93 vitest, `ui_check.py` PASS, smoke în fereastra reală PASS. Ordinea rămasă: 4 + 3 (ecranele), 5 (paletă de comenzi), 7 (performanță), 6 (funcții noi).
 - **gata:** `styles/tokens.css`, fonturi locale, `components/ui/` (12 componente), accent la alegere în Setări, `VerdictBadge` și notificările pe componentele noi; `ui_check` caută acum și butoane fără nume accesibil;
 - **reparat:** tema, limba și accentul se păstrează între porniri (`GET/PUT /ui-preferences`; ruta nouă era necesară, pentru că fereastra pierde `localStorage`);
 - **abateri de la prompt, din cauza regulilor lui:** (1) notificările rămân în dreapta sus: jos-dreapta ar acoperi butonul „Trimite”, ceea ce `ui_check` și un test din Etapa 14 interzic; (2) turcoazul `#0D9488` are text închis pe el și `#115E59` ca text, pentru că alb pe el are 3,74:1; tema închisă folosește nuanțe mai deschise ale celor trei accente; (3) `--warn-fg` se folosește numai pe `--warn-bg` (pe `--surface-2` ar avea 4,22:1);
+- **Etapa 2:** bară de sus (titlu, protecție, limbă, temă), bară laterală 240/64 px cu Ctrl+B (se păstrează), pastila Ollama cu modelul din memorie și latența, ecran propriu Jurnal, lățime de cel mult 1200 px. Căutarea globală nu are încă buton: apare odată cu paleta de comenzi (Etapa 5);
+- `ui_check.py` nu crea de fapt aprobări în așteptare (argument greșit și context curat); acum creează două. Capturile aduc fila în față: în fundal, Edge nu desenează cadre și culorile rămâneau pe jumătate schimbate;
 - **de știut pentru Etapa 3:** CSP (`style-src 'self'`) blochează stilurile injectate de CodeMirror/Monaco; trebuie rezolvat fără a slăbi CSP.
 
 **Sesiunea 2026-12-22, branch `etapa-14`: încredere și corectitudine** (din `docs/PROMPT_ETAPA_14.md`, numai Etapa 14). `check.ps1` PASS (415 pytest, 74 vitest), smoke în fereastra reală PASS, `ui_check.py` PASS. `test` nu a fost rulat, iar pragurile și regulile sunt neschimbate. Testele nu mai pot scrie în Credential Manager (`SPIA_SECRETS=memory` în `conftest.py`).

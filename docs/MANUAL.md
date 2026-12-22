@@ -28,9 +28,12 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
 | **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. |
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
-| **Setări** | Limba, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
+| **Jurnal** | Jurnalul de audit: filtre, verificarea lanțului, export, retenție. |
+| **Setări** | Limba, culoarea de accent, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
 
-Bara laterală arată mereu starea Ollama, butonul pentru temă și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
+Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**. Tema, limba, accentul și bara laterală se păstrează la repornire.
+
+Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, când țineți cursorul pe ea) și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
 
 | Nivel | Când apare |
 |---|---|

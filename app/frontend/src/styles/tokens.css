@@ -3,6 +3,8 @@
    every accent by src/test/contrast.test.ts. */
 
 :root {
+  color-scheme: light; /* scrollbars and native lists */
+
   /* Surfaces and text */
   --bg: #f7f8fa;
   --surface: #ffffff;
@@ -58,6 +60,9 @@
   --space-7: 48px;
   --space-8: 64px;
 
+  /* Readable width of a screen, centred on large windows */
+  --content-width: 1200px;
+
   /* Corners (Tailwind's rounded-sm/md/lg read the same names) */
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -91,6 +96,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --bg: #0f1218;
   --surface: #161a22;
   --surface-2: #1e2430;

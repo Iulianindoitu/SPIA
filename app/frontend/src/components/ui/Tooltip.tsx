@@ -7,7 +7,7 @@ const MARGIN = 8
 
 /** Short explanation on hover or keyboard focus. Above the element, or below when there is no
  *  room, and always inside the window. It only adds to the element's own label. */
-export function Tooltip({ text, children }: { text: ReactNode; children: ReactNode }) {
+export function Tooltip({ text, side = 'top', children }: { text: ReactNode; side?: 'top' | 'right'; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const tip = useRef<HTMLDivElement>(null)
@@ -26,13 +26,23 @@ export function Tooltip({ text, children }: { text: ReactNode; children: ReactNo
 
   useLayoutEffect(() => {
     if (!open || !anchor.current || !tip.current) return
+    const box = tip.current
     const a = anchor.current.getBoundingClientRect()
-    const own = tip.current.getBoundingClientRect()
-    const above = a.top - own.height - GAP
-    const centred = a.left + (a.width - own.width) / 2
-    tip.current.style.top = `${above >= MARGIN ? above : a.bottom + GAP}px`
-    tip.current.style.left = `${Math.max(MARGIN, Math.min(centred, window.innerWidth - own.width - MARGIN))}px`
-  }, [open, text])
+    const clamp = (at: number, own: number, room: number) => Math.max(MARGIN, Math.min(at, room - own - MARGIN))
+    const place = () => {
+      const own = box.getBoundingClientRect()
+      const above = a.top - own.height - GAP
+      const top = side === 'right' ? a.top + (a.height - own.height) / 2 : above >= MARGIN ? above : a.bottom + GAP
+      const left = side === 'right' ? a.right + GAP : a.left + (a.width - own.width) / 2
+      box.style.top = `${clamp(top, own.height, window.innerHeight)}px`
+      box.style.left = `${clamp(left, own.width, window.innerWidth)}px`
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(place) // the content may arrive later
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [open, side])
 
   return (
     <span

@@ -8,7 +8,7 @@ export function PlaceholderScreen({ screen }: { screen: ScreenDef }) {
   return (
     <section className="mx-auto flex max-w-5xl flex-col items-center gap-3 p-16 text-center">
       <Construction aria-hidden size={40} className="text-muted" />
-      <h1 className="text-xl font-semibold">{t('placeholder.title')}</h1>
+      <h2 className="text-xl font-semibold">{t('placeholder.title')}</h2>
       <p className="text-muted">
         {t('placeholder.body', { screen: t(`nav.${screen.id}`), stage: screen.stage })}
       </p>

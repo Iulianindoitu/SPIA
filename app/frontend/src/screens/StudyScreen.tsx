@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardList, Clock, FolderOpen, Timer, Users } from 'lucide-react'
+import { CheckCircle2, ClipboardList, Clock, FolderOpen, Timer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,13 +30,9 @@ export function StudyScreen() {
   useEffect(reload, [reload])
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Users aria-hidden size={22} />
-          {t('study.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('study.intro')}</p>
+        <p className="text-sm text-muted">{t('study.intro')}</p>
         {results && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
             <FolderOpen aria-hidden size={12} />

@@ -21,6 +21,9 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
 
   const toggle = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark'
+    const page = document.documentElement.classList
+    page.add('theme-fade')
+    setTimeout(() => page.remove('theme-fade'), 250)
     setTheme(next)
     saveUiPrefs({ theme: next })
   }, [theme])

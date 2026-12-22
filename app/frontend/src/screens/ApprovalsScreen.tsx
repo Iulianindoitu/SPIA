@@ -1,4 +1,4 @@
-import { Check, PauseCircle, ShieldCheck, X } from 'lucide-react'
+import { Check, ShieldCheck, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,16 +38,14 @@ export function ApprovalsScreen() {
   const pending = queue.data ?? []
   const past = (history.data ?? []).filter((c) => HISTORY.includes(c.state)).slice(0, 30)
   return (
-    <section className="mx-auto max-w-5xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <PauseCircle aria-hidden size={22} />
-          {t('approvals.title')}
+        <p className="text-sm text-muted">
           {pending.length > 0 && (
-            <span className="rounded-full bg-warn/20 px-2 py-0.5 text-sm text-warn">{pending.length}</span>
+            <span className="mr-2 rounded-full bg-warn/20 px-2 py-0.5 font-semibold text-warn">{pending.length}</span>
           )}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('approvals.intro')}</p>
+          {t('approvals.intro')}
+        </p>
       </header>
       {error && (
         <p role="alert" className="text-sm text-danger">

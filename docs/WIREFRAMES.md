@@ -8,6 +8,33 @@
 
 ## 0. Cadrul comun
 
+**Varianta în vigoare (2026-12-22, etapa UI 2).** Schița inițială e păstrată mai jos.
+
+```
+ 240 px (Ctrl+B)                                                        restrânsă: 64 px
+┌──────────────────┬───────────────────────────────────────────────────┐   ┌────┬─────
+│ ◆ SPIA           │ [◧] Flux        (⛨ Protecție: ON) [RO|EN] [☾]    │   │ ◆  │ [◨]
+│                  ├───────────────────────────────────────────────────┤   │ 💬 │
+│ 💬 Chat          │ (banda modului demonstrativ, dacă e pornit)       │   │ ⑂  │
+│ ⑂  Flux          │                                                   │   │ ▦  │
+│ ▦  Tablou de bord│      conținut: cel mult 1200 px, centrat,         │   │ ✓² │ ◄─ insigna
+│ ✓  Aprobări  (2) │      derulare proprie                             │   │ ⛨  │
+│ ⛨  Politici      │                                                   │   │ ⚗  │
+│ ⚗  Laborator     │                                                   │   │ …  │
+│ ◎  Modele        │                                                   │   │    │
+│ ≡  Jurnal        │                                                   │   │    │
+│ ⚙  Setări        │                                                   │   │    │
+│ [⛨ Protecție    ]│                                                   │   │[⛨] │
+│ [   activă    › ]│                                                   │   │    │
+│ (● Ollama: activ)│ ◄── indicație: modelul din memorie, latența       │   │(●) │
+└──────────────────┴───────────────────────────────────────────────────┘   └────┴─────
+
+ Protecție: ON │ ON, redusă │ PAUZĂ (chat) │ OPRITĂ (mod demonstrativ) │ necunoscută
+ clic: ON → confirmare → PAUZĂ;  PAUZĂ → ON imediat;  OPRITĂ → Politici
+```
+
+Schița inițială (Etapa 0):
+
 ```
 ┌──────────────────┬──────────────────────────────────────────────────────────────┐
 │ ◆ SPIA           │                                                              │

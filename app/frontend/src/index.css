@@ -308,6 +308,21 @@ pre,
   animation: ping-dot 1.8s var(--ease-out) infinite;
 }
 
+/* Provider still being asked: half a dot. */
+.dot-half {
+  background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+}
+
+/* Set by hooks/useTheme.ts for a moment, so the two themes blend instead of flashing. */
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base) !important;
+}
+
 /* Progress bar of the document reading. */
 .progress-sheen {
   background-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
@@ -695,7 +710,7 @@ pre,
 
 @keyframes pending-ring {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent);
   }
   100% {
     box-shadow: 0 0 0 7px transparent;

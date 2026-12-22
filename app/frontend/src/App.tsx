@@ -6,12 +6,15 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
 import { Toaster } from './components/Toaster'
+import { Topbar } from './components/Topbar'
 import { usePolling } from './hooks/usePolling'
+import { useSidebar } from './hooks/useSidebar'
 import { useTheme } from './hooks/useTheme'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
 import { dismissToast, toast } from './lib/toast'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
+import { AuditScreen } from './screens/AuditScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
 import { FlowScreen } from './screens/FlowScreen'
@@ -25,7 +28,7 @@ import { StudyScreen } from './screens/StudyScreen'
 // The lab is loaded on first use: it keeps the start-up bundle small.
 const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
 
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings', 'study'])
+const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study'])
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -78,10 +81,12 @@ function usePendingApprovals(screen: ScreenId): number {
 }
 
 export default function App() {
+  const { t } = useTranslation()
   const screen = useHashScreen()
   const [onboarding, closeOnboarding] = useOnboarding()
   const [generation, setGeneration] = useState(0)
   const { theme, toggle } = useTheme()
+  const sidebar = useSidebar()
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
   const providers = usePolling(api.providers, 5_000)
   const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
@@ -89,7 +94,7 @@ export default function App() {
   const def = SCREENS.find((s) => s.id === screen)
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="grid h-screen grid-cols-[auto_minmax(0,1fr)] overflow-hidden">
       {onboarding && !onboarding.done && (
         <Onboarding
           initial={onboarding}
@@ -103,11 +108,17 @@ export default function App() {
       <Sidebar
         active={screen}
         provider={ollama}
-        theme={theme}
-        onToggleTheme={toggle}
+        collapsed={sidebar.collapsed}
         pendingApprovals={pendingApprovals}
       />
-      <main className="app-backdrop flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="app-backdrop flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <Topbar
+          title={def ? t(def.title) : ''}
+          collapsed={sidebar.collapsed}
+          onToggleSidebar={sidebar.toggle}
+          theme={theme}
+          onToggleTheme={toggle}
+        />
         <DemoModeBanner />
         <div className="relative min-h-0 flex-1">
         <div className={`flex h-full flex-col ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
@@ -124,6 +135,7 @@ export default function App() {
           {screen === 'approvals' && <ApprovalsScreen />}
           {screen === 'policies' && <PoliciesScreen />}
           {screen === 'models' && <ModelsScreen />}
+          {screen === 'audit' && <AuditScreen />}
           {screen === 'settings' && <SettingsScreen />}
           {screen === 'study' && <StudyScreen />}
           {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}

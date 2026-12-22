@@ -515,9 +515,9 @@ export function ChatScreen() {
       {/* thread */}
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-4 border-b border-border bg-surface/80 px-6 py-3 backdrop-blur">
-          <h1 className="truncate text-base font-semibold">
+          <h2 className="truncate text-base font-semibold">
             {active?.title || t('chat.newConversation')}
-          </h1>
+          </h2>
           <button
             type="button"
             role="switch"

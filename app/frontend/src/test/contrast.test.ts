@@ -63,7 +63,7 @@ function pairs(t: Record<string, string>): [string, RGB, RGB][] {
   }
   out.push(['accent-text on accent', c('accent-text'), c('accent')])
   out.push(['accent-text on accent-2 (gradient end)', c('accent-text'), c('accent-2')])
-  out.push(['bg on warn (pending approvals badge)', c('bg'), c('warn')])
+  out.push(['bg on danger (pending approvals badge)', c('bg'), c('danger')])
   for (const v of VERDICTS) out.push([`${v} badge`, c(`${v}-fg`), c(`${v}-bg`)])
   return out
 }

@@ -14,8 +14,7 @@ import { formatBytes } from '../lib/format'
 export function SettingsScreen() {
   const { t, i18n } = useTranslation()
   return (
-    <section className="mx-auto max-w-5xl space-y-6 p-8">
-      <h1 className="text-2xl font-semibold">{t('nav.settings')}</h1>
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <div className="card space-y-4 p-5">
         <label className="flex items-center gap-4 text-sm">
           <span className="font-medium">{t('language.label')}</span>

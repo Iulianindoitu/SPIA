@@ -1,4 +1,4 @@
-import { Copy, Eye, EyeOff, Play, Power, Scale } from 'lucide-react'
+import { Copy, Eye, EyeOff, Play, Power } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -49,13 +49,9 @@ export function PoliciesScreen() {
 
   const p = policy.data
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Scale aria-hidden size={22} />
-          {t('policies.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('policies.intro')}</p>
+        <p className="text-sm text-muted">{t('policies.intro')}</p>
       </header>
       {error && (
         <p role="alert" className="rounded-md border border-danger px-4 py-2 text-sm text-danger">

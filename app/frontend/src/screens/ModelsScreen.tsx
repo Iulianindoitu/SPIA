@@ -20,9 +20,8 @@ export function ModelsScreen() {
   const status = data?.status ?? null
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6 p-8">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('models.title')}</h1>
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
+      <header className="flex justify-end">
         <button
           type="button"
           onClick={refresh}

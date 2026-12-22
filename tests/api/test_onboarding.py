@@ -130,10 +130,11 @@ def test_the_look_of_the_interface_survives_a_restart(
     client: TestClient, auth: dict[str, str], settings: Settings
 ) -> None:
     url = "/api/v1/ui-preferences"
-    assert client.get(url, headers=auth).json() == {"theme": None, "language": None, "accent": None}
+    nothing = {"theme": None, "language": None, "accent": None, "sidebar": None}
+    assert client.get(url, headers=auth).json() == nothing
     client.put(url, json={"theme": "dark"}, headers=auth)
     saved = client.put(url, json={"accent": "teal"}, headers=auth).json()
-    assert saved == {"theme": "dark", "language": None, "accent": "teal"}  # merged, not replaced
+    assert saved == {**nothing, "theme": "dark", "accent": "teal"}  # merged, not replaced
     with TestClient(
         create_app(settings, TOKEN, ollama=make_ollama(ollama_handler)), base_url="http://127.0.0.1"
     ) as again:

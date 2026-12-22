@@ -9,7 +9,7 @@ describe('loadUiPrefs', () => {
 
   it('brings back what the service kept, without erasing what was never chosen there', async () => {
     localStorage.setItem('spia.language', 'en')
-    vi.spyOn(api, 'uiPreferences').mockResolvedValue({ theme: 'dark', language: null, accent: 'teal' })
+    vi.spyOn(api, 'uiPreferences').mockResolvedValue({ theme: 'dark', language: null, accent: 'teal', sidebar: null })
     await loadUiPrefs()
     expect(localStorage.getItem('spia.theme')).toBe('dark')
     expect(localStorage.getItem('spia.accent')).toBe('teal')

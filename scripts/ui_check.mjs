@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const [base, token, out] = process.argv.slice(2)
-const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'settings', 'study']
+const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study']
 // Client areas: the smallest window, the usual one, a full HD one, and a 1920x1080 screen at 150%.
 const SIZES = [[944, 601], [1264, 781], [1264, 621], [1904, 1041]]
 const STATE = { issues: [], profile: 'balanced', policy_version: 'balanced-4', s2_active: true, s2_state: 'ready',
@@ -105,6 +105,7 @@ async function check(scale) {
   const shoot = async (name) => {
     for (const theme of ['light', 'dark']) {
       await js(`document.documentElement.classList.toggle('dark', ${theme === 'dark'})`)
+      await cdp('Page.bringToFront') // a tab in the background draws no frames: half-changed colours
       await sleep(350) // colour transitions
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' })
       writeFileSync(join(out, `${name}-${theme}.png`), Buffer.from(data, 'base64'))
@@ -143,6 +144,21 @@ async function check(scale) {
       if (scale === 1 && SHOTS.has(`${width}x${height}`)) await shoot(`${screen}-${width}x${height}`)
     }
   }
+  // The collapsed sidebar, through its shortcut, at the smallest size.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: scale, mobile: false })
+  const ctrlB = "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }))"
+  await js(ctrlB)
+  for (const screen of ['approvals', 'chat']) {
+    await js(`window.location.hash = '#/${screen}'`)
+    await settled()
+    if ((await js("document.getElementById('sidebar').offsetWidth")) !== 64) {
+      failures++
+      console.log(`${screen}: the sidebar did not collapse to 64 px`)
+    }
+    await report(`${screen}, collapsed sidebar @${scale * 100}%`)
+    if (scale === 1) await shoot(`${screen}-collapsed`)
+  }
+  await js(ctrlB)
   if (scale === 1) {
     // The protection states and the notifications, at the smallest size.
     await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: 1, mobile: false })

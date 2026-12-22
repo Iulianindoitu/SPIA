@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play, Radio, SkipBack, SkipForward, Workflow } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play, Radio, SkipBack, SkipForward } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -139,10 +139,6 @@ export function FlowScreen() {
 
       <div className="@container min-w-0 flex-1 space-y-4 @[52rem]:overflow-y-auto">
         <header className="flex flex-wrap items-center gap-3">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Workflow aria-hidden size={22} />
-            {t('flow.title')}
-          </h1>
           {detail && (
             <code className="text-xs text-muted" title={detail.run.id}>
               {detail.run.id.slice(0, 8)}…

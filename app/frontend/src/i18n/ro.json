@@ -11,6 +11,7 @@
     "policies": "Politici",
     "lab": "Laborator",
     "models": "Modele",
+    "audit": "Jurnal",
     "settings": "Setări",
     "study": "Studii"
   },
@@ -24,6 +25,24 @@
     "close": "Închide",
     "loading": "Se încarcă…"
   },
+  "topbar": {
+    "collapse": "Restrânge bara laterală",
+    "expand": "Extinde bara laterală",
+    "protection_protected": "ON",
+    "protection_reduced": "ON, redusă",
+    "protection_chat_unprotected": "PAUZĂ",
+    "protection_off": "OPRITĂ",
+    "protection_unknown": "necunoscută",
+    "protectionHint_protected": "Apasă pentru a pune pe pauză protecția chatului",
+    "protectionHint_reduced": "Clasificatorul S2 nu e activ. Apasă pentru a pune pe pauză protecția chatului",
+    "protectionHint_chat_unprotected": "Chatul nu e protejat. Apasă pentru a relua protecția",
+    "protectionHint_off": "Agenții nu sunt protejați (mod demonstrativ). Apasă pentru a deschide Politici",
+    "protectionHint_unknown": "Serviciul SPIA nu răspunde",
+    "pauseTitle": "Pui pe pauză protecția chatului?",
+    "pauseBody": "SPIA va analiza și va jurnaliza în continuare mesajele, dar nu le va mai opri: cele periculoase vor ajunge la model. Agenții rămân protejați. Protecția revine când apeși din nou sau la repornirea aplicației.",
+    "pause": "Pune pe pauză",
+    "cancel": "Anulează"
+  },
   "theme": {
     "toLight": "Temă deschisă",
     "toDark": "Temă închisă"
@@ -34,6 +53,13 @@
     "en": "English"
   },
   "provider": {
+    "pill_online": "activ",
+    "pill_unreachable": "inactiv",
+    "pill_error": "eroare",
+    "pill_checking": "se conectează…",
+    "activeModel": "Model în memorie: {{model}}",
+    "noModel": "Niciun model în memorie",
+    "latency": "Latență: {{ms}} ms",
     "online": "activ",
     "unreachable": "indisponibil",
     "error": "eroare",
