@@ -6,8 +6,11 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
 import { Toaster } from './components/Toaster'
+import { ShortcutList } from './components/ShortcutList'
 import { Topbar } from './components/Topbar'
+import { Modal } from './components/ui/Modal'
 import { usePolling } from './hooks/usePolling'
+import { useShortcuts } from './hooks/useShortcuts'
 import { useSidebar } from './hooks/useSidebar'
 import { toggleTheme, useTheme } from './hooks/useTheme'
 import { useApplyZoom } from './hooks/useZoom'
@@ -27,6 +30,7 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { StudyScreen } from './screens/StudyScreen'
 
 // The lab is loaded on first use: it keeps the start-up bundle small.
+const CommandPalette = lazy(() => import('./components/CommandPalette'))
 const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
 
 const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study'])
@@ -89,6 +93,12 @@ export default function App() {
   const theme = useTheme()
   useApplyZoom()
   const sidebar = useSidebar()
+  const [panel, setPanel] = useState<'palette' | 'shortcuts' | null>(null)
+  useShortcuts({
+    // not over another dialog, which waits for an answer
+    onPalette: () => setPanel((p) => (p || document.querySelector('[role="dialog"][aria-modal="true"]') ? null : 'palette')),
+    onHelp: () => setPanel('shortcuts'),
+  })
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
   const providers = usePolling(api.providers, 5_000)
   const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
@@ -112,6 +122,14 @@ export default function App() {
           }}
         />
       )}
+      {panel === 'palette' && (
+        <Suspense fallback={null}>
+          <CommandPalette onClose={() => setPanel(null)} onHelp={() => setPanel('shortcuts')} onToggleSidebar={sidebar.toggle} />
+        </Suspense>
+      )}
+      <Modal open={panel === 'shortcuts'} onClose={() => setPanel(null)} title={t('shortcuts.title')}>
+        <ShortcutList />
+      </Modal>
       <Sidebar
         active={screen}
         provider={ollama}
@@ -125,6 +143,7 @@ export default function App() {
           onToggleSidebar={sidebar.toggle}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onSearch={() => setPanel('palette')}
         />
         <DemoModeBanner />
         <div className="relative min-h-0 flex-1">

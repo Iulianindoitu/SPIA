@@ -17,6 +17,8 @@ export interface CodeEditorProps {
   onChange: (text: string) => void
   label: string
   issues: LineIssue[]
+  /** Line to show and select; a new object asks for it again. */
+  jump?: { line: number } | null
 }
 
 // Colours come from the tokens, so both themes and every accent work without a reload.
@@ -54,7 +56,7 @@ function diagnostics(state: EditorState, issues: LineIssue[]): Diagnostic[] {
 /** YAML editor (CodeMirror 6). It lives in a shadow root: there the library uses constructed
  *  style sheets, which the Content-Security-Policy allows; in the page it would inject <style>
  *  tags, which `style-src 'self'` refuses. Loaded only when the Policies screen needs it. */
-export default function CodeEditor({ value, onChange, label, issues }: CodeEditorProps) {
+export default function CodeEditor({ value, onChange, label, issues, jump }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const change = useRef(onChange)
@@ -107,6 +109,14 @@ export default function CodeEditor({ value, onChange, label, issues }: CodeEdito
     const editor = view.current
     if (editor) editor.dispatch(setDiagnostics(editor.state, diagnostics(editor.state, issues)))
   }, [issues, label])
+
+  useEffect(() => {
+    const editor = view.current
+    if (!editor || !jump) return
+    const line = editor.state.doc.line(Math.min(Math.max(jump.line, 1), editor.state.doc.lines))
+    editor.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) })
+    editor.focus()
+  }, [jump])
 
   return <div ref={host} data-editor className="mt-2 h-96 resize-y overflow-hidden rounded-md border border-border" />
 }

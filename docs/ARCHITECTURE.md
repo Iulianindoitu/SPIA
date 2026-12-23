@@ -547,6 +547,7 @@ Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecra
 | Liste lungi | `@tanstack/react-virtual`: jurnalul ține în pagină numai rândurile vizibile și cere câte 300 de evenimente |
 | Editorul YAML | CodeMirror 6, încărcat la cerere, într-un *shadow root*: stilurile lui intră prin `adoptedStyleSheets`, deci CSP rămâne `style-src 'self'` |
 | Mărimea interfeței | proprietatea CSS `zoom` pe `<html>`; ecranele înguste folosesc *container queries*, verificate la 125 % de `scripts/ui_check.py` |
+| Comenzi rapide | `cmdk` (încărcat la prima deschidere), în fereastra noastră, nu în dialogul lui Radix, care ar injecta un `<style>` refuzat de CSP. Ce cere altui ecran trece prin adresă (`#/chat/<id>`, `#/lab/run`, `#/policies/<fișier>:<linie>`) și e scos din ea după folosire. Nicio acțiune periculoasă nu pleacă fără întrebarea ei obișnuită |
 | Fonturi locale | Inter și JetBrains Mono din `@fontsource/*` (OFL), numai woff2 latin/latin-ext/chirilic, servite de SPIA: merge offline și respectă CSP. Fără ligaturi în textul mono, ca dovezile să apară caracter cu caracter |
 | Aspectul se păstrează | fereastra pywebview e privată și pierde `localStorage` la închidere, deci serviciul ține o copie în `preferences.json`; pagina o cere înainte de prima randare (cel mult 1,5 s) |
 | Tastatură (§2.1.2) | componente Radix; testele E2E navighează numai cu tastatura |

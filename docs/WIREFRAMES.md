@@ -397,3 +397,24 @@ vizibile; restul se cere pe pagini de 300, la derulare.*
  ② Model de chat       qwen3.6:35b  [ Descarcă ]  sau alege un model instalat
  ③ Profil de politică  (•) Echilibrat (recomandat)   → [ Începe ]  + scenariu demo încărcat
 ```
+
+---
+
+## 10. Comenzi rapide (Ctrl+K) și scurtături (?)
+
+```
+        ┌──────────────────────────────────────────────────────┐
+        │ 🔍 Caută un ecran, o acțiune, o conversație, o regulă…│
+        ├──────────────────────────────────────────────────────┤
+        │ Mergi la                                             │
+        │ ▌▢ Chat                                       Ctrl+1 │
+        │  ▢ Flux                                       Ctrl+2 │
+        │ Acțiuni                                              │
+        │  ▢ Pornește / oprește protecția chatului             │
+        │  ▢ Verifică lanțul HMAC                              │
+        │ Conversații recente (5)                              │
+        │ Reguli și politici                                   │
+        │  ▢ override-instructions             rules/core.yaml │
+        └──────────────────────────────────────────────────────┘
+   ↑ ↓ alege · Enter execută · Esc închide; se caută și fără diacritice
+```

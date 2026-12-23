@@ -23,6 +23,7 @@ import {
   streamRetry,
   uploadAttachment,
 } from '../lib/api'
+import { useAddressTask } from '../hooks/useAddressTask'
 import { canInstallS2, setChatProtection, useProtection } from '../lib/protection'
 import { toast } from '../lib/toast'
 
@@ -190,6 +191,8 @@ export function ChatScreen() {
     creatingRef.current = null
     setActiveId(id)
   }
+
+  useAddressTask('chat', selectConversation) // `#/chat/<id>`, from the command palette
 
   /** The active conversation, created on first use (first message or first document). */
   const ensureConversation = (): Promise<string> => {

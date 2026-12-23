@@ -1075,6 +1075,38 @@
     "repo": "Source code",
     "license": "Licence",
     "licenseNone": "no licence published yet; the rights belong to the author",
-    "aboutText": "A local application that protects AI agents from prompt injection attacks. The practical part of a bachelor's thesis, Technical University of Moldova."
+    "aboutText": "A local application that protects AI agents from prompt injection attacks. The practical part of a bachelor's thesis, Technical University of Moldova.",
+    "tab_shortcuts": "Shortcuts"
+  },
+  "palette": {
+    "title": "Command palette",
+    "open": "Search",
+    "placeholder": "Search for a screen, an action, a conversation or a rule…",
+    "none": "Nothing found.",
+    "go": "Go to",
+    "actions": "Actions",
+    "recent": "Recent conversations",
+    "rules": "Rules and policies",
+    "toggleProtection": "Turn the chat protection on / off",
+    "exportLog": "Export the log (JSONL)",
+    "runLab": "Run the lab",
+    "verify": "Verify the HMAC chain",
+    "theme": "Switch the theme",
+    "language": "Switch the language (RO / EN)",
+    "sidebar": "Collapse / expand the sidebar",
+    "shortcuts": "Keyboard shortcuts",
+    "verifyOk": "The log is intact: {{n}} events verified.",
+    "verifyBad": "The log was changed."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "palette": "Command palette",
+    "sidebar": "Collapse / expand the sidebar",
+    "screens": "The screens, in the order of the sidebar",
+    "close": "Close the window or panel on top",
+    "help": "This list",
+    "theme": "Switch the theme",
+    "language": "Switch the language",
+    "hint": "“?” does not work while you type in a field."
   }
 }

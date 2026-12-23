@@ -7,6 +7,7 @@ import { AboutTab } from '../components/settings/AboutTab'
 import { GeneralTab } from '../components/settings/GeneralTab'
 import { PoliciesTab } from '../components/settings/PoliciesTab'
 import { ProvidersTab } from '../components/settings/ProvidersTab'
+import { ShortcutsTab } from '../components/settings/ShortcutsTab'
 import { TabPanel, Tabs } from '../components/ui/Tabs'
 import { useHashParam } from '../hooks/useHashParam'
 import { settingsLink } from './registry'
@@ -17,6 +18,7 @@ const TABS = {
   policies: PoliciesTab,
   audit: AuditPanel,
   integrity: IntegrityPanel,
+  shortcuts: ShortcutsTab,
   about: AboutTab,
 }
 type Tab = keyof typeof TABS

@@ -2,6 +2,7 @@ import { CheckCircle2, FileCode2, RotateCcw, Save, XCircle } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useAddressTask } from '../hooks/useAddressTask'
 import { ApiError, api, type PolicyFileView, type PolicyValidation } from '../lib/api'
 import { toast } from '../lib/toast'
 import { DiffView } from './DiffView'
@@ -25,6 +26,8 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
   const [reviewing, setReviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const latest = useRef(0)
+  const card = useRef<HTMLDivElement>(null)
+  const [wanted, setWanted] = useState<{ file: string; line: number } | null>(null)
 
   const open = useCallback((file: PolicyFileView | undefined) => {
     latest.current++ // an answer still on its way is about another text
@@ -50,6 +53,22 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
 
   const current = files.find((f) => f.name === name)
   const dirty = current !== undefined && current.content !== text
+
+  // `#/policies/<file>:<line>`, from the command palette. An edit in progress is not lost: then
+  // only a line of the same file can be shown.
+  useAddressTask('policies', (param) => {
+    const at = param.lastIndexOf(':')
+    setWanted({ file: param.slice(0, at), line: Number(param.slice(at + 1)) || 1 })
+    card.current?.scrollIntoView?.({ block: 'start' })
+  })
+  const target = wanted && files.find((f) => f.name === wanted.file)
+  if (target && target.name !== name && !dirty) {
+    setName(target.name)
+    setText(target.content)
+    setResult(null)
+    setChecked(null)
+  }
+  const jump = target && target.name === name ? wanted : null
 
   const validate = useCallback(async () => {
     const turn = ++latest.current
@@ -102,7 +121,7 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
     setChecked(null)
   }
   return (
-    <div className="card p-5">
+    <div ref={card} className="card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <FileCode2 aria-hidden size={16} />
         {t('editor.title')}
@@ -111,7 +130,10 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select
           value={name}
-          onChange={(e) => open(files.find((x) => x.name === e.target.value))}
+          onChange={(e) => {
+            setWanted(null)
+            open(files.find((x) => x.name === e.target.value))
+          }}
           disabled={dirty}
           title={dirty ? t('editor.finishFirst') : undefined}
           aria-label={t('editor.file')}
@@ -156,7 +178,7 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
           />
         }
       >
-        <CodeEditor value={text} onChange={change} label={label} issues={issues} />
+        <CodeEditor value={text} onChange={change} label={label} issues={issues} jump={jump} />
       </Suspense>
       {result && (
         <div role="status" className="mt-2 text-xs">

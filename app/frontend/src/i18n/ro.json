@@ -1075,6 +1075,38 @@
     "repo": "Codul sursă",
     "license": "Licență",
     "licenseNone": "nicio licență publicată încă; drepturile aparțin autorului",
-    "aboutText": "Aplicație locală care protejează agenții AI de atacurile prin injectarea de instrucțiuni. Aplicația practică a unei teze de licență, Universitatea Tehnică a Moldovei."
+    "aboutText": "Aplicație locală care protejează agenții AI de atacurile prin injectarea de instrucțiuni. Aplicația practică a unei teze de licență, Universitatea Tehnică a Moldovei.",
+    "tab_shortcuts": "Scurtături"
+  },
+  "palette": {
+    "title": "Comenzi rapide",
+    "open": "Caută",
+    "placeholder": "Caută un ecran, o acțiune, o conversație sau o regulă…",
+    "none": "Nimic găsit.",
+    "go": "Mergi la",
+    "actions": "Acțiuni",
+    "recent": "Conversații recente",
+    "rules": "Reguli și politici",
+    "toggleProtection": "Pornește / oprește protecția chatului",
+    "exportLog": "Exportă jurnalul (JSONL)",
+    "runLab": "Rulează laboratorul",
+    "verify": "Verifică lanțul HMAC",
+    "theme": "Schimbă tema",
+    "language": "Schimbă limba (RO / EN)",
+    "sidebar": "Restrânge / extinde bara laterală",
+    "shortcuts": "Scurtături de tastatură",
+    "verifyOk": "Jurnalul e intact: {{n}} evenimente verificate.",
+    "verifyBad": "Jurnalul a fost modificat."
+  },
+  "shortcuts": {
+    "title": "Scurtături de tastatură",
+    "palette": "Comenzi rapide",
+    "sidebar": "Restrânge / extinde bara laterală",
+    "screens": "Ecranele, în ordinea din bara laterală",
+    "close": "Închide fereastra sau panoul de deasupra",
+    "help": "Această listă",
+    "theme": "Schimbă tema",
+    "language": "Schimbă limba",
+    "hint": "„?” nu lucrează cât timp scrieți într-un câmp."
   }
 }

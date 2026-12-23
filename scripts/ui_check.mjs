@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 const [base, token, out] = process.argv.slice(2)
 const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study',
-  ...['providers', 'policies', 'audit', 'integrity', 'about'].map((tab) => `settings/${tab}`)]
+  ...['providers', 'policies', 'audit', 'integrity', 'shortcuts', 'about'].map((tab) => `settings/${tab}`)]
 // Client areas: the smallest window, the usual one, a full HD one, and a 1920x1080 screen at 150%.
 const SIZES = [[944, 601], [1264, 781], [1264, 621], [1904, 1041]]
 const STATE = { issues: [], profile: 'balanced', policy_version: 'balanced-4', s2_active: true, s2_state: 'ready',
@@ -228,6 +228,28 @@ async function run(send, scale, sizes, screens, actions, states, zoom) {
   await settled()
   await report(`lab, ablation @${scale * 100}%`)
   if (scale === 1) await shoot('lab-ablation')
+  // The command palette, through its shortcut, and a rule opened in the editor from it.
+  await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))")
+  await sleep(600)
+  await settled()
+  await report(`palette @${scale * 100}%`)
+  if (scale === 1) await shoot('palette')
+  await cdp('Input.insertText', { text: 'override' })
+  await sleep(200)
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
+  await sleep(300)
+  await settled()
+  if (!(await js("document.querySelector('[data-editor]')?.shadowRoot.querySelector('.cm-activeLine')?.textContent.includes('override')"))) {
+    failures++
+    console.log('the palette did not open the rule in the editor')
+  }
+  if (scale === 1) await shoot('palette-rule')
+  await js("document.activeElement?.blur()")
+  await js("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true }))")
+  await sleep(300)
+  await report(`shortcuts @${scale * 100}%`)
+  if (scale === 1) await shoot('shortcuts')
+  await js("document.querySelector('[role=dialog][aria-modal] button')?.click()")
   // The audit log: scrolled to its end, one event in its drawer, and the check of the chain.
   await js("window.location.hash = '#/audit'")
   await settled()

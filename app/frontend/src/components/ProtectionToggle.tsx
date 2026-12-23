@@ -1,8 +1,9 @@
 import { CircleHelp, type LucideIcon, Shield, ShieldHalf, ShieldOff } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ProtectionStatus } from '../lib/api'
+import { TOGGLE_PROTECTION } from '../lib/events'
 import { setChatProtection, useProtection } from '../lib/protection'
 import { toast } from '../lib/toast'
 import { Button } from './ui/Button'
@@ -24,7 +25,15 @@ export function ProtectionToggle() {
   const { status, failed } = useProtection()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  if (!status && !failed) return <div className="skeleton h-7 w-28" />
+  const act = useRef(() => {})
+  useEffect(() => {
+    const onAsk = () => act.current()
+    window.addEventListener(TOGGLE_PROTECTION, onAsk)
+    return () => window.removeEventListener(TOGGLE_PROTECTION, onAsk)
+  }, [])
+  useEffect(() => {
+    act.current = onClick
+  })
 
   const level = status?.level ?? 'unknown'
   const { icon: Icon, className } = LOOK[level]
@@ -35,11 +44,13 @@ export function ProtectionToggle() {
     setAsking(false)
     if (!done) toast(t('errors.generic'), 'danger', { key: 'protection' })
   }
-  const onClick = () => {
+  function onClick() {
+    if (busy || level === 'unknown') return
     if (level === 'off') window.location.hash = '#/policies'
     else if (level === 'chat_unprotected') void set(true)
     else setAsking(true)
   }
+  if (!status && !failed) return <div className="skeleton h-7 w-28" />
 
   return (
     <>

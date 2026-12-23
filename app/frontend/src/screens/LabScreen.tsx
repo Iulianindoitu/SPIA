@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useAddressTask } from '../hooks/useAddressTask'
 import { Ablation } from '../components/lab/Ablation'
 import { ABLATION, ablationRuns } from '../components/lab/runs'
 import { Compare } from '../components/lab/Compare'
@@ -106,6 +107,7 @@ export function LabScreen() {
     }
   }, [openRun, showError])
 
+  useAddressTask('lab', () => setAsking(true)) // `#/lab/run`: the question, never a run by itself
   const dataset = datasets?.find((d) => d.id === datasetId) ?? null
   const running = progress !== null
 
@@ -359,7 +361,7 @@ export function LabScreen() {
       )}
 
       <Modal
-        open={asking}
+        open={asking && dataset !== null && !running}
         onClose={() => setAsking(false)}
         title={t('lab.runAllTitle')}
         footer={
@@ -367,7 +369,7 @@ export function LabScreen() {
             <Button data-autofocus onClick={() => setAsking(false)}>
               {t('ui.cancel')}
             </Button>
-            <Button variant="primary" onClick={() => void start(ABLATION.filter((d) => withS3 || d !== 's1+s2+s3'))}>
+            <Button variant="primary" disabled={!s2Ready} title={s2Ready ? undefined : t('lab.error.eval.s2_unavailable')} onClick={() => void start(ABLATION.filter((d) => withS3 || d !== 's1+s2+s3'))}>
               {t('lab.run')}
             </Button>
           </>

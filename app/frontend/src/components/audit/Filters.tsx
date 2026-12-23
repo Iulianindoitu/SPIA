@@ -97,7 +97,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (q: string) =
         onChange={(e) => setText(e.target.value)}
         placeholder={t('audit.search')}
         aria-label={t('audit.search')}
-        className="w-full bg-transparent outline-none"
+        className="w-full bg-transparent outline-none!"
       />
     </label>
   )

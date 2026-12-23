@@ -1,4 +1,4 @@
-import { Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
+import { Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { Theme } from '../hooks/useTheme'
@@ -12,10 +12,11 @@ interface Props {
   onToggleSidebar: () => void
   theme: Theme
   onToggleTheme: () => void
+  onSearch?: () => void
 }
 
 /** Title of the screen and the controls that are the same on every screen. */
-export function Topbar({ title, collapsed, onToggleSidebar, theme, onToggleTheme }: Props) {
+export function Topbar({ title, collapsed, onToggleSidebar, theme, onToggleTheme, onSearch }: Props) {
   const { t, i18n } = useTranslation()
   const sidebar = t(collapsed ? 'topbar.expand' : 'topbar.collapse')
   const themeLabel = t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')
@@ -31,6 +32,19 @@ export function Topbar({ title, collapsed, onToggleSidebar, theme, onToggleTheme
         onClick={onToggleSidebar}
       />
       <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
+      {onSearch && (
+        <button
+          type="button"
+          onClick={onSearch}
+          title={`${t('palette.title')} (Ctrl+K)`}
+          aria-label={t('palette.title')}
+          className="ui-interactive flex shrink-0 items-center gap-2 rounded-md border border-border px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text"
+        >
+          <Search aria-hidden size={14} />
+          <span className="hidden xl:inline">{t('palette.open')}</span>
+          <kbd className="hidden font-mono xl:inline">Ctrl+K</kbd>
+        </button>
+      )}
       <ProtectionToggle />
       <div role="group" aria-label={t('language.label')} className="flex rounded-md border border-border p-0.5">
         {LANGUAGES.map((lng) => {

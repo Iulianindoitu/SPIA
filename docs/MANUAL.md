@@ -31,7 +31,11 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | **Jurnal** | Jurnalul de audit: căutare în evenimente și în fragmentele găsite, filtre (interval, decizie, etapă, severitate, regulă, detector, sursă), verificarea lanțului, export, retenție. Un clic pe rând deschide tot evenimentul, cu legătura „Vezi în Flux”. |
 | **Setări** | **General:** limba, tema, culoarea de accent, mărimea interfeței (90–125 %), ghidul de pornire, resursele folosite. **Furnizori AI:** Ollama și furnizorii externi. **Politici:** profilul activ, dosarul fișierelor, reîncărcarea lor. **Audit:** jurnalul. **Integritate jurnal:** verificarea lanțului; dacă jurnalul a fost modificat, arată evenimentul. **Despre:** versiunea. |
 
-Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**. Tema, limba, accentul, mărimea interfeței și bara laterală se păstrează la repornire.
+Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**.
+
+**Ctrl+K** (sau lupa din bara de sus) deschide **comenzile rapide**: un ecran, o acțiune (protecția, exportul jurnalului, laboratorul, verificarea lanțului, tema, limba), una dintre ultimele cinci conversații sau o regulă, care se deschide direct în editor. Merge și fără diacritice. **Ctrl+1…9** deschide ecranele în ordinea din bara laterală, **Ctrl+Shift+T** schimbă tema, **Ctrl+Shift+L** limba, iar **?** arată toate scurtăturile (și în Setări → Scurtături).
+
+ Tema, limba, accentul, mărimea interfeței și bara laterală se păstrează la repornire.
 
 Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, când țineți cursorul pe ea) și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
 
