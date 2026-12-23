@@ -48,6 +48,7 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
     [open],
   )
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- set after the answer, not in the effect
     load('balanced.yaml').catch(() => setFiles([]))
   }, [load])
 
@@ -178,7 +179,7 @@ export function PolicyEditor({ onSaved }: { onSaved: () => void }) {
           />
         }
       >
-        <CodeEditor value={text} onChange={change} label={label} issues={issues} jump={jump} />
+        <CodeEditor key={files.length ? name : ''} value={text} onChange={change} label={label} issues={issues} jump={jump} />
       </Suspense>
       {result && (
         <div role="status" className="mt-2 text-xs">

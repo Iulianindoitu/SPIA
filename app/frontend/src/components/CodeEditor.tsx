@@ -60,8 +60,10 @@ export default function CodeEditor({ value, onChange, label, issues, jump }: Cod
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const change = useRef(onChange)
+  const text = useRef(value)
   useEffect(() => {
     change.current = onChange
+    text.current = value
   })
 
   useLayoutEffect(() => {
@@ -70,7 +72,7 @@ export default function CodeEditor({ value, onChange, label, issues, jump }: Cod
       root,
       parent: root,
       state: EditorState.create({
-        doc: '',
+        doc: text.current, // the first text is not a change, so Ctrl+Z cannot empty the file
         extensions: [
           lineNumbers(),
           lintGutter(),
@@ -98,7 +100,8 @@ export default function CodeEditor({ value, onChange, label, issues, jump }: Cod
     }
   }, [label])
 
-  // The text changed outside the editor: another file, or "Cancel".
+  // The text changed outside the editor ("Cancel"). Another file gets a new editor (`key`), so
+  // Ctrl+Z never brings the text of one file into another.
   useEffect(() => {
     const editor = view.current
     if (!editor || editor.state.doc.toString() === value) return
