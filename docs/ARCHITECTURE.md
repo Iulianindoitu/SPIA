@@ -546,7 +546,8 @@ Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecra
 | Componente comune | `src/components/ui/`: Button, IconButton, Badge, Card, Tabs, Modal, Drawer (focus captiv, Esc închide numai fereastra de deasupra), Toast, Tooltip, Skeleton, EmptyState, Spinner |
 | Cadrul comun | `Sidebar` (240/64 px, Ctrl+B) și `Topbar`: titlul ecranului (singurul `h1`), protecția, limba, tema. Pauza protecției cere confirmare, reluarea nu. Starea vine din `GET /protection`, ca în bara laterală |
 | Liste lungi | `@tanstack/react-virtual`: jurnalul ține în pagină numai rândurile vizibile și cere câte 300 de evenimente |
-| Editorul YAML | CodeMirror 6, încărcat la cerere, într-un *shadow root*: stilurile lui intră prin `adoptedStyleSheets`, deci CSP rămâne `style-src 'self'` |
+| Editorul YAML | CodeMirror 6, încărcat la cerere, într-un *shadow root*: stilurile lui intră prin `adoptedStyleSheets`, deci CSP rămâne `style-src 'self'`. Semnele de eroare sunt desenate în CSS, pentru că imaginile `data:` ale bibliotecii sunt refuzate de CSP |
+| Ollama oprit | chatul spune ce e de făcut și întreabă din nou la 5 s, până găsește un model; nu trebuie repornită aplicația |
 | Mărimea interfeței | proprietatea CSS `zoom` pe `<html>`; ecranele înguste folosesc *container queries*, verificate la 125 % de `scripts/ui_check.py` |
 | Comenzi rapide | `cmdk` (încărcat la prima deschidere), în fereastra noastră, nu în dialogul lui Radix, care ar injecta un `<style>` refuzat de CSP. Ce cere altui ecran trece prin adresă (`#/chat/<id>`, `#/lab/run`, `#/policies/<fișier>:<linie>`) și e scos din ea după folosire. Nicio acțiune periculoasă nu pleacă fără întrebarea ei obișnuită |
 | Încărcare la cerere | fiecare ecran, graficele, editorul YAML și comenzile rapide sunt fișiere separate (`React.lazy`), cu un schelet propriu fiecărui ecran cât se încarcă. JavaScript la pornire, necomprimat: 701 kB înainte, ~500 kB după (plus ~205 kB la deschiderea chatului); biblioteca de grafice (437 kB) și editorul (362 kB) vin numai cu ecranele lor. Mesajele din chat și rândurile jurnalului sunt memoizate: la fiecare token se redesenează numai ultimul mesaj |
@@ -639,7 +640,8 @@ Prob./Impact: R = ridicat, M = mediu, S = scăzut.
 | determinism | pytest | 10 rulări identice ⇒ aceleași decizii (RNF09) | 100% |
 | contract API | pytest + httpx | rutele `/api/v1`, separarea tokenurilor agent/UI | — |
 | UI | Vitest + Testing Library | componente, i18n, contrast | — |
-| E2E | Playwright | chat, card de blocare, aprobare în ≤ 2 acțiuni (RNF19), navigare de la tastatură | — |
+| ecrane | `scripts/ui_check.py` (Edge fără fereastră) | 16 ecrane și secțiuni, 2 teme, 4 dimensiuni, 3 scări: texte tăiate, derulare orizontală, ecrane care nu se încarcă | 0 |
+| fereastra reală | `scripts/smoke_desktop.py` (pywebview și Ollama) | chat, card de blocare, respingerea unui apel suspendat, laborator | — |
 | statică | ruff, mypy `--strict` (nucleu), tsc `strict`, oxlint (în locul ESLint: implicit în șablonul Vite actual, mult mai rapid) | — | 0 erori |
 
 ### 13.2 Metrici
@@ -710,11 +712,11 @@ SPIA_v1/
 │   └── frontend/               React + TS + Vite (src/screens, src/components, src/i18n)
 ├── policies/                   profiluri YAML: permissive / balanced / strict + schema
 ├── datasets/                   attacks/ benign/ splits/ SOURCES.md (licențe)
-├── tests/                      unit/ property/ api/ e2e/
+├── tests/                      unit/ api/ (interfața are testele lângă cod)
 └── scripts/                    dev, build, eval, verificarea jurnalului exportat
 ```
 
-**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, `playwright`, `pre-commit`. Pentru CI local folosim `scripts/check.ps1`; aceleași verificări rulează și pe GitHub (§13.4). Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
+**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, Storybook. Pentru CI local folosim `scripts/check.ps1`; aceleași verificări rulează și pe GitHub (§13.4). Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
 
 ---
 

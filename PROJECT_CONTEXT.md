@@ -7,9 +7,9 @@
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Faza 2 (verificare), din `UI_Verification.md`, pe `etapa-ui`**, în ordinea 1, 2, 5, 3, 4, 6; câte un raport pe etapă în `docs/reports/`. Etapa 1: nicio regresie față de `main`, 4 defecte reparate. Etapa 2 (revizuirea codului): 3 probleme majore și 10 minore reparate; `core/`, `sdk/`, `policies/` și `datasets/` sunt neatinse pe ramură. `smoke_desktop.py` așteaptă acum și matricea de confuzie (testul pica uneori degeaba).
+**Faza 2 (verificare), din `UI_Verification.md`, pe `etapa-ui`: etapele 1, 2, 5, 3, 4 și 6 sunt lucrate**; câte un raport pe etapă în `docs/reports/`. **Rămân, cu acordul lui Iulian:** urcarea ramurii și un pull request de probă, unirea în `main` cu eticheta `v2.0.0-ui-redesign`, 30 de minute de folosire de către un om. Etapa 1: nicio regresie față de `main`, 4 defecte reparate. Etapa 2 (revizuirea codului): 3 probleme majore și 10 minore reparate; `core/`, `sdk/`, `policies/` și `datasets/` sunt neatinse pe ramură. `smoke_desktop.py` așteaptă acum și matricea de confuzie (testul pica uneori degeaba). Etapa 5 (securitate): fără secrete în diferențe, toate rutele cer token, textul ostil nu devine cod pe 12 vederi. Etapa 3 (CI): workflow-urile sunt scrise și încercate local, **nu și pe GitHub**. Etapa 4: `CLAUDE.md`, hook-ul care rulează testele la oprire, agentul `verifier`. Etapa 6: scenariile de utilizare au găsit 2 defecte (semnele de eroare din editorul YAML, chatul cu Ollama oprit), reparate.
 
-**Sesiunea 2026-12-22/23, branch `etapa-ui`: toate cele 7 etape ale interfeței din `promt_nou.md` sunt gata.** 434 pytest, 153 vitest, `ui_check.py` PASS (16 ecrane, 4 dimensiuni, 3 scări), smoke în fereastra reală cu Ollama PASS. `test` nu a fost rulat; pragurile, regulile, fail-closed și semnarea HMAC sunt neschimbate. **Nimic nu e urcat pe GitHub și nimic nu e unit în `main`: decide Iulian.** Următorul pas propus: unirea în `main`, apoi Etapa 15 (viteză).
+**Sesiunea 2026-12-22/23, branch `etapa-ui`: toate cele 7 etape ale interfeței din `promt_nou.md` sunt gata.** 435 pytest, 172 vitest (după Faza 2), `ui_check.py` PASS (16 ecrane, 4 dimensiuni, 3 scări), smoke în fereastra reală cu Ollama PASS. `test` nu a fost rulat; pragurile, regulile, fail-closed și semnarea HMAC sunt neschimbate. **Nimic nu e urcat pe GitHub și nimic nu e unit în `main`: decide Iulian.** Următorul pas propus: unirea în `main`, apoi Etapa 15 (viteză).
 - **3.4–3.8 și 4:** Aprobări, Politici (hartă de decizii, editor YAML), Laborator (ablație, comparare), Setări pe secțiuni, Jurnal virtualizat;
 - **5:** comenzi rapide (Ctrl+K) și scurtături globale; **7:** fiecare ecran în fișierul lui (701 → ~500 kB la pornire), Storybook (`npm run storybook`);
 - **6:** ghid nou, mod Prezentare (F11), export PDF, notificări Windows, verificarea versiunii. Semnarea codului și Tauri sunt numai documentate (ARCHITECTURE §10.1–10.2);
@@ -539,7 +539,7 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-**Acum (2026-12-23):** Iulian revizuiește `etapa-ui` și decide unirea în `main`; apoi Etapa 15 (viteză) din `docs/PROMPT_ETAPA_14.md`.
+**Acum (2026-12-23):** Faza 2 e lucrată pe `etapa-ui`; Iulian decide urcarea pe GitHub și unirea în `main`; apoi Etapa 15 (viteză) din `docs/PROMPT_ETAPA_14.md`.
 
 0. **Etapele 15–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
 1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict. (Etapele 1–14 sunt deja în `main`.)

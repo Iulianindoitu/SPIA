@@ -19,7 +19,10 @@
 | Politici | profiluri, unelte declarate, tabelul risc × context, agenți (oprire de urgență, carantină), editorul YAML, conectarea SDK |
 | Laborator | seturi de scenarii, Rd/Rf cu intervale Wilson, studiul de ablație S1 / S2 / S1+S2 / S1+S2+S3, rapoarte HTML/CSV |
 | Modele | Ollama, clasificatorul S2 (descărcare verificată), furnizori externi |
-| Setări | limbă, planul de resurse, jurnalul de audit (filtre, verificarea lanțului, export JSONL, retenție) |
+| Jurnal | jurnalul de audit: căutare, filtre, verificarea lanțului, export JSONL și PDF, retenție |
+| Setări | aspect (limbă, temă, accent, mărime), notificări, furnizori, integritatea jurnalului, scurtături, versiune |
+
+**Ctrl+K** deschide comenzile rapide, iar **?** arată toate scurtăturile.
 
 ## Cerințe de sistem
 
@@ -59,6 +62,35 @@ uv run python scripts/smoke_desktop.py            # model implicit: qwen3:0.6b
 ```
 
 Deschide fereastra desktop, scrie în chat un mesaj normal și un atac, ca un utilizator, și verifică ce apare pe ecran. Folosește un folder de date temporar.
+
+## Ecranele, verificate în Edge
+
+```powershell
+uv run python scripts/ui_check.py [dosar]    # cu `dosar`: salvează capturile acolo
+```
+
+Deschide fiecare ecran în ambele teme, la mai multe dimensiuni și scări, pe date temporare, și caută texte tăiate și ecrane care nu se încarcă. La fiecare pull request spre `main`, GitHub rulează verificările automate de mai sus ([ARCHITECTURE §13.4](docs/ARCHITECTURE.md)).
+
+## Sistemul de design și contribuția la interfață
+
+| Ce | Unde |
+|---|---|
+| culori, spațiere, colțuri, umbre, durate, pentru ambele teme și trei accente | `app/frontend/src/styles/tokens.css`, singurul loc cu valori |
+| componentele comune (Button, Card, Badge, Modal, Tabs, Toast…) | `app/frontend/src/components/ui/` |
+| catalogul lor, cu temă, accent și limbă | `cd app/frontend; npm run storybook`, apoi http://127.0.0.1:6006 |
+| textele | `app/frontend/src/i18n/ro.json` și `en.json` |
+| schițele ecranelor | [`docs/WIREFRAMES.md`](docs/WIREFRAMES.md) |
+
+Pentru o modificare:
+
+1. Lucrați pe o ramură nouă; `main` se schimbă numai prin pull request.
+2. Folosiți jetoanele și componentele existente. O componentă comună nouă are nevoie de o poveste Storybook (un test verifică).
+3. Orice text se scrie în ambele limbi, iar o culoare nouă în ambele teme, cu contrast de cel puțin 4,5:1.
+4. Fără stiluri sau scripturi inline: politica de securitate a paginii (CSP) le refuză.
+5. Rulați `.\scripts\check.ps1` și `ui_check.py`; pentru chat sau fereastră, și `smoke_desktop.py`.
+6. Commituri mici: `feat(ui): …`, `fix(ui): …`, `docs: …`, `test: …`.
+
+Regulile de detecție, pragurile și semnarea jurnalului (`core/`, `policies/`) nu se schimbă împreună cu interfața.
 
 ## Laboratorul din linia de comandă
 

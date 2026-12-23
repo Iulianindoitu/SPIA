@@ -1,7 +1,7 @@
-# SPIA — Wireframe-uri ASCII (Etapa 0)
+# SPIA — Wireframe-uri ASCII
 
-> Versiune 0.1 · 2026-12-05 · **în așteptarea aprobării**
-> Opt ecrane, conform SRS tabelul 2.2. Cadrul comun (bara laterală) e prezentat o singură dată.
+> Versiune 2.0 · 2026-12-23 · **schițele urmează interfața de pe `etapa-ui`**; unde scrie „Schița inițială”, e varianta din Etapa 0 (2026-12-05), păstrată pentru comparație.
+> Nouă ecrane: cele opt din SRS, tabelul 2.2, și Jurnalul. Cadrul comun (bara laterală) e prezentat o singură dată.
 > Insignele de decizie au mereu **pictogramă + text + culoare**: `✓ ALLOW` verde · `! WARN` galben · `⛔ BLOCK` roșu · `⏸ REVIEW` violet · `✕ ERROR` gri.
 
 ---
@@ -330,22 +330,22 @@ aceeași versiune de politică.*
 ## 7. Modele și agenți (RF31–RF33, RNF12)
 
 ```
-┌ Modele și agenți ───────────────────────────────────────────────────────────────────┐
-│ Furnizori                                                                          │
-│  ● Ollama        http://127.0.0.1:11434     activ · v0.40     [ Testează ]         │
-│  ○ Gemini        compatibil OpenAI          cheie: ••••• (Credential Manager) [✎] │
-│  ○ OpenAI        neconfigurat                                  [ + Adaugă ]        │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Modele Ollama instalate                       │ Roluri                              │
-│  qwen3.6:35b     23 GB   ✓ instalat           │ Agent de chat:   [ qwen3.6:35b ▾ ]  │
-│  qwen3.8:27b     18 GB   [ ⤓ Descarcă ]       │ Judecător S3:    [ qwen3.6:35b ▾ ]  │
-│  ⤓ qwen3.8:27b  ███████░░░ 64 %  12 MB/s      │ Clasificator S2: [ PG2-22M ▾ ]      │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Integrare SDK:  pip install spia-sdk                                               │
-│  SPIA_URL=http://127.0.0.1:8765   SPIA_TOKEN=•••••••• [ Copiază ] [ Regenerează ]  │
-│  [ Ghid de integrare (5 pași) ▸ ]                                                   │
+┌ Modele și agenți ──────────────────────────────────────────────────── [⟳ Reîncarcă] ┐
+│ Furnizori                                                                           │
+│  Ollama   http://127.0.0.1:11434   ● activ   versiunea 0.40.25   10 ms              │
+│  (oprit: explicația și ce e de făcut)                                               │
+├ Modele Ollama instalate ────────────────────────────────────────────────────────────┤
+│  Model               Parametri   Cuantizare   Dimensiune   Actualizat               │
+│  gemma4:12b-it-qat   11.9B       Q4_0         7,2 GB       05.12.2026               │
+├ Clasificatorul S2 ──────────────────────────────────────────────────────────────────┤
+│  ✓ activ   model @ versiune · licență · mărime · fire de procesor                   │
+│  (lipsește: descărcare, cu verificare SHA-256)                                      │
+├ Furnizori externi (compatibili OpenAI) ─────────────────────────────────────────────┤
+│  ! mesajele pleacă de pe calculator; cheia stă în Windows Credential Manager        │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+*Modelul de chat se alege în Chat, iar conectarea SDK-ului e în Politici.*
 
 ---
 
@@ -358,7 +358,8 @@ aceeași versiune de politică.*
 ││ Politici         │  Temă               (☀ Deschisă) (☾ Închisă)                    │
 ││ Audit            │  Culoare de accent  (✓● Albastru) (● Turcoaz) (● Indigo)        │
 ││ Integritate      │  Mărimea interfeței (90 %) (100 %) (110 %) (125 %)              │
-││ Despre           │ Ghidul de pornire · Studii · Resurse                            │
+││ Scurtături       │  Notificări Windows (Pornit) (Oprit)                            │
+││ Despre           │ Mod Prezentare · Ghidul de pornire · Studii · Resurse           │
 └─────────────────────────────────────────────────────────────────────────────────────┘
   Loc îngust (zoom mare): secțiunile trec pe rânduri, deasupra conținutului.
 
