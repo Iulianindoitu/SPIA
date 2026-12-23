@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DemoModeBanner } from './components/DemoModePanel'
@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { Sidebar } from './components/Sidebar'
 import { Toaster } from './components/Toaster'
+import { ScreenSkeleton } from './components/ScreenSkeleton'
 import { ShortcutList } from './components/ShortcutList'
 import { Topbar } from './components/Topbar'
 import { Modal } from './components/ui/Modal'
@@ -17,23 +18,22 @@ import { useApplyZoom } from './hooks/useZoom'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
 import { dismissToast, toast } from './lib/toast'
-import { ApprovalsScreen } from './screens/ApprovalsScreen'
-import { AuditScreen } from './screens/AuditScreen'
-import { ChatScreen } from './screens/ChatScreen'
-import { DashboardScreen } from './screens/DashboardScreen'
-import { FlowScreen } from './screens/FlowScreen'
-import { ModelsScreen } from './screens/ModelsScreen'
-import { PlaceholderScreen } from './screens/PlaceholderScreen'
-import { PoliciesScreen } from './screens/PoliciesScreen'
 import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
-import { SettingsScreen } from './screens/SettingsScreen'
-import { StudyScreen } from './screens/StudyScreen'
 
-// The lab is loaded on first use: it keeps the start-up bundle small.
 const CommandPalette = lazy(() => import('./components/CommandPalette'))
-const LabScreen = lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen })))
-
-const IMPLEMENTED = new Set<ScreenId>(['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study'])
+// Each screen is its own file, loaded when it is first opened.
+const SCREEN: Record<ScreenId, ComponentType> = {
+  chat: lazy(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen }))),
+  flow: lazy(() => import('./screens/FlowScreen').then((m) => ({ default: m.FlowScreen }))),
+  dashboard: lazy(() => import('./screens/DashboardScreen').then((m) => ({ default: m.DashboardScreen }))),
+  approvals: lazy(() => import('./screens/ApprovalsScreen').then((m) => ({ default: m.ApprovalsScreen }))),
+  policies: lazy(() => import('./screens/PoliciesScreen').then((m) => ({ default: m.PoliciesScreen }))),
+  lab: lazy(() => import('./screens/LabScreen').then((m) => ({ default: m.LabScreen }))),
+  models: lazy(() => import('./screens/ModelsScreen').then((m) => ({ default: m.ModelsScreen }))),
+  audit: lazy(() => import('./screens/AuditScreen').then((m) => ({ default: m.AuditScreen }))),
+  settings: lazy(() => import('./screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))),
+  study: lazy(() => import('./screens/StudyScreen').then((m) => ({ default: m.StudyScreen }))),
+}
 
 function useHashScreen(): ScreenId {
   const [screen, setScreen] = useState<ScreenId>(() => screenFromHash(window.location.hash))
@@ -109,6 +109,7 @@ export default function App() {
     else dismissToast('network')
   }, [offline, t])
   const def = SCREENS.find((s) => s.id === screen)
+  const Screen = SCREEN[screen]
 
   return (
     <div className="grid h-full grid-cols-[auto_minmax(0,1fr)] overflow-hidden">
@@ -150,21 +151,9 @@ export default function App() {
         <div className={`flex h-full flex-col ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <ErrorBoundary key={`${screen}-${generation}`}>
           <div key={screen} className="animate-screen-in min-h-0 flex-1">
-          {screen === 'chat' && <ChatScreen />}
-          {screen === 'lab' && (
-            <Suspense fallback={null}>
-              <LabScreen />
-            </Suspense>
-          )}
-          {screen === 'flow' && <FlowScreen />}
-          {screen === 'dashboard' && <DashboardScreen />}
-          {screen === 'approvals' && <ApprovalsScreen />}
-          {screen === 'policies' && <PoliciesScreen />}
-          {screen === 'models' && <ModelsScreen />}
-          {screen === 'audit' && <AuditScreen />}
-          {screen === 'settings' && <SettingsScreen />}
-          {screen === 'study' && <StudyScreen />}
-          {!IMPLEMENTED.has(screen) && def && <PlaceholderScreen screen={def} />}
+          <Suspense fallback={<ScreenSkeleton screen={screen} />}>
+            <Screen />
+          </Suspense>
           </div>
         </ErrorBoundary>
         </div>

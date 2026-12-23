@@ -109,10 +109,6 @@
     "crash": "This screen ran into an error.",
     "reload": "Reload the interface"
   },
-  "placeholder": {
-    "title": "In progress",
-    "body": "The “{{screen}}” screen is planned for stage {{stage}}."
-  },
   "chat": {
     "copy": "Copy the answer",
     "copied": "Copied ✓",

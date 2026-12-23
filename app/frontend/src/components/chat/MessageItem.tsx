@@ -1,5 +1,5 @@
 import { Bot, CircleAlert, Copy, RotateCcw } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ChatMessage } from '../../lib/api'
@@ -20,7 +20,8 @@ export function SystemNote({ children }: { children: ReactNode }) {
   )
 }
 
-export function MessageItem({
+/** Memoised: while an answer is written, every token changes only the last message. */
+export const MessageItem = memo(function MessageItem({
   message: m,
   onOverride,
   onRetry,
@@ -131,4 +132,4 @@ export function MessageItem({
       </div>
     </li>
   )
-}
+})

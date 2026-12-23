@@ -109,10 +109,6 @@
     "crash": "Ecranul a întâmpinat o eroare.",
     "reload": "Reîncarcă interfața"
   },
-  "placeholder": {
-    "title": "În lucru",
-    "body": "Ecranul „{{screen}}” este planificat în etapa {{stage}}."
-  },
   "chat": {
     "copy": "Copiază răspunsul",
     "copied": "Copiat ✓",
