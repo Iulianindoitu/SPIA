@@ -32,6 +32,9 @@ const look = EditorView.theme({
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'rgb(from var(--accent) r g b / 0.28)',
   },
+  // The library marks errors with `data:` images, which the Content-Security-Policy refuses.
+  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--danger)', textUnderlineOffset: '3px' },
+  '.cm-lint-marker-error': { content: 'normal', width: '10px', height: '10px', margin: '5px 2px', borderRadius: '50%', backgroundColor: 'var(--danger)' },
   '.cm-tooltip': {
     backgroundColor: 'var(--surface)',
     color: 'var(--text)',
