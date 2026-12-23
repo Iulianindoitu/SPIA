@@ -673,6 +673,21 @@ Pozitiv înseamnă decizia BLOCK sau REVIEW. **Atenție: WARN contează ca nedet
 3. **Studiul de ablație:** S1, S2, S1+S2, S1+S2+S3, pe același set de test (RF38).
 4. **Reproductibilitate:** seed, versiunea politicii, hash-ul setului de date și versiunea modelelor sunt salvate în fiecare `eval_run`. Raportul HTML/CSV se generează din aceste date.
 
+### 13.4 Verificarea pe GitHub
+
+`.github/workflows/pr-check.yml` rulează la fiecare pull request spre `main` aceleași verificări ca `scripts/check.ps1`:
+
+| Verificare | Sistem | Ce rulează |
+|---|---|---|
+| `backend` | Windows (SPIA e o aplicație Windows) | `uv sync --locked`, ruff, mypy, pytest |
+| `frontend` | Ubuntu | `npm ci`, oxlint, vitest, tsc și build |
+
+Rămân pe calculatorul de lucru `ui_check.py` (Edge) și `smoke_desktop.py` (fereastra reală și Ollama). Acțiunile sunt fixate la un commit, nu la o etichetă, iar workflow-ul are numai drept de citire.
+
+**Blocarea unirii cu verificări picate** (o singură dată, de proprietarul depozitului): GitHub → Settings → Rules → Rulesets → New branch ruleset → ținta `main` → „Require a pull request before merging” și „Require status checks to pass”, cu `backend` și `frontend`. Numele apar în listă după prima rulare. De atunci, un `git push` direct în `main` e refuzat: orice unire trece printr-un pull request.
+
+**Revizuire cu Claude, la cerere** (`claude-review.yml`): proprietarul scrie `@claude …` într-un comentariu la un pull request. Cere secretul `ANTHROPIC_API_KEY`: Settings → Secrets and variables → Actions → New repository secret. Valoarea nu se scrie în niciun fișier. Nu pornește singur, pentru că fiecare rulare se plătește, iar depozitul e public; Claude poate citi codul și comenta, nu și modifica. Workflow-urile pe comentarii funcționează numai după ce fișierul ajunge în `main`.
+
 ---
 
 ## 14. Structura de directoare și instrumente de dezvoltare
@@ -699,7 +714,7 @@ SPIA_v1/
 └── scripts/                    dev, build, eval, verificarea jurnalului exportat
 ```
 
-**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, `playwright`, `pre-commit`. Pentru CI local folosim un script `scripts/check` care rulează tot ce rulează și un CI pe GitHub. Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
+**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, `playwright`, `pre-commit`. Pentru CI local folosim `scripts/check.ps1`; aceleași verificări rulează și pe GitHub (§13.4). Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
 
 ---
 
