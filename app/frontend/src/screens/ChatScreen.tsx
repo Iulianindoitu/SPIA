@@ -47,6 +47,7 @@ export function ChatScreen() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [models, setModels] = useState<string[]>([])
+  const [ollamaDown, setOllamaDown] = useState(false)
   const [draftModel, setDraftModel] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState(false)
@@ -109,6 +110,17 @@ export function ChatScreen() {
         setLoading(false)
         setError(err instanceof ApiError ? `errors.${err.kind}` : 'errors.generic')
       }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [reloadConversations])
+
+  // The installed models. Asked again until there is one: Ollama may be started after SPIA.
+  useEffect(() => {
+    let cancelled = false
+    let timer: number | undefined
+    const load = async () => {
       try {
         const [list, info] = await Promise.all([api.models(), api.info()])
         if (cancelled) return
@@ -116,14 +128,19 @@ export function ChatScreen() {
         const preferred = info.default_chat_model
         setModels(names)
         setDraftModel(names.includes(preferred) ? preferred : (names[0] ?? ''))
+        setOllamaDown(names.length === 0 && (list.status.state === 'unreachable' || list.status.state === 'error'))
+        if (names.length > 0) return
       } catch {
         /* the sidebar already shows the provider state */
       }
-    })()
+      if (!cancelled) timer = window.setTimeout(() => void load(), 5_000)
+    }
+    void load()
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
-  }, [reloadConversations])
+  }, [])
 
   // load messages when the active conversation changes
   useEffect(() => {
@@ -538,7 +555,7 @@ export function ChatScreen() {
               disabled={streaming}
               className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-xs"
             >
-              {models.length === 0 && <option value="">{t('chat.noModels')}</option>}
+              {models.length === 0 && <option value="">{t(ollamaDown ? 'chat.ollamaDown' : 'chat.noModels')}</option>}
               {currentModel && !models.includes(currentModel) && (
                 <option value={currentModel}>{currentModel}</option>
               )}
@@ -551,6 +568,12 @@ export function ChatScreen() {
           </label>
         </header>
 
+        {ollamaDown && (
+          <p role="status" className="flex items-center gap-2 border-b border-warn/40 bg-warn/10 px-6 py-1.5 text-xs font-medium text-warn">
+            <CircleAlert aria-hidden size={12} className="shrink-0" />
+            {t('chat.ollamaDownHelp')}
+          </p>
+        )}
         {!protect && (
           <p
             role="status"

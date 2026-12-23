@@ -134,6 +134,8 @@
     "stats": "{{tokens}} tokeni · {{seconds}} s",
     "tooLong": "{{count}} / 20 000 de caractere",
     "blockedImage": "imagine externă neîncărcată",
+    "ollamaDown": "Ollama nu răspunde",
+    "ollamaDownHelp": "Ollama nu răspunde: porniți-l ca să puteți trimite mesaje. SPIA reîncearcă singură la câteva secunde.",
     "noModels": "Niciun model instalat",
     "reading": "Citesc tot documentul „{{name}}”: partea {{current}} din {{total}}…",
     "readingHint": "Pe procesor durează câteva minute; poți apăsa Oprește oricând.",

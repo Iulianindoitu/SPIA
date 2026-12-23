@@ -134,6 +134,8 @@
     "stats": "{{tokens}} tokens · {{seconds}} s",
     "tooLong": "{{count}} / 20,000 characters",
     "blockedImage": "external image not loaded",
+    "ollamaDown": "Ollama does not answer",
+    "ollamaDownHelp": "Ollama does not answer: start it to send messages. SPIA tries again by itself every few seconds.",
     "noModels": "No models installed",
     "reading": "Reading the whole document “{{name}}”: part {{current}} of {{total}}…",
     "readingHint": "On the processor this takes a few minutes; you can press Stop at any time.",
