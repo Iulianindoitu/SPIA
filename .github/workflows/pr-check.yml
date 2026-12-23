@@ -29,7 +29,19 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest --tb=short -q
+      - id: tests
+        run: uv run pytest --tb=short -q --junitxml=pytest.xml
+      - name: Show the failed tests on the pull request
+        if: failure() && steps.tests.outcome == 'failure'
+        shell: uv run python {0}
+        run: |
+          import xml.etree.ElementTree as ET
+
+          for case in ET.parse("pytest.xml").iter("testcase"):
+              for bad in (*case.findall("failure"), *case.findall("error")):
+                  text = f"{bad.get('message')}\n{bad.text}"[-3000:].encode("ascii", "replace").decode()
+                  text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
 
   frontend:
     runs-on: ubuntu-latest
