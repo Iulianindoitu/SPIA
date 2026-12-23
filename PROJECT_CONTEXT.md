@@ -7,7 +7,7 @@
 
 ## ▶ Unde am rămas (citește asta întâi)
 
-**Faza 2 (verificare), din `UI_Verification.md`: Etapa 1 gata pe `etapa-ui`**, raport în `docs/reports/phase2-stage1-verification.md`. Nicio regresie față de `main`; 4 defecte ale interfeței reparate. Etapele se fac pe rând, la cererea lui Iulian, în ordinea 1, 2, 5, 3, 4, 6. **Așteaptă acordul lui:** `smoke_desktop.py` pică uneori la laborator („metrics not shown”), pentru că testul citește pagina cu o clipă prea devreme.
+**Faza 2 (verificare), din `UI_Verification.md`, pe `etapa-ui`**, în ordinea 1, 2, 5, 3, 4, 6; câte un raport pe etapă în `docs/reports/`. Etapa 1: nicio regresie față de `main`, 4 defecte reparate. Etapa 2 (revizuirea codului): 3 probleme majore și 10 minore reparate; `core/`, `sdk/`, `policies/` și `datasets/` sunt neatinse pe ramură. `smoke_desktop.py` așteaptă acum și matricea de confuzie (testul pica uneori degeaba).
 
 **Sesiunea 2026-12-22/23, branch `etapa-ui`: toate cele 7 etape ale interfeței din `promt_nou.md` sunt gata.** 434 pytest, 153 vitest, `ui_check.py` PASS (16 ecrane, 4 dimensiuni, 3 scări), smoke în fereastra reală cu Ollama PASS. `test` nu a fost rulat; pragurile, regulile, fail-closed și semnarea HMAC sunt neschimbate. **Nimic nu e urcat pe GitHub și nimic nu e unit în `main`: decide Iulian.** Următorul pas propus: unirea în `main`, apoi Etapa 15 (viteză).
 - **3.4–3.8 și 4:** Aprobări, Politici (hartă de decizii, editor YAML), Laborator (ablație, comparare), Setări pe secțiuni, Jurnal virtualizat;
