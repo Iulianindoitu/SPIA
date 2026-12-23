@@ -26,7 +26,7 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | **Tablou de bord** | Cereri, rata de blocare, latența și regula cea mai frecventă, cu variația față de perioada anterioară; latența pe etape și deciziile în timp, distribuția deciziilor, categorii și reguli frecvente, feedback. |
 | **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană. Cardul arată argumentele, motivele și ce citise agentul înainte. Aprobarea cere un clic, respingerea și o confirmare; cu bifele se pot decide mai multe odată. Deciziile luate sunt în fila „Decizii recente”. Numărul apelurilor care așteaptă apare în bara laterală, pe orice ecran, iar un apel nou aduce și o notificare. |
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
-| **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. |
+| **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. „Toate configurațiile” rulează S1, S2 și S1+S2 pe rând și arată ce aduce fiecare strat; două rulări se pot compara scenariu cu scenariu. Partea `test` se rulează o singură dată, pentru cifrele raportate. |
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
 | **Jurnal** | Jurnalul de audit: filtre, verificarea lanțului, export, retenție. |
 | **Setări** | Limba, culoarea de accent, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
@@ -76,6 +76,7 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 
 - **Profiluri:** permisiv (mai puține blocări), echilibrat (implicit), strict (orice scriere sau comunicare externă cere aprobare).
 - **Editorul de politici** validează orice modificare pe toate profilurile înainte de salvare și arată fișierul și linia erorii. Versiunea veche se păstrează, iar politica activă se reîncarcă imediat.
+- Editorul verifică textul în timp ce scrieți, iar înainte de salvare arată diferențele față de versiunea curentă.
 - Fiecare schimbare de politică intră în jurnal, cu versiunea veche și cea nouă.
 - **Judecătorul S3** (modelul local) e oprit implicit în profilul echilibrat, pentru că fiecare decizie costă secunde. Se pornește din editor, cu `judge: enabled: true`. Judecă deciziile WARN și, cu `judge.sources` (de exemplu `[email, document, web, tool_result]`), tot conținutul extern din acele surse, chiar dacă S1 și S2 l-ar lăsa să treacă („scanare în profunzime”). Poate doar să înăsprească decizia. Costul pe procesor e de câteva secunde pentru fiecare document sau e-mail.
 

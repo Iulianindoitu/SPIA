@@ -102,7 +102,9 @@ function CallContext({ callId, count }: { callId: string; count: number }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<ContextView[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [opened, setOpened] = useState(false)
   const load = () => {
+    setOpened(true)
     if (items) return
     setFailed(false)
     api.callContext(callId).then(setItems, () => setFailed(true))
@@ -110,7 +112,7 @@ function CallContext({ callId, count }: { callId: string; count: number }) {
   return (
     <details className="mt-2 text-xs" onToggle={(e) => e.currentTarget.open && load()}>
       <summary className="cursor-pointer text-muted">{t('approvals.context', { count })}</summary>
-      {failed ? (
+      {!opened ? null : failed ? (
         <p role="alert" className="mt-1 text-danger">
           {t('approvals.contextFailed')}
         </p>

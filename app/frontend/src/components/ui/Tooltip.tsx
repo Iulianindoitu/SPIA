@@ -7,7 +7,18 @@ const MARGIN = 8
 
 /** Short explanation on hover or keyboard focus. Above the element, or below when there is no
  *  room, and always inside the window. It only adds to the element's own label. */
-export function Tooltip({ text, side = 'top', children }: { text: ReactNode; side?: 'top' | 'right'; children: ReactNode }) {
+export function Tooltip({
+  text,
+  side = 'top',
+  block = false,
+  children,
+}: {
+  text: ReactNode
+  side?: 'top' | 'right'
+  /** The element takes the whole width (a bar of a chart). */
+  block?: boolean
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const tip = useRef<HTMLDivElement>(null)
@@ -47,7 +58,7 @@ export function Tooltip({ text, side = 'top', children }: { text: ReactNode; sid
   return (
     <span
       ref={anchor}
-      className="inline-flex max-w-full"
+      className={block ? 'block' : 'inline-flex max-w-full'}
       aria-describedby={open ? id : undefined}
       onMouseEnter={show}
       onMouseLeave={hide}

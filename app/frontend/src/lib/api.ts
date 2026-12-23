@@ -590,6 +590,11 @@ export interface EvalRunSummary {
   rd: number | null
   rf: number | null
   latency_mean_ms: number | null
+  /** Wilson 95% intervals; absent from an older service. */
+  rd_low?: number | null
+  rd_high?: number | null
+  rf_low?: number | null
+  rf_high?: number | null
 }
 
 export type EvalEvent =

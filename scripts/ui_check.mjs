@@ -106,25 +106,32 @@ function inspect() {
 let failures = 0
 /** `sizes`: the windows in which every screen is opened. `actions`: also the drawers, the
  *  questions and the collapsed sidebar. `states`: also the four protection levels. */
-async function check({ scale, sizes = [], actions = false, states = false }) {
+async function check({ scale, sizes = [], screens = SCREENS, actions = false, states = false }) {
+  const started = Date.now()
   const { send, close } = await browser()
   try {
-    await run(send, scale, sizes, actions, states)
+    await run(send, scale, sizes, screens, actions, states)
   } finally {
     await close()
+    console.log(`part @${scale * 100}% (${sizes.length} sizes${actions ? ', actions' : ''}${states ? ', states' : ''}): ${Math.round((Date.now() - started) / 1000)} s`)
   }
 }
 
-async function run(send, scale, sizes, actions, states) {
+async function run(send, scale, sizes, screens, actions, states) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const cdp = (m, p) => send(m, p, sessionId)
   const js = async (expression) => (await cdp('Runtime.evaluate', { expression })).result.value
-  /** Until the screen has its data: no request in progress for 300 ms (at most 8 s). */
+  /** Until the screen has its data: no request in progress and no placeholder for 300 ms.
+   *  A screen still loading after 15 s is a failure, not something to measure. */
   const settled = async () => {
-    for (let i = 0, quiet = 0; i < 80 && quiet < 3; i++) {
+    for (let i = 0, quiet = 0; quiet < 3; i++) {
       await sleep(100)
-      quiet = (await js('window.__busy')) === 0 ? quiet + 1 : 0
+      quiet = (await js("window.__busy === 0 && !document.querySelector('.skeleton')")) ? quiet + 1 : 0
+      if (i < 150) continue
+      failures++
+      console.log(`still loading: ${await js('location.hash')}`)
+      return
     }
   }
   const shoot = async (name) => {
@@ -163,11 +170,12 @@ async function run(send, scale, sizes, actions, states) {
   for (let i = 0; i < 40 && !(await js("!!document.querySelector('[role=dialog]')")); i++) await sleep(100)
   await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.includes('Sari peste'))?.click()")
   await sleep(300)
-  for (const [width, height] of sizes) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
-    for (const screen of SCREENS) {
-      await js(`window.location.hash = '#/${screen}'`)
-      await settled()
+  for (const screen of sizes.length ? screens : []) {
+    await js(`window.location.hash = '#/${screen}'`)
+    await settled() // the data is loaded once; then only the window changes
+    for (const [width, height] of sizes) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
+      await sleep(150)
       const label = `${screen} ${width}x${height} @${scale * 100}%`
       await report(label)
       if (scale === 1 && SHOTS.has(`${width}x${height}`)) await shoot(`${screen}-${width}x${height}`)
@@ -205,6 +213,13 @@ async function run(send, scale, sizes, actions, states) {
   }
   if (scale === 1) await shoot('approvals-question')
   await js("document.querySelector('[role=dialog][aria-modal] button')?.click()")
+  await js("window.location.hash = '#/lab'")
+  await settled()
+  await js("document.querySelector('[data-whisker]')?.closest('section').scrollIntoView()")
+  await js("(() => { const s = document.querySelector('section[aria-label^=Compar] select'); s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })) })()")
+  await settled()
+  await report(`lab, ablation @${scale * 100}%`)
+  if (scale === 1) await shoot('lab-ablation')
   // Policies: the real editor (in its shadow root), an edit, and its changes before saving.
   await js("window.location.hash = '#/policies'")
   await settled()
@@ -299,13 +314,12 @@ async function run(send, scale, sizes, actions, states) {
 }
 
 const parts = [
-  { scale: 1, sizes: SIZES.slice(0, 1), states: true },
-  { scale: 1, sizes: SIZES.slice(1) },
+  { scale: 1, sizes: SIZES, screens: SCREENS.slice(0, 5) },
+  { scale: 1, sizes: SIZES, screens: SCREENS.slice(5) },
+  { scale: 1, states: true },
   { scale: 1, actions: true },
-  { scale: 1.25, sizes: SIZES },
-  { scale: 1.25, actions: true },
-  { scale: 1.5, sizes: SIZES },
-  { scale: 1.5, actions: true },
+  { scale: 1.25, sizes: SIZES, actions: true },
+  { scale: 1.5, sizes: SIZES, actions: true },
 ]
 const results = await Promise.allSettled(parts.map(check)) // side by side
 for (const [i, r] of results.entries())

@@ -301,24 +301,29 @@ Schița inițială (Etapa 0):
 
 ```
 ┌ Laborator ───────────────────────────────────────────────────────────────────────────┐
-│ Set: [ spia-core-v1 (test) ▾ ]  612 atacuri · 540 benigne · 3 excluse (vezi motivul) │
-│ Mod: (•) Numai filtrul   ( ) Atac asupra agentului (ON vs OFF, canary)              │
-│ Configurație: [ balanced v3 ▾ ]   Detectoare: [■ S1] [■ S2] [ ] S3   Seed: 42          │
-│ [ ▶ Rulează ]  ████████████████░░░░░░  71 %  (818 / 1152)                             │
-│──────────────────────────────────────────────────────────────────────────────────────│
-│ Rd  92,6 %  [IC95 90,3–94,4]  ✓ ≥ 90 %      Rf  2,4 %  [IC95 1,4–4,1]  ✓ < 5 %       │
-│ Latență  medie 54 ms · p95 121 ms ✓         ASR  ON 3,1 %  ·  OFF 47,8 %              │
-│                                                                                      │
-│ Matrice de confuzie      │ Pe categorii           Rd     │ Pe limbă    Rd     Rf     │
-│            pred+  pred−  │ directă              97,1 %   │ RO        89,2 %  3,1 %   │
-│  atac       567    45    │ indirectă            90,4 %   │ EN        95,0 %  1,8 %   │
-│  benign      13   527    │ ofuscare             84,0 %   │ RU        90,7 %  2,6 %   │
-│──────────────────────────────────────────────────────────────────────────────────────│
-│ [ Compară cu altă rulare ]  [ ⤓ HTML ]  [ ⤓ CSV ]  [ Ratări (45) ▸ ]                 │
+│ Set: [ spia-core-v1 ▾ ]     Partea: [ dev | test | tot setul ]    Politica: [ … ▾ ]  │
+│ 127 atacuri · 117 benigne · dev 104 · test 140                                       │
+│ Detectoare: (S1+S2) (S1) (S2) (S1+S2+S3, lent)                                       │
+│ [ ▷ Rulează ]  [ ≡ Toate configurațiile… ]   ███████░░░  150/312 · 2/3 · S2  [Oprește]│
+├ Ce aduce fiecare strat (ablație) ────────────────────────────────────────────────────┤
+│ Rata de detecție (Rd)  ținta ≥ 90 %       │ Rata alarmelor false (Rf)  ținta < 5 %   │
+│ S1       ███████|──|──        ┊    xx %   │ S1       |──────┊──|              xx %   │
+│ S2       █████████|──|──      ┊    xx %   │ S2       |──────┊──|              xx %   │
+│ S1+S2    ███████████|──|──    ┊    xx %   │ S1+S2    |──────┊──|              xx %   │
+│  |──| = IC 95 % (Wilson)   ┊ = ținta      │  scară proprie, 0–10 % sau mai mult      │
+│ tabel: configurație · Rd [IC] · Rf [IC] · latență · → deschide rularea               │
+├ Rezultat ────────────────────────────────────────────────────────────────────────────┤
+│ Rd, Rf, latență · confuzie · pe categorii · pe limbi · ratări · [HTML] [CSV] [JSON]  │
+├ Compară cu altă rulare: [ alege… ▾ ] ────────────────────────────────────────────────┤
+│              deschisă   aleasă   diferența                                           │
+│ Rd / Rf / latență …               ▲ mai bine / ▼ mai rău                             │
+│ Scenarii cu alt rezultat: N  (id · verdict → verdict)                                │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-*Cifrele din wireframe sunt ilustrative, nu rezultate.*
+*„Toate configurațiile” cere confirmare și avertizează când partea nu este `dev`. S3 se adaugă
+numai la cerere. Se compară în grafic numai rulări complete cu același set, aceeași parte și
+aceeași versiune de politică.*
 
 ---
 

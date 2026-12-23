@@ -19,6 +19,7 @@ from pathlib import Path
 
 import httpx
 import uvicorn
+from fastapi import FastAPI
 
 from spia_app.config import Settings
 from spia_app.desktop import open_socket, wait_until_healthy
@@ -75,6 +76,22 @@ def seed(settings: Settings, token: str, agent_token: str) -> None:
             )
 
 
+def seed_lab(app: FastAPI, settings: Settings, token: str) -> None:
+    """One real, fast run of the rules on the dev part, and copies of it that stand for the other
+    configurations: their figures are not results, only something to draw."""
+    httpx.post(
+        f"{settings.base_url}/api/v1/eval/runs",
+        json={"dataset_id": "spia-core-v1", "split": "dev", "detectors": "s1"},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=60,
+    ).raise_for_status()
+    repo = app.state.eval_service.repo
+    report = repo.report(repo.list()[0].id)
+    for i, detectors in enumerate(("s2", "s1+s2")):
+        meta = report.meta.model_copy(update={"run_id": f"copy-{i}", "detectors": detectors})
+        repo.save(report.model_copy(update={"meta": meta}))
+
+
 def main() -> int:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="spia-ui-"))
     out.mkdir(parents=True, exist_ok=True)
@@ -97,6 +114,7 @@ def main() -> int:
             print("service did not start", file=sys.stderr)
             return 1
         seed(settings, token, agent_token)
+        seed_lab(app, settings, token)
         node = shutil.which("node") or "node"
         script = Path(__file__).with_name("ui_check.mjs")
         return subprocess.run(  # noqa: S603 - our own script
