@@ -189,7 +189,9 @@ var timer = setInterval(function () {
     }
     return;
   }
+  // the metrics are drawn a moment after the run ends; without them the wait ends in a failure
   var done = text.indexOf('Rata de detecție (Rd)') >= 0 && text.indexOf('Rulări anterioare') >= 0
+    && text.indexOf('Matricea de confuzie') >= 0
     && !document.querySelector('[role=progressbar]');
   if (!done && Date.now() - started < 60000) return;
   clearInterval(timer);
