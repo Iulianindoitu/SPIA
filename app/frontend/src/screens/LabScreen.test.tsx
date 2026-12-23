@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ablationRuns } from '../components/lab/runs'
-import '../i18n'
+import i18n from '../i18n'
 import { resetTokenCache } from '../lib/api'
 import { LabScreen } from './LabScreen'
 
@@ -195,6 +195,26 @@ describe('LabScreen', () => {
       profile: 'balanced',
       detectors: 's1+s2',
     })
+  })
+
+  it('keeps a run going when the language changes', async () => {
+    let signal: AbortSignal | null | undefined
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') {
+        signal = init.signal
+        return new Response(new ReadableStream()) // still running
+      }
+      if (url.endsWith('/eval/datasets')) return json([DATASET])
+      return json(url.endsWith('/classifier') ? S2_READY : [])
+    })
+    render(<LabScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: /Rulează/ }))
+    await waitFor(() => expect(signal).toBeDefined())
+    await act(() => i18n.changeLanguage('en'))
+    expect(signal!.aborted).toBe(false)
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/eval/datasets'))).toHaveLength(1)
+    await act(() => i18n.changeLanguage('ro'))
   })
 
   it('shows a busy server as a clear message', async () => {

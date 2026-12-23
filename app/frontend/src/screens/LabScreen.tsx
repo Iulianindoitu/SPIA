@@ -55,7 +55,8 @@ export function LabScreen() {
   const [s2Ready, setS2Ready] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number; now: string } | null>(null)
   const [report, setReport] = useState<EvalReport | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // Keys, not text: a change of language must not touch the run in progress.
+  const [error, setError] = useState<string[] | null>(null)
   const [exported, setExported] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [withS3, setWithS3] = useState(false)
@@ -70,9 +71,9 @@ export function LabScreen() {
             ? err.message
             : `errors.${err.kind}`
           : 'errors.generic'
-      setError(t([`lab.error.${key}`, key, 'errors.generic']))
+      setError([`lab.error.${key}`, key, 'errors.generic'])
     },
-    [t],
+    [],
   )
 
   const openRun = useCallback(
@@ -136,7 +137,7 @@ export function LabScreen() {
               void openRun(ev.run.id)
             } else if (ev.type === 'error') {
               failed = true
-              setError(t([`lab.error.${ev.key}`, 'errors.generic']))
+              setError([`lab.error.${ev.key}`, 'errors.generic'])
             }
           },
           ctrl.signal,
@@ -349,7 +350,7 @@ export function LabScreen() {
         )}
         {error && (
           <p role="alert" className="text-sm text-danger">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
