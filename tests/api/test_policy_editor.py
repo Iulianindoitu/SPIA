@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import _winapi
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -69,6 +70,24 @@ def test_invalid_edit_is_refused_with_file_and_line(api: TestClient) -> None:
     ).json()
     assert not saved["ok"]
     assert file(api, "tools.yaml")["content"] == f["content"]  # nothing written
+
+
+def test_invalid_edit_is_located_when_the_temp_folder_has_another_spelling(
+    api: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows may give %TEMP% in its short form (RUNNER~1). A junction also makes the path
+    # differ from the resolved one, and works where short names are off.
+    (tmp_path / "temp").mkdir()
+    _winapi.CreateJunction(str(tmp_path / "temp"), str(tmp_path / "link"))
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path / "link"))
+    broken = file(api, "tools.yaml")["content"].replace("risk: external", "risk: launch", 1)
+    check = api.post(
+        "/api/v1/policies/files/validate",
+        params={"name": "tools.yaml"},
+        json={"content": broken},
+        headers=UI,
+    ).json()
+    assert not check["ok"] and check["issues"][0]["file"] == "tools.yaml"
 
 
 def test_valid_edit_applies_at_once(api: TestClient, settings: Settings, tmp_path: Path) -> None:

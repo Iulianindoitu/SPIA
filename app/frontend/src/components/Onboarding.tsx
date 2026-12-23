@@ -1,4 +1,4 @@
-import { CheckCircle2, Download, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Download, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,14 +8,19 @@ import {
   type ModelInfo,
   type OnboardingState,
   type PolicyProfile,
+  type PolicyView,
   type ProviderStatus,
   streamPull,
 } from '../lib/api'
+import { useDialog } from '../hooks/useDialog'
 import { formatBytes } from '../lib/format'
+import { ExternalProvidersPanel } from './ExternalProvidersPanel'
 
 const OLLAMA_DOWNLOAD = 'https://ollama.com/download'
 // A small model that runs on any laptop, for a quick first try (the default stays larger).
 const LIGHT_MODEL = 'qwen3:0.6b'
+
+const STAGES = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5'] as const
 
 const DOWN: ProviderStatus = {
   provider: 'ollama',
@@ -44,8 +49,8 @@ interface Pull {
 }
 
 /**
- * First-run guide in three steps (WIREFRAMES §9): ① Ollama, ② chat model (installed or
- * downloaded here), ③ policy profile. The choices are saved on the server, so the guide
+ * First-run guide in three steps (WIREFRAMES §9): ① what SPIA does, ② Ollama, the chat model
+ * (installed or downloaded here) and an optional external provider, ③ policy profile. The choices are saved on the server, so the guide
  * is shown once; it can be opened again from Settings.
  */
 export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDone: () => void }) {
@@ -58,7 +63,14 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
   const [pull, setPull] = useState<Pull | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [policies, setPolicies] = useState<PolicyView | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  // Escape does nothing here: the guide is left with "Skip" or finished.
+  useDialog(panel, true, () => {})
+  useEffect(() => {
+    api.policies().then(setPolicies, () => {}) // without it only the preview is missing
+  }, [])
 
   const check = useCallback(() => {
     void probe().then(([status, list]) => {
@@ -129,12 +141,14 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
   const steps = [t('onboarding.step1'), t('onboarding.step2'), t('onboarding.step3')]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm">
       <div
+        ref={panel}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="animate-fade-up w-full max-w-xl rounded-xl border border-border bg-surface p-6 shadow-xl"
+        className="animate-fade-up flex max-h-full w-full max-w-2xl flex-col rounded-xl border border-border bg-surface p-6 shadow-xl"
       >
         <div className="flex items-center gap-2">
           <ShieldCheck aria-hidden size={22} className="text-accent" />
@@ -162,8 +176,26 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
           ))}
         </ol>
 
-        <div className="mt-4 min-h-48 text-sm">
+        <div className="mt-4 min-h-48 flex-1 space-y-4 overflow-y-auto pr-1 text-sm">
           {step === 0 && (
+            <>
+              <p>{t('onboarding.welcome')}</p>
+              <ol aria-label={t('flow.pipeline')} className="grid gap-2 sm:grid-cols-3">
+                {STAGES.map((s) => (
+                  <li key={s} className="flex items-start gap-2 rounded-md border border-border bg-surface-2 p-2.5">
+                    <span className="flex items-center gap-1 font-mono text-xs font-semibold text-accent">
+                      {s}
+                      <ArrowRight aria-hidden size={12} />
+                    </span>
+                    <span className="text-xs">{t(`flow.help_${s}`)}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="text-xs text-muted">{t('onboarding.welcomeLocal')}</p>
+            </>
+          )}
+
+          {step === 1 && (
             <div className="space-y-3">
               <p>{t('onboarding.ollamaIntro')}</p>
               {provider === null ? (
@@ -278,6 +310,14 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
               )}
             </fieldset>
           )}
+          {step === 1 && (
+            <details>
+              <summary className="cursor-pointer font-medium">{t('onboarding.external')}</summary>
+              <div className="mt-2">
+                <ExternalProvidersPanel />
+              </div>
+            </details>
+          )}
 
           {step === 2 && (
             <fieldset className="space-y-2">
@@ -301,6 +341,7 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
                   </span>
                 </label>
               ))}
+              <Preview policies={policies} profile={profile} />
             </fieldset>
           )}
         </div>
@@ -334,6 +375,7 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
           {step < 2 ? (
             <button
               type="button"
+              data-autofocus
               onClick={() => setStep((s) => s + 1)}
               disabled={step === 1 && pulling}
               className="btn-shine rounded-md px-3 py-1.5 text-sm font-medium text-accent-text"
@@ -352,6 +394,36 @@ export function Onboarding({ initial, onDone }: { initial: OnboardingState; onDo
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** What the chosen profile does, read from its policy file. */
+function Preview({ policies, profile }: { policies: PolicyView | null; profile: PolicyProfile }) {
+  const { t, i18n } = useTranslation()
+  const info = policies?.profiles.find((p) => p.name === profile)
+  if (!policies || !info?.thresholds) return null
+  const n = (v: number) => v.toLocaleString(i18n.language, { minimumFractionDigits: 2 })
+  const limits = (key: string) => {
+    const at = info.thresholds?.[key]
+    return at ? t('onboarding.limits', { warn: n(at.warn), block: n(at.block) }) : '—'
+  }
+  const send = info.tool_decisions?.external?.untrusted
+  return (
+    <div aria-live="polite" className="rounded-md bg-surface-2 p-3 text-xs">
+      <p className="mb-2 font-medium">{t('onboarding.preview', { rules: policies.rules })}</p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt className="text-muted">{t('onboarding.yours')}</dt>
+        <dd>{limits('trusted')}</dd>
+        <dt className="text-muted">{t('onboarding.outside')}</dt>
+        <dd>{limits('untrusted')}</dd>
+        {send && (
+          <>
+            <dt className="text-muted">{t('onboarding.sending')}</dt>
+            <dd>{t(`onboarding.send_${send}`)}</dd>
+          </>
+        )}
+      </dl>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OVERRIDE_CONFIRM_SCORE } from '../lib/api'
+import { Button } from './ui/Button'
 
 const REASON_MIN = 10
 const CONFIRM_WORDS = new Set(['EXECUTĂ', 'EXECUTA', 'EXECUTE'])
@@ -100,13 +101,14 @@ export function OverrideForm({
         >
           {t('override.cancel')}
         </button>
-        <button
+        <Button
           type="submit"
+          variant="danger"
+          size="sm"
           disabled={!valid || busy || disabled}
-          className="rounded-md bg-danger px-2.5 py-1 font-medium text-white disabled:opacity-50"
         >
           {t('override.submit')}
-        </button>
+        </Button>
       </div>
     </form>
   )

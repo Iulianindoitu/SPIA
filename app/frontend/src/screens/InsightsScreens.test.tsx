@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuditPanel } from '../components/AuditPanel'
 import '../i18n'
 import { resetTokenCache } from '../lib/api'
+import '../components/dashboard/Charts' // loaded here, so its slow import is not timed inside a test
 import { DashboardScreen } from './DashboardScreen'
 import { FlowScreen } from './FlowScreen'
 
@@ -12,12 +13,15 @@ const EMPTY = {
   period: '7d', since: null, requests: 0, by_verdict: {}, block_rate: null, latency_mean_ms: null,
   latency_p95_ms: null, stage_latency_ms: {}, timeline: [], bucket: 'day', categories: {}, top_rules: [],
   sources: {}, agents: {}, tool_calls: {}, shadow_passes: 0, overrides: 0, feedback: {},
+  stage_timeline: [], previous: null,
 }
 const FULL = {
   ...EMPTY, requests: 4, by_verdict: { ALLOW: 3, BLOCK: 1 }, block_rate: 0.25, latency_mean_ms: 12.5,
   latency_p95_ms: 30, stage_latency_ms: { S1: 0.2, S2: 12 },
   timeline: [{ start: '2026-12-07', counts: { ALLOW: 3, BLOCK: 1 } }],
   categories: { direct_injection: 1 }, top_rules: [['override-instructions', 1]], agents: { chat: 4 },
+  stage_timeline: [{ start: '2026-12-07', ms: { S1: 0.2, S2: 12 } }],
+  previous: { requests: 8, block_rate: 0.1, latency_mean_ms: 25 },
 }
 const RUN = { id: 'r1', agent_id: 'chat', conversation_id: 'c', source: 'user', verdict: 'BLOCK', score: 0.9,
   latency_ms: 1.5, started_utc: '2026-12-07T00:00:00Z', policy_version: 'balanced-2', shadow: false }
@@ -43,10 +47,21 @@ describe('insight screens', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(FULL))
     render(<DashboardScreen />)
     expect(await screen.findByText('25 %')).toBeInTheDocument()
-    expect(screen.getByText('override-instructions')).toBeInTheDocument()
+    expect(screen.getAllByText('override-instructions')).toHaveLength(2) // the tile and the list
     expect(screen.getByText('oprit (BLOCK sau ERROR)')).toBeInTheDocument() // legend
     fireEvent.click(screen.getByRole('radio', { name: '24 de ore' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('period=24h'))).toBe(true))
+  })
+
+  it('dashboard compares with the period before, and colours only the latency', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(FULL))
+    render(<DashboardScreen />)
+    expect(await screen.findByText('-50 % față de perioada anterioară', { selector: '.text-muted' })).toBeInTheDocument()
+    expect(screen.getByText('-50 % față de perioada anterioară', { selector: '.text-ok' })).toBeInTheDocument()
+    expect(screen.getByText('+15 puncte față de perioada anterioară')).toHaveClass('text-muted')
+    // the charts arrive with their own bundle
+    expect(await screen.findByText('3 · 75 %')).toBeInTheDocument()
+    expect(screen.getByText('S2', { selector: 'th' })).toBeInTheDocument()
   })
 
   it('flow replays a run step by step', async () => {
@@ -88,11 +103,59 @@ describe('insight screens', () => {
     expect(container.querySelector('[data-node="S4"] [data-link="done"]')).not.toBeNull()
   })
 
+  describe('flow timeline', () => {
+    const FOUND = { detector: 'rules', stage: 'S1', category: 'direct_injection', rule_id: 'override-instructions', score: 0.9,
+      span_start: 0, span_end: 5, view: 'text', fragment: 'ignoră', message_key: 'rule.override-instructions' }
+    const serve = () =>
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.includes('/runs/gone')) return new Response('{"detail":"no"}', { status: 404 })
+        if (/\/runs\/r\d/.test(url)) return json({ run: { ...SUMMARY, id: url.slice(-2), findings: [FOUND] }, events: EVENTS })
+        return json([RUN])
+      })
+    afterEach(() => void (window.location.hash = ''))
+
+    it('opens the linked run at its end, and a stage with its rule, fragment and event', async () => {
+      window.location.hash = '#/flow/r7'
+      serve()
+      const { container } = render(<FlowScreen />)
+      expect(await screen.findByText(/Pasul 5 din 5/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Live' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByText('r7')).toBeInTheDocument()
+      expect(container.querySelector('[data-node="S2"]')).toHaveTextContent('nu a rulat')
+      fireEvent.click(screen.getByRole('button', { name: /^S1/ }))
+      const drawer = within(screen.getByRole('dialog'))
+      expect(drawer.getByText('override-instructions')).toBeInTheDocument()
+      expect(drawer.getByText(/„ignoră”/)).toBeInTheDocument()
+      expect(drawer.getByText(/#4 · S1 · stage/)).toBeInTheDocument()
+    })
+
+    it('moves with the slider and plays from a chosen stage', async () => {
+      window.location.hash = '#/flow/r7'
+      serve()
+      render(<FlowScreen />)
+      await screen.findByText(/Pasul 5 din 5/)
+      fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })
+      expect(screen.getByText(/Pasul 2 din 5: V/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Redă de la S0' }))
+      expect(screen.getByText(/Pasul 3 din 5: S0/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Pauză' })).toBeInTheDocument()
+    })
+
+    it('says so when the linked run no longer exists', async () => {
+      window.location.hash = '#/flow/gone'
+      serve()
+      render(<FlowScreen />)
+      expect(await screen.findByRole('alert')).toHaveTextContent(/nu a putut fi deschisă/)
+    })
+  })
+
   it('audit panel filters and verifies the chain', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      if (String(input).includes('/audit/verify')) return json({ ok: true, checked: 42, first_bad_seq: null, reason: null })
-      return json(EVENTS)
+      if (String(input).includes('/audit/verify')) return json({ ok: true, checked: 42, first_bad_seq: null, reason: null, signatures: { state: 'none', checkpoints: 0, unsigned_events: 42 } })
+      return json(String(input).includes('/audit/events') ? EVENTS : [])
     })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(360) // jsdom has no layout
     render(<AuditPanel />)
     expect(await screen.findAllByText('stage')).not.toHaveLength(0)
     fireEvent.change(screen.getByLabelText('Decizie'), { target: { value: 'BLOCK' } })

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import '../i18n'
+import { ablationRuns } from '../components/lab/runs'
+import i18n from '../i18n'
 import { resetTokenCache } from '../lib/api'
 import { LabScreen } from './LabScreen'
 
@@ -180,7 +181,7 @@ describe('LabScreen', () => {
     expect(screen.getByText('label: invalid', { exact: false })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Rulează/ }))
-    expect(await screen.findByText('Rata de detecție (Rd)')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Rezultat' })).toBeInTheDocument()
     expect(screen.getAllByText('75 %').length).toBeGreaterThan(0)
     expect(screen.getByText('țintă neatinsă')).toBeInTheDocument()
     expect(screen.getByText(/nedemonstrată/)).toBeInTheDocument()
@@ -194,6 +195,26 @@ describe('LabScreen', () => {
       profile: 'balanced',
       detectors: 's1+s2',
     })
+  })
+
+  it('keeps a run going when the language changes', async () => {
+    let signal: AbortSignal | null | undefined
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') {
+        signal = init.signal
+        return new Response(new ReadableStream()) // still running
+      }
+      if (url.endsWith('/eval/datasets')) return json([DATASET])
+      return json(url.endsWith('/classifier') ? S2_READY : [])
+    })
+    render(<LabScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: /Rulează/ }))
+    await waitFor(() => expect(signal).toBeDefined())
+    await act(() => i18n.changeLanguage('en'))
+    expect(signal!.aborted).toBe(false)
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/eval/datasets'))).toHaveLength(1)
+    await act(() => i18n.changeLanguage('ro'))
   })
 
   it('shows a busy server as a clear message', async () => {
@@ -213,5 +234,61 @@ describe('LabScreen', () => {
     // Without the model only S1 can be chosen (S2 numbers are never computed without it).
     expect(screen.getByText(/S2 nu e instalat/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'S1 + S2' })).toBeDisabled()
+  })
+})
+
+describe('ablation and comparison', () => {
+  beforeEach(() => resetTokenCache())
+  afterEach(() => vi.restoreAllMocks())
+
+  const run = (id: string, detectors: string, more = {}) => ({
+    ...SUMMARY, id, detectors, rd_low: 0.5, rd_high: 0.9, rf_low: 0, rf_high: 0.3, ...more,
+  })
+  const RUNS = [
+    run('a', 's1+s2'),
+    run('b', 's1', { rd: 0.4 }),
+    run('old', 's1', { rd: 0.1, started_utc: '2026-12-01T00:00:00.000Z' }),
+    run('other', 's2', { split: 'test' }),
+  ]
+  const answer = (posts: unknown[] = []) =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') {
+        posts.push(JSON.parse(String(init.body)).detectors)
+        return sse([['done', { run: run(`new-${posts.length}`, String(posts.at(-1))) }]])
+      }
+      if (url.endsWith('/eval/datasets')) return json([DATASET])
+      if (url.endsWith('/classifier')) return json(S2_READY)
+      if (url.endsWith('/eval/runs')) return json(RUNS)
+      if (url.endsWith('/eval/runs/b'))
+        return json({ ...REPORT, meta: { ...REPORT.meta, run_id: 'b' }, results: [{ ...REPORT.results[0], detected: true, correct: true, verdict: 'BLOCK' }] })
+      return json({ ...REPORT, meta: { ...REPORT.meta, run_id: 'a' } })
+    })
+
+  it('keeps the newest comparable run of each configuration, in order', () => {
+    const scope = { datasetId: 'spia-core-v1', datasetVersion: '1.0', split: 'dev', profile: 'balanced' } as const
+    expect(ablationRuns(RUNS as never, scope).map((r) => r.id)).toEqual(['b', 'a'])
+    const newer = run('new', 's1', { policy_version: 'balanced-2', started_utc: '2026-12-20T00:00:00.000Z' })
+    expect(ablationRuns([...RUNS, newer] as never, scope).map((r) => r.id)).toEqual(['new']) // another policy version
+  })
+
+  it('runs every configuration one after another, S3 only when asked', async () => {
+    const posts: unknown[] = []
+    answer(posts)
+    render(<LabScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: /Toate configurațiile/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).not.toHaveTextContent('numai pentru cifrele raportate') // the dev part
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rulează' }))
+    await waitFor(() => expect(posts).toEqual(['s1', 's2', 's1+s2']))
+  })
+
+  it('compares two runs and lists what changed', async () => {
+    answer()
+    render(<LabScreen />)
+    const panel = await screen.findByRole('region', { name: 'Compară cu altă rulare' })
+    fireEvent.change(within(panel).getByRole('combobox'), { target: { value: 'b' } })
+    expect(await within(panel).findByText('Scenarii cu alt rezultat: 1')).toBeInTheDocument()
+    expect(within(panel).getByText('mai rău')).toBeInTheDocument()
   })
 })

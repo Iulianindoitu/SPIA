@@ -39,6 +39,11 @@ function mockServer(online: boolean, installed: string[]) {
         ['done', { model: 'gemma4:12b-it-qat' }],
       ])
     }
+    if (url.endsWith('/policies'))
+      return json({
+        rules: 36,
+        profiles: [{ name: 'strict', ok: true, thresholds: { untrusted: { warn: 0.25, block: 0.5 } }, tool_decisions: {} }],
+      })
     if (url.endsWith('/onboarding/complete')) return json({ ...initial, done: true })
     return json({}, 404)
   })
@@ -53,9 +58,9 @@ describe('Onboarding', () => {
     const onDone = vi.fn()
     render(<Onboarding initial={initial} onDone={onDone} />)
 
-    expect(await screen.findByText(/Ollama e pornit/)).toBeInTheDocument()
+    expect(screen.getByText(/reguli: tipare/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Continuă' }))
-
+    expect(await screen.findByText(/Ollama e pornit/)).toBeInTheDocument()
     // the recommended model is not installed: a warning and a download button
     expect(await screen.findByText(/nu e instalat încă/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /qwen3:0.6b/ }))
@@ -63,6 +68,7 @@ describe('Onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuă' }))
 
     fireEvent.click(screen.getByRole('radio', { name: /Strictă/ }))
+    expect(await screen.findByText(/avertizare de la 0,25, blocare de la 0,50/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Începe' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(posted['/onboarding/complete']).toEqual({ chat_model: 'qwen3:0.6b', profile: 'strict' })
@@ -71,8 +77,8 @@ describe('Onboarding', () => {
   it('downloads the recommended model with progress', async () => {
     const posted = mockServer(true, [])
     render(<Onboarding initial={initial} onDone={() => {}} />)
-    await screen.findByText(/Ollama e pornit/)
     fireEvent.click(screen.getByRole('button', { name: 'Continuă' }))
+    await screen.findByText(/Ollama e pornit/)
     fireEvent.click(screen.getAllByRole('button', { name: /Descarcă/ })[0]!)
 
     expect(await screen.findByText(/gemma4:12b-it-qat a fost descărcat/)).toBeInTheDocument()
@@ -83,6 +89,7 @@ describe('Onboarding', () => {
   it('explains how to install Ollama when it is missing', async () => {
     mockServer(false, [])
     render(<Onboarding initial={initial} onDone={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuă' }))
     expect(await screen.findByText('Ollama nu răspunde.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /ollama.com\/download/ })).toBeInTheDocument()
   })

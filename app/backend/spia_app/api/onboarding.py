@@ -12,7 +12,7 @@ from pydantic import BaseModel, StringConstraints
 
 from spia_app.adapters.ollama import OllamaClient, ProviderError
 from spia_app.security import UiAuth
-from spia_app.services.preferences import PreferenceStore
+from spia_app.services.preferences import PreferenceStore, UiPreferences
 from spia_app.services.protection import PROFILES, Profile, Protection
 from spia_core.policy import PolicyError
 
@@ -88,6 +88,17 @@ def reset(request: Request, _: UiAuth) -> OnboardingState:
     _prefs(request).save(onboarded=False)
     state = _state(request)
     return state.model_copy(update={"done": False})
+
+
+@router.get("/ui-preferences")
+def ui_preferences(request: Request, _: UiAuth) -> UiPreferences:
+    return _prefs(request).value.ui
+
+
+@router.put("/ui-preferences")
+def save_ui_preferences(request: Request, body: UiPreferences, _: UiAuth) -> UiPreferences:
+    """Saves only the fields that were sent."""
+    return _prefs(request).save_ui(body.model_dump(exclude_none=True))
 
 
 def _sse(event: str, data: dict[str, object]) -> str:

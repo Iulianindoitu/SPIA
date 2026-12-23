@@ -1,27 +1,7 @@
-import { CircleAlert, CircleCheck, Info, ShieldAlert, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { TOAST_DISMISS, TOAST_EVENT, type ToastMessage, type ToastTone } from '../lib/toast'
-
-const ICON: Record<ToastTone, typeof Info> = {
-  ok: CircleCheck,
-  warn: CircleAlert,
-  danger: ShieldAlert,
-  info: Info,
-}
-const TONE: Record<ToastTone, string> = {
-  ok: 'text-ok',
-  warn: 'text-warn',
-  danger: 'text-danger',
-  info: 'text-accent',
-}
-const BAR: Record<ToastTone, string> = {
-  ok: 'bg-ok',
-  warn: 'bg-warn',
-  danger: 'bg-danger',
-  info: 'bg-accent',
-}
+import { TOAST_DISMISS, TOAST_EVENT, type ToastMessage } from '../lib/toast'
+import { Toast } from './ui/Toast'
 
 const MAX_SHOWN = 4
 
@@ -37,7 +17,6 @@ function add(prev: ToastMessage[], msg: ToastMessage): ToastMessage[] {
  *  never cover them or the message box. Each one
  *  disappears by itself (a bar shows the time left), except the critical ones. */
 export function Toaster() {
-  const { t } = useTranslation()
   const [items, setItems] = useState<ToastMessage[]>([])
 
   useEffect(() => {
@@ -66,48 +45,11 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute top-28 right-4 z-[60] flex max-h-[calc(100%-13rem)] w-80 flex-col gap-2 overflow-y-auto"
+      className="pointer-events-none absolute top-28 right-4 z-(--z-toast) flex max-h-[calc(100%-13rem)] w-80 flex-col gap-2 overflow-y-auto"
     >
-      {items.map((m) => {
-        const Icon = ICON[m.tone]
-        return (
-          <div
-            key={m.id}
-            role="status"
-            className="toast pointer-events-auto shrink-0 overflow-hidden rounded-lg border border-border bg-surface text-sm"
-          >
-            <div className="flex items-start gap-2 px-3 py-2.5">
-              <Icon aria-hidden size={16} className={`mt-0.5 shrink-0 ${TONE[m.tone]}`} />
-              <span className="min-w-0 flex-1">
-                {m.text}
-                {m.action && (
-                  <a
-                    href={m.action.href}
-                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== m.id))}
-                    className="mt-1.5 block w-fit rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-surface-2"
-                  >
-                    {m.action.label}
-                  </a>
-                )}
-              </span>
-              <button
-                type="button"
-                aria-label={t('toast.close')}
-                onClick={() => setItems((prev) => prev.filter((x) => x.id !== m.id))}
-                className="rounded p-0.5 text-muted hover:text-text"
-              >
-                <X aria-hidden size={14} />
-              </button>
-            </div>
-            {!m.sticky && (
-              <div
-                className={`toast-bar h-0.5 ${BAR[m.tone]}`}
-                style={{ animationDuration: `${m.ms}ms` }}
-              />
-            )}
-          </div>
-        )
-      })}
+      {items.map((m) => (
+        <Toast key={m.id} message={m} onClose={() => setItems((prev) => prev.filter((x) => x.id !== m.id))} />
+      ))}
     </div>
   )
 }

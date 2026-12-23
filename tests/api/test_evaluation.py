@@ -132,3 +132,12 @@ def test_shipped_dataset_is_listed(client: TestClient, auth: dict[str, str]) -> 
     sets = client.get("/api/v1/eval/datasets", headers=auth).json()
     core = next(d for d in sets if d["id"] == "spia-core-v1")
     assert core["excluded"] == [] and core["attacks"] >= 100
+
+
+def test_the_list_is_read_again_when_a_file_changes(lab: TestClient, tmp_path: Path) -> None:
+    service = lab.app.state.eval_service  # type: ignore[attr-defined]
+    first = service.datasets()
+    assert service.datasets() is first  # nothing changed: not read again
+    header = next((tmp_path / "datasets").rglob("dataset.yaml"))
+    header.write_text(header.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
+    assert service.datasets() is not first

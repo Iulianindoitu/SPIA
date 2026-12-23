@@ -17,7 +17,7 @@ const LOOK: Record<Shown, { icon: LucideIcon; text: string; box: string }> = {
 }
 
 /** Sidebar: the worst protection level in force, in words; a click opens every detail. */
-export function ProtectionStatus() {
+export function ProtectionStatus({ collapsed = false }: { collapsed?: boolean }) {
   const { t } = useTranslation()
   const { status, failed } = useProtection()
   const [open, setOpen] = useState(false)
@@ -26,23 +26,29 @@ export function ProtectionStatus() {
   const level: Shown = status?.level ?? 'unknown'
   const { icon: Icon, text, box } = LOOK[level]
   return (
-    <div className="mx-3 mb-3 shrink-0">
+    <div className={`mb-3 shrink-0 ${collapsed ? 'mx-2' : 'mx-3'}`}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         data-level={level}
+        aria-label={collapsed ? t(`status.level_${level}`) : undefined}
+        title={collapsed ? t(`status.level_${level}`) : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`card-hover flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-xs ${box}`}
+        className={`card-hover flex w-full items-center gap-3 rounded-lg border py-2.5 text-left text-xs ${collapsed ? 'justify-center' : 'px-3'} ${box}`}
       >
         <Icon aria-hidden size={22} className={`shrink-0 ${text}`} />
-        <span className="min-w-0 flex-1">
-          <span className={`block font-semibold ${text}`}>{t(`status.level_${level}`)}</span>
-          <span className="block text-muted">{t(`status.short_${level}`)}</span>
-        </span>
-        <ChevronRight aria-hidden size={14} className="shrink-0 text-muted" />
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className={`block font-semibold ${text}`}>{t(`status.level_${level}`)}</span>
+              <span className="block text-muted">{t(`status.short_${level}`)}</span>
+            </span>
+            <ChevronRight aria-hidden size={14} className="shrink-0 text-muted" />
+          </>
+        )}
       </button>
-      {status && level === 'reduced' && canInstallS2(status) && (
+      {!collapsed && status && level === 'reduced' && canInstallS2(status) && (
         <a
           href="#/models"
           className="mt-1.5 flex items-center justify-center gap-1.5 rounded-md border border-warn/60 px-2 py-1 text-xs font-medium text-warn hover:bg-warn/10"
@@ -51,12 +57,12 @@ export function ProtectionStatus() {
           {t('status.installS2')}
         </a>
       )}
-      {open && <Details id={panelId} status={status} onClose={() => setOpen(false)} />}
+      {open && <Details collapsed={collapsed} id={panelId} status={status} onClose={() => setOpen(false)} />}
     </div>
   )
 }
 
-function Details({ id, status, onClose }: { id: string; status: Status | null; onClose: () => void }) {
+function Details({ id, status, collapsed, onClose }: { id: string; collapsed: boolean; status: Status | null; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -100,7 +106,7 @@ function Details({ id, status, onClose }: { id: string; status: Status | null; o
       id={id}
       role="dialog"
       aria-label={t('status.details')}
-      className="card fixed bottom-4 left-64 z-50 max-h-[calc(100vh-2rem)] w-80 overflow-y-auto p-4 text-sm"
+      className={`card fixed bottom-4 z-(--z-dropdown) max-h-[calc(100vh-2rem)] w-80 overflow-y-auto p-4 text-sm ${collapsed ? 'left-20' : 'left-64'}`}
       style={{ boxShadow: 'var(--shadow-lg)' }}
     >
       <div className="flex items-center justify-between gap-2">

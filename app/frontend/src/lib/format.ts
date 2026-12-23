@@ -16,3 +16,17 @@ export function formatDate(iso: string | null, locale: string): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(locale)
 }
+
+const AGO: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['day', 86_400],
+  ['hour', 3_600],
+  ['minute', 60],
+  ['second', 1],
+]
+
+/** "2 minutes ago", in the language of the interface. */
+export function formatAgo(iso: string, locale: string, now = Date.now()): string {
+  const seconds = Math.min(0, Math.round((new Date(iso).getTime() - now) / 1000))
+  const [unit, size] = AGO.find(([, n]) => -seconds >= n) ?? AGO[3]!
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' }).format(Math.round(seconds / size), unit)
+}

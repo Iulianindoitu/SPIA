@@ -19,7 +19,7 @@ from spia_app.services.policy_editor import (
     ValidationResult,
 )
 from spia_app.services.protection import PROFILES, Profile, Protection
-from spia_app.storage.agents_repo import AgentView, ToolCallView
+from spia_app.storage.agents_repo import AgentView, ContextView, ToolCallView
 from spia_core.policy import PolicyError, ToolSpec
 
 router = APIRouter(tags=["admin"])
@@ -62,6 +62,16 @@ def calls(
     service = _agents(request)
     service.expire_due()
     return service.repo.calls(state=state, agent_id=agent_id)
+
+
+@router.get("/tool-calls/{call_id}/context")
+def call_context(request: Request, call_id: str, _: UiAuth) -> list[ContextView]:
+    """What the agent had read when it asked for the tool (shown before approving)."""
+    repo = _agents(request).repo
+    view = repo.call(call_id)
+    if view is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="tool_call.not_found")
+    return repo.context_views(view.agent_id, view.context_ids)
 
 
 @router.post("/approvals/{call_id}/decision")
@@ -138,6 +148,10 @@ class ProfileInfo(BaseModel):
     version: str | None
     ok: bool
     error: str | None = None
+    # What the profile does, for the first-run guide
+    thresholds: dict[str, dict[str, float]] = {}
+    tool_decisions: dict[str, dict[str, str]] = {}
+    s3: bool = False
 
 
 class PolicyView(BaseModel):
@@ -154,6 +168,7 @@ class PolicyView(BaseModel):
     s3_enabled: bool = False
     s3_sources: list[str] = []  # S3 deep scan (stage 12)
     honeypot: bool = False
+    directory: str = ""  # where the policy files are
 
 
 class ActivateRequest(BaseModel):
@@ -165,7 +180,19 @@ def _view(protection: Protection) -> PolicyView:
     for name in PROFILES:
         try:
             p = protection.validate(name)
-            infos.append(ProfileInfo(name=name, version=p.version, ok=True))
+            decisions = p.tools.decisions if p.tools else {}
+            infos.append(
+                ProfileInfo(
+                    name=name,
+                    version=p.version,
+                    ok=True,
+                    thresholds={k: v.model_dump() for k, v in p.thresholds.items()},
+                    tool_decisions={
+                        r: {t: v.value for t, v in table.items()} for r, table in decisions.items()
+                    },
+                    s3=p.judge.enabled,
+                )
+            )
         except PolicyError as exc:
             infos.append(ProfileInfo(name=name, version=None, ok=False, error=str(exc)))
     policy = protection.policy
@@ -188,6 +215,7 @@ def _view(protection: Protection) -> PolicyView:
         s3_enabled=policy.judge.enabled and protection.judge is not None,
         s3_sources=[s.value for s in policy.judge.sources],
         honeypot=bool(tools and tools.honeypot),
+        directory=str(protection.settings.policy_dir),
     )
 
 

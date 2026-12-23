@@ -34,6 +34,11 @@ class EvalRunSummary(BaseModel):
     rd: float | None
     rf: float | None
     latency_mean_ms: float | None
+    # Wilson 95% intervals, for the ablation table
+    rd_low: float | None = None
+    rd_high: float | None = None
+    rf_low: float | None = None
+    rf_high: float | None = None
 
 
 def _words(value: tuple[str, ...]) -> str:
@@ -111,6 +116,7 @@ class EvalRepository:
     def _summary(self, row: object) -> EvalRunSummary:
         r = row._mapping  # type: ignore[attr-defined]
         meta = RunMeta.model_validate_json(r["meta_json"])
+        metrics = json.loads(r["metrics_json"])
         return EvalRunSummary(
             id=r["id"],
             dataset_id=r["dataset_id"],
@@ -129,6 +135,10 @@ class EvalRepository:
             rd=r["rd"],
             rf=r["rf"],
             latency_mean_ms=r["latency_mean_ms"],
+            rd_low=metrics["rd"]["low"],
+            rd_high=metrics["rd"]["high"],
+            rf_low=metrics["rf"]["low"],
+            rf_high=metrics["rf"]["high"],
         )
 
     def summary(self, run_id: str) -> EvalRunSummary | None:

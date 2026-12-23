@@ -6,6 +6,7 @@ import { usePolling } from '../hooks/usePolling'
 import { api, ApiError, type DemoStatus } from '../lib/api'
 import { refreshProtection } from '../lib/protection'
 import { toast } from '../lib/toast'
+import { Button } from './ui/Button'
 
 const DURATIONS = [5, 15, 30, 60]
 
@@ -68,14 +69,14 @@ export function DemoModePanel() {
             {t('demo.on', { until: untilText(status, i18n.language) })}
           </p>
           <span className="text-xs text-muted">{t('demo.reasonShown', { reason: status.reason })}</span>
-          <button
-            type="button"
+          <Button
+            variant="success"
             onClick={() => void change(false)}
             disabled={busy}
-            className="ml-auto rounded-md bg-ok px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+            className="ml-auto"
           >
             {t('demo.stop')}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
@@ -103,14 +104,13 @@ export function DemoModePanel() {
               ))}
             </select>
           </label>
-          <button
-            type="button"
+          <Button
+            variant="danger"
             onClick={() => void change(true)}
             disabled={busy || reason.trim().length < 10}
-            className="rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
             {t('demo.start')}
-          </button>
+          </Button>
         </div>
       )}
       {error && (

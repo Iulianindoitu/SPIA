@@ -27,10 +27,12 @@ from spia_app.config import Settings, seed_policies
 from spia_app.logs import setup_logging
 from spia_app.main import create_app
 from spia_app.security import new_token
+from spia_app.services.notifier import Notifier
 from spia_app.tokens import load_or_create_agent_token
 from spia_core.policy import PolicyError
 
 STARTUP_TIMEOUT_S = 15.0
+NOTIFY_EVERY_S = 3.0
 SHOW_TIMEOUT_S = 12.0  # a second start may find the first one still starting
 WINDOW_SIZE = (1280, 820)
 MIN_SIZE = (960, 640)
@@ -109,6 +111,34 @@ def give_token(window: Any, token: str, base_url: str) -> None:
     window.events.loaded += on_loaded
 
 
+def open_screen(window: Any, target: str) -> None:
+    """After a click on a notification: the window in front, at the right screen."""
+    winshell.bring_to_front(int(window.native.Handle.ToInt64()))
+    window.run_js(f"window.location.hash = {json.dumps(target)}")
+
+
+def notify_loop(window: Any, notifier: Notifier, stop: threading.Event) -> None:
+    """Windows notifications while SPIA is not the window in front. Never stops the app."""
+    if not winshell.WINDOWS or not window.events.shown.wait(60):
+        return
+    try:
+        hwnd = int(window.native.Handle.ToInt64())
+
+        def on_click(target: str) -> None:  # run_js waits for the window's thread: not on it
+            threading.Thread(target=open_screen, args=(window, target), daemon=True).start()
+
+        notifications = winshell.Notifications(window.native, on_click)
+    except Exception:
+        log.exception("Windows notifications are not available")
+        return
+    while not stop.wait(NOTIFY_EVERY_S):
+        try:
+            if notice := notifier.poll(focused=winshell.is_foreground(hwnd)):
+                notifications.show(*notice)
+        except Exception:
+            log.exception("notification failed")
+
+
 def _window_size() -> tuple[int, int]:
     """The usual size, reduced on a small or strongly scaled screen so nothing is off it."""
     try:
@@ -149,6 +179,7 @@ def _run(settings: Settings, lock: winshell.InstanceLock) -> None:
         target=server.run, kwargs={"sockets": [sock]}, name="spia-server", daemon=True
     )
     thread.start()
+    stop = threading.Event()
     try:
         if not wait_until_healthy(settings.base_url, thread=thread):
             raise StartupError("Serviciul local SPIA nu a pornit.")
@@ -171,8 +202,13 @@ def _run(settings: Settings, lock: winshell.InstanceLock) -> None:
             winshell.bring_to_front(int(native.native.Handle.ToInt64()))
 
         lock.on_show_request(show)
+        notifier = Notifier(app.state.insights, app.state.preferences)
+        threading.Thread(
+            target=notify_loop, args=(native, notifier, stop), name="spia-notify", daemon=True
+        ).start()
         webview.start()
     finally:
+        stop.set()
         server.should_exit = True
         thread.join(timeout=8)  # the closing checkpoint of the audit log is written here
 

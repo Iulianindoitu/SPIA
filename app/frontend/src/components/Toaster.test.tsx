@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import '../i18n'
+import i18n from '../i18n'
 import { dismissToast, toast } from '../lib/toast'
 import { Toaster } from './Toaster'
 
@@ -44,6 +44,20 @@ describe('Toaster', () => {
     expect(screen.getByRole('link', { name: 'Deschide' })).toHaveAttribute('href', '#/approvals')
     act(() => dismissToast('approvals'))
     expect(screen.queryByText('Două apeluri')).not.toBeInTheDocument()
+  })
+
+  it('follows a change of language while it is on the screen', async () => {
+    render(<Toaster />)
+    act(() =>
+      toast(() => i18n.t('toast.approvalWaiting', { count: 1 }), 'warn', {
+        sticky: true,
+        action: { label: () => i18n.t('toast.open'), href: '#/approvals' },
+      }),
+    )
+    expect(screen.getByRole('link', { name: 'Deschide' })).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('en'))
+    expect(screen.getByRole('link', { name: 'Open' })).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('ro'))
   })
 
   it('stays at the top, away from the message box', () => {

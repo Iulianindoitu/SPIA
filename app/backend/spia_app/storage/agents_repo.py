@@ -55,6 +55,19 @@ class ToolCallView(BaseModel):
     decoy: str | None = None
 
 
+class ContextView(BaseModel):
+    """Where a piece of an agent's context came from; its text is not stored."""
+
+    id: str
+    source: str
+    trust: str
+    verdict: str
+    score: float
+    chars: int
+    run_id: str | None
+    created_utc: str
+
+
 def _view(row: Any) -> ToolCallView:
     r = row._mapping
     return ToolCallView(
@@ -205,6 +218,19 @@ class AgentRepository:
             r.id: ContextItem(r.id, Source(r.source), Trust(r.trust), Verdict(r.verdict))
             for r in rows
         }
+
+    def context_views(self, agent_id: str, ids: list[str]) -> list[ContextView]:
+        """The known pieces of a call's context, newest first (an unknown id is left out)."""
+        if not ids:
+            return []
+        cols = [content_item.c[name] for name in ContextView.model_fields]
+        with self._engine.connect() as conn:
+            rows = conn.execute(
+                select(*cols)
+                .where(content_item.c.agent_id == agent_id, content_item.c.id.in_(ids))
+                .order_by(content_item.c.created_utc.desc())
+            ).all()
+        return [ContextView(**r._mapping) for r in rows]
 
     # ---- tool calls -----------------------------------------------------------------------
 

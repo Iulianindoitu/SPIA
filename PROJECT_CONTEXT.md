@@ -1,11 +1,34 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-22 · Etapa curentă: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
+> Ultima actualizare: 2026-12-23 · Interfața (`etapa-ui`): gata, unită în `main` (`v2.0.0-ui-redesign`). Etapa anterioară: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Faza 2 (verificare), din `UI_Verification.md`, pe `etapa-ui`: etapele 1, 2, 5, 3, 4 și 6 sunt lucrate**; câte un raport pe etapă în `docs/reports/`. Unită în `main` pe 2026-12-23 prin pull requestul nr. 2, cu acordul lui Iulian; eticheta `v2.0.0-ui-redesign`. **Rămân la Iulian:** 30 de minute de folosire a aplicației, regula de protecție pentru `main`, opțional secretul `ANTHROPIC_API_KEY`. Etapa 1: nicio regresie față de `main`, 4 defecte reparate. Etapa 2 (revizuirea codului): 3 probleme majore și 10 minore reparate; `core/`, `sdk/`, `policies/` și `datasets/` sunt neatinse pe ramură. `smoke_desktop.py` așteaptă acum și matricea de confuzie (testul pica uneori degeaba). Etapa 5 (securitate): fără secrete în diferențe, toate rutele cer token, textul ostil nu devine cod pe 12 vederi. Etapa 3 (CI): `backend` și `frontend` trec pe GitHub; prima rulare a găsit un defect real (editorul de politici cu `%TEMP%` în forma scurtă), reparat. `claude-review` nu e încercat. Etapa 4: `CLAUDE.md`, hook-ul care rulează testele la oprire, agentul `verifier`. Etapa 6: scenariile de utilizare au găsit 2 defecte (semnele de eroare din editorul YAML, chatul cu Ollama oprit), reparate.
+
+**Sesiunea 2026-12-22/23, branch `etapa-ui`: toate cele 7 etape ale interfeței din `promt_nou.md` sunt gata.** 436 pytest, 173 vitest (după Faza 2), `ui_check.py` PASS (16 ecrane, 4 dimensiuni, 3 scări), smoke în fereastra reală cu Ollama PASS. `test` nu a fost rulat; pragurile, regulile, fail-closed și semnarea HMAC sunt neschimbate. Următorul pas propus: Etapa 15 (viteză).
+- **3.4–3.8 și 4:** Aprobări, Politici (hartă de decizii, editor YAML), Laborator (ablație, comparare), Setări pe secțiuni, Jurnal virtualizat;
+- **5:** comenzi rapide (Ctrl+K) și scurtături globale; **7:** fiecare ecran în fișierul lui (701 → ~500 kB la pornire), Storybook (`npm run storybook`);
+- **6:** ghid nou, mod Prezentare (F11), export PDF, notificări Windows, verificarea versiunii. Semnarea codului și Tauri sunt numai documentate (ARCHITECTURE §10.1–10.2);
+- **abateri:** verificarea versiunii la pornire e **oprită implicit** (RNF10: fără conexiuni externe neaprobate); notificările Windows apar numai când SPIA nu e în față; Storybook în loc de Ladle (Ladle aduce un al doilea Vite);
+- **adăugiri la API** (nimic schimbat): `POST /reports/{kind}/pdf`, `POST /updates/check`, `GET /audit/rules`, `POST /audit/export/stream`, câmpuri noi în `/policies` și `/ui-preferences`;
+- **defecte găsite și reparate:** „Deschide ghidul” nu făcea nimic pentru cine avea conversații; două preferințe salvate simultan se puteau bloca una pe alta;
+- **de decis de Iulian:** licența proiectului (nu există fișier LICENSE; „Despre” spune asta); ramura `folder-complet` de pe GitHub conține fișierul `.env`, verificat: numai setări de CPU și Ollama, nicio cheie. Verificarea versiunii are nevoie de o versiune publicată în GitHub Releases, într-un depozit public.
+
+**Sesiunea 2026-12-22 (seara), branch `etapa-ui` (din `main`): interfața, etapele 1, 2, 3.1 (Chat), 3.2 (Flux) și 3.3 (Tablou de bord) din 7** (din `promt_nou.md`; numerotarea lui e separată de etapele 14–18). 417 pytest, 103 vitest, `ui_check.py` PASS, smoke în fereastra reală PASS. Ordinea rămasă: 3.4–3.8 împreună cu 4 (Aprobări, Politici, Laborator, Setări, Jurnal), 5 (paletă de comenzi), 7 (performanță), 6 (funcții noi).
+- **gata:** `styles/tokens.css`, fonturi locale, `components/ui/` (12 componente), accent la alegere în Setări, `VerdictBadge` și notificările pe componentele noi; `ui_check` caută acum și butoane fără nume accesibil;
+- **reparat:** tema, limba și accentul se păstrează între porniri (`GET/PUT /ui-preferences`; ruta nouă era necesară, pentru că fereastra pierde `localStorage`);
+- **abateri de la prompt, din cauza regulilor lui:** (1) notificările rămân în dreapta sus: jos-dreapta ar acoperi butonul „Trimite”, ceea ce `ui_check` și un test din Etapa 14 interzic; (2) turcoazul `#0D9488` are text închis pe el și `#115E59` ca text, pentru că alb pe el are 3,74:1; tema închisă folosește nuanțe mai deschise ale celor trei accente; (3) `--warn-fg` se folosește numai pe `--warn-bg` (pe `--surface-2` ar avea 4,22:1);
+- **Etapa 2:** bară de sus (titlu, protecție, limbă, temă), bară laterală 240/64 px cu Ctrl+B (se păstrează), pastila Ollama cu modelul din memorie și latența, ecran propriu Jurnal, lățime de cel mult 1200 px. Căutarea globală nu are încă buton: apare odată cu paleta de comenzi (Etapa 5);
+- `ui_check.py` nu crea de fapt aprobări în așteptare (argument greșit și context curat); acum creează două. Capturile aduc fila în față: în fundal, Edge nu desenează cadre și culorile rămâneau pe jumătate schimbate;
+- **Etapa 3.1, Chat:** bară de protecție cu S0–S5 deasupra mesajului, sertar cu toate detaliile deciziei, cursor la finalul textului, copiere, schelet la încărcarea istoricului, tragere peste toată conversația, confirmare proprie la ștergere. Codul e împărțit în `components/chat/`. `ui_check` verifică și un mesaj blocat real;
+- **decizii la Chat:** (1) fără miniaturi pentru imagini: serverul nu acceptă imagini, iar una trimisă modelului ar ocoli analiza; (2) cardul BLOCK/REVIEW se deschide singur (RNF20); (3) `Ctrl+Enter` trimite la fel ca `Enter`: „forțat” nu ocolește nici protecția, nici limita de lungime;
+- **Etapa 3.2, Flux:** cronologie verticală (`components/flow/`), glisor, sertar pe etapă, redare de la o etapă (din jurnal, nu o nouă analiză), adresa `#/flow/<id>` (`flowLink`), folosită de sertarul din Chat. Numai S4 primește ALLOW/BLOCK; detectoarele arată „curat” sau numărul de constatări. S3 e desenat după S4, ordinea reală;
+- **Etapa 3.3, Tablou de bord:** Recharts (`components/dashboard/Charts.tsx`), încărcat doar la deschiderea ecranului; `GET /dashboard` are în plus `stage_timeline` și `previous` (câmpuri adăugate, nimic schimbat). Latența pe etape e pe scară logaritmică. Culorile liniilor: `--viz-line-1..6`, validate în ambele teme;
+- **de știut pentru Etapa 3:** CSP (`style-src 'self'`) blochează stilurile injectate de CodeMirror/Monaco; trebuie rezolvat fără a slăbi CSP.
 
 **Sesiunea 2026-12-22, branch `etapa-14`: încredere și corectitudine** (din `docs/PROMPT_ETAPA_14.md`, numai Etapa 14). `check.ps1` PASS (415 pytest, 74 vitest), smoke în fereastra reală PASS, `ui_check.py` PASS. `test` nu a fost rulat, iar pragurile și regulile sunt neschimbate. Testele nu mai pot scrie în Credential Manager (`SPIA_SECRETS=memory` în `conftest.py`).
 - **starea protecției** (`services/status.py`, `GET /protection`): o singură sursă, patru niveluri, folosită de bara laterală și de chat; tray-ul din Etapa 16 o va refolosi. Dacă serviciul nu răspunde, starea e „necunoscută”, nu ultima valoare bună. Protecția OFF a chatului e ținută de serviciu în memorie (la pornire e mereu ON) și se jurnalizează;
@@ -515,6 +538,8 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 11. Un document de 97 000 de caractere durează ~14 s la încărcare cu S2 (12 fire). E acceptabil la încărcare, dar ar merita o bară de progres în chat dacă documentele mari devin frecvente.
 
 ## 9. Pașii următori
+
+**Acum (2026-12-23):** interfața și Faza 2 sunt în `main`; urmează Etapa 15 (viteză) din `docs/PROMPT_ETAPA_14.md`.
 
 0. **Etapele 15–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
 1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict. (Etapele 1–14 sunt deja în `main`.)

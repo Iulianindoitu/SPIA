@@ -88,10 +88,21 @@ class EvalService:
         self.settings = settings
         self.opener = opener
         self._lock = threading.Lock()
+        self._listed: tuple[object, list[DatasetInfo]] | None = None
 
     # ---- scenario sets --------------------------------------------------------------------
 
     def datasets(self) -> list[DatasetInfo]:
+        """The list for the lab screen. Reading every scenario takes 1-2 s, so it is done again
+        only when a file changed; a run always reads the files itself (``dataset``)."""
+        root = self.settings.datasets_dir
+        files = (p for p in root.rglob("*") if p.is_file())
+        stamp = sorted((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
+        if self._listed is None or self._listed[0] != stamp:
+            self._listed = (stamp, self._read_datasets())
+        return self._listed[1]
+
+    def _read_datasets(self) -> list[DatasetInfo]:
         out: list[DatasetInfo] = []
         for folder in find_datasets(self.settings.datasets_dir):
             try:

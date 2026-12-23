@@ -1,10 +1,10 @@
 import {
-  Beaker,
   CircleCheck,
   CircleHelp,
   CircleX,
   ExternalLink,
   FileDown,
+  Layers,
   Play,
   Square,
   Trash2,
@@ -13,6 +13,15 @@ import {
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useAddressTask } from '../hooks/useAddressTask'
+import { Ablation } from '../components/lab/Ablation'
+import { ABLATION, ablationRuns } from '../components/lab/runs'
+import { Compare } from '../components/lab/Compare'
+import { useMs, usePct } from '../components/lab/numbers'
+import { PdfButton } from '../components/PdfButton'
+import { Button } from '../components/ui/Button'
+import { Modal } from '../components/ui/Modal'
+import { Skeleton } from '../components/ui/Skeleton'
 import { VerdictBadge } from '../components/VerdictBadge'
 import {
   ApiError,
@@ -34,22 +43,6 @@ const PROFILES: PolicyProfile[] = ['permissive', 'balanced', 'strict']
 const SPLITS: SplitName[] = ['dev', 'test', 'all']
 const DETECTORS: DetectorSet[] = ['s1+s2', 's1', 's2', 's1+s2+s3']
 
-function usePct() {
-  const { i18n } = useTranslation()
-  return (value: number | null | undefined) =>
-    value === null || value === undefined
-      ? '—'
-      : `${(value * 100).toLocaleString(i18n.language, { maximumFractionDigits: 1 })} %`
-}
-
-function useMs() {
-  const { i18n } = useTranslation()
-  return (value: number | null | undefined) =>
-    value === null || value === undefined
-      ? '—'
-      : `${value.toLocaleString(i18n.language, { maximumFractionDigits: 2 })} ms`
-}
-
 /** Evaluation lab (RF36, RF37, RF45; wireframe §6): run a scenario set, read the metrics. */
 export function LabScreen() {
   const { t, i18n } = useTranslation()
@@ -60,10 +53,13 @@ export function LabScreen() {
   const [profile, setProfile] = useState<PolicyProfile>('balanced')
   const [detectors, setDetectors] = useState<DetectorSet>('s1+s2')
   const [s2Ready, setS2Ready] = useState(false)
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [progress, setProgress] = useState<{ done: number; total: number; now: string } | null>(null)
   const [report, setReport] = useState<EvalReport | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // Keys, not text: a change of language must not touch the run in progress.
+  const [error, setError] = useState<string[] | null>(null)
   const [exported, setExported] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [withS3, setWithS3] = useState(false)
   const abort = useRef<AbortController | null>(null)
 
   const showError = useCallback(
@@ -75,9 +71,9 @@ export function LabScreen() {
             ? err.message
             : `errors.${err.kind}`
           : 'errors.generic'
-      setError(t([`lab.error.${key}`, key, 'errors.generic']))
+      setError([`lab.error.${key}`, key, 'errors.generic'])
     },
-    [t],
+    [],
   )
 
   const openRun = useCallback(
@@ -113,29 +109,41 @@ export function LabScreen() {
     }
   }, [openRun, showError])
 
+  useAddressTask('lab', () => setAsking(true)) // `#/lab/run`: the question, never a run by itself
   const dataset = datasets?.find((d) => d.id === datasetId) ?? null
   const running = progress !== null
 
-  async function start() {
+  /** One configuration, or several one after another (the ablation). Stop ends them all. */
+  async function start(sets: DetectorSet[]) {
     if (!dataset) return
+    setAsking(false)
     setError(null)
     setExported(null)
     const ctrl = new AbortController()
     abort.current = ctrl
-    setProgress({ done: 0, total: split === 'all' ? dataset.dev + dataset.test : dataset[split] })
+    const size = split === 'all' ? dataset.dev + dataset.test : dataset[split]
     try {
-      await streamEvalRun(
-        { dataset_id: dataset.id, split, profile, detectors },
-        (ev) => {
-          if (ev.type === 'started') setProgress({ done: 0, total: ev.total })
-          else if (ev.type === 'progress') setProgress({ done: ev.done, total: ev.total })
-          else if (ev.type === 'done') {
-            setRuns((prev) => [ev.run, ...prev])
-            void openRun(ev.run.id)
-          } else if (ev.type === 'error') setError(t([`lab.error.${ev.key}`, 'errors.generic']))
-        },
-        ctrl.signal,
-      )
+      for (const [i, set] of sets.entries()) {
+        const before = i * size
+        const now = sets.length > 1 ? `${i + 1}/${sets.length} · ${set.toUpperCase()}` : ''
+        setProgress({ done: before, total: size * sets.length, now })
+        let failed = false
+        await streamEvalRun(
+          { dataset_id: dataset.id, split, profile, detectors: set },
+          (ev) => {
+            if (ev.type === 'progress') setProgress({ done: before + ev.done, total: size * sets.length, now })
+            else if (ev.type === 'done') {
+              setRuns((prev) => [ev.run, ...prev])
+              void openRun(ev.run.id)
+            } else if (ev.type === 'error') {
+              failed = true
+              setError([`lab.error.${ev.key}`, 'errors.generic'])
+            }
+          },
+          ctrl.signal,
+        )
+        if (failed) break
+      }
     } catch (err) {
       showError(err)
     } finally {
@@ -170,18 +178,14 @@ export function LabScreen() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Beaker aria-hidden size={22} />
-          {t('lab.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('lab.intro')}</p>
+        <p className="text-sm text-muted">{t('lab.intro')}</p>
       </header>
 
       <div className="space-y-4 card p-5">
         {datasets === null ? (
-          <p className="text-sm text-muted">{t('lab.loading')}</p>
+          <Skeleton className="h-10" count={3} />
         ) : datasets.length === 0 ? (
           <p className="text-sm text-muted">{t('lab.noDatasets')}</p>
         ) : (
@@ -208,7 +212,7 @@ export function LabScreen() {
                   {SPLITS.map((s) => (
                     <label
                       key={s}
-                      className={`flex-1 cursor-pointer rounded px-2 py-1 text-center ${
+                      className={`flex-1 cursor-pointer rounded px-2 py-1 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                         split === s ? 'bg-accent text-accent-text' : 'hover:bg-surface-2'
                       }`}
                     >
@@ -274,7 +278,7 @@ export function LabScreen() {
                 return (
                   <label
                     key={d}
-                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs ${
+                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                       detectors === d
                         ? 'border-accent/60 bg-accent/15 font-semibold'
                         : 'border-border text-muted hover:bg-surface-2'
@@ -294,7 +298,7 @@ export function LabScreen() {
                 )
               })}
               {!s2Ready && <span className="text-xs text-warn">{t('lab.s2Missing')}</span>}
-              <span className="text-muted">· {t('lab.modeFilter')}</span>
+              <span className="text-muted">{t('lab.modeFilter')}</span>
             </fieldset>
 
             <div className="flex items-center gap-3">
@@ -308,15 +312,16 @@ export function LabScreen() {
                   {t('lab.stop')}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => void start()}
-                  disabled={!dataset || dataset.error !== null}
-                  className="btn-shine inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-accent-text disabled:opacity-50"
-                >
-                  <Play aria-hidden size={14} />
-                  {t('lab.run')}
-                </button>
+                <>
+                  <Button variant="primary" onClick={() => void start([detectors])} disabled={!dataset || dataset.error !== null}>
+                    <Play aria-hidden size={14} />
+                    {t('lab.run')}
+                  </Button>
+                  <Button onClick={() => setAsking(true)} disabled={!dataset || dataset.error !== null || !s2Ready}>
+                    <Layers aria-hidden size={14} />
+                    {t('lab.runAll')}
+                  </Button>
+                </>
               )}
               {progress && (
                 <div className="flex flex-1 items-center gap-3">
@@ -336,7 +341,7 @@ export function LabScreen() {
                     />
                   </div>
                   <span className="text-sm tabular-nums text-muted">
-                    {progress.done} / {progress.total}
+                    {progress.done} / {progress.total} {progress.now && `· ${progress.now}`}
                   </span>
                 </div>
               )}
@@ -345,10 +350,45 @@ export function LabScreen() {
         )}
         {error && (
           <p role="alert" className="text-sm text-danger">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
+
+      {dataset && (
+        <Ablation
+          runs={ablationRuns(runs, { datasetId: dataset.id, datasetVersion: dataset.version, split, profile })}
+          onOpen={(id) => void openRun(id)}
+        />
+      )}
+
+      <Modal
+        open={asking && dataset !== null && !running}
+        onClose={() => setAsking(false)}
+        title={t('lab.runAllTitle')}
+        footer={
+          <>
+            <Button data-autofocus onClick={() => setAsking(false)}>
+              {t('ui.cancel')}
+            </Button>
+            <Button variant="primary" disabled={!s2Ready} title={s2Ready ? undefined : t('lab.error.eval.s2_unavailable')} onClick={() => void start(ABLATION.filter((d) => withS3 || d !== 's1+s2+s3'))}>
+              {t('lab.run')}
+            </Button>
+          </>
+        }
+      >
+        <p>{t('lab.runAllBody', { split: t(`lab.split_${split}`), profile: t(`lab.profile_${profile}`) })}</p>
+        {split !== 'dev' && (
+          <p className="mt-3 flex items-start gap-2 rounded-md border border-warn-border bg-warn-bg px-3 py-2 text-warn-fg">
+            <TriangleAlert aria-hidden size={16} className="mt-0.5 shrink-0" />
+            {t('lab.runAllTest')}
+          </p>
+        )}
+        <label className="mt-3 flex items-center gap-2">
+          <input type="checkbox" checked={withS3} onChange={(e) => setWithS3(e.target.checked)} className="size-4 accent-(--accent)" />
+          {t('lab.runAllS3')}
+        </label>
+      </Modal>
 
       {report && (
         <ReportView
@@ -357,6 +397,8 @@ export function LabScreen() {
           onExport={(fmt) => void exportReport(fmt)}
         />
       )}
+
+      {report && <Compare report={report} runs={runs} />}
 
       {runs.length > 0 && (
         <History
@@ -475,7 +517,7 @@ function ReportView({
             <code title={meta.dataset_sha256}>{meta.dataset_sha256.slice(0, 12)}…</code>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onExport('html')}
@@ -500,6 +542,7 @@ function ReportView({
             <FileDown aria-hidden size={14} />
             JSON
           </button>
+          <PdfButton kind="lab" build={(r) => r.labReport(report, t, i18n.language)} />
         </div>
       </div>
       {exported && (

@@ -1,0 +1,64 @@
+# The checks of scripts/check.ps1, for every pull request to main.
+# `backend` and `frontend` are the required checks (docs/ARCHITECTURE.md §13.4).
+name: PR Check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: windows-latest # SPIA is a Windows application: window, notifications, Credential Manager
+    timeout-minutes: 20
+    env:
+      UV_NO_SYNC: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - id: tests
+        run: uv run pytest --tb=short -q --junitxml=pytest.xml
+      - name: Show the failed tests on the pull request
+        if: failure() && steps.tests.outcome == 'failure'
+        shell: uv run python {0}
+        run: |
+          import xml.etree.ElementTree as ET
+
+          for case in ET.parse("pytest.xml").iter("testcase"):
+              for bad in (*case.findall("failure"), *case.findall("error")):
+                  text = f"{bad.get('message')}\n{bad.text}"[-3000:].encode("ascii", "replace").decode()
+                  text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build # also checks the types

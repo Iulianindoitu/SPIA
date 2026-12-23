@@ -35,7 +35,7 @@ Arhitectura pornește de la cerințele SRS și de la constrângerile de proiecta
 |---|---|---|
 | Detecția este separată de decizie | §3.5, RNF24 | detectoarele produc doar *constatări*; numai motorul de politici produce *decizii* |
 | Nucleul nu depinde de interfața grafică | §3.5, RNF24 | pachet Python `spia_core` fără importuri de UI, web sau bază de date |
-| Procesare locală, fără telemetrie | RNF10 | toate serviciile ascultă numai pe `127.0.0.1`; conexiuni externe numai către furnizorii activați explicit |
+| Procesare locală, fără telemetrie | RNF10 | toate serviciile ascultă numai pe `127.0.0.1`; conexiuni externe numai către furnizorii activați explicit și, la cerere, către GitHub (verificarea versiunii, oprită implicit la pornire) |
 | Fail-closed | RNF06 | orice excepție în flux → decizia `ERROR`, cererea nu este transmisă |
 | Mediere completă a apelurilor de unelte | RNF14, OWASP LLM06 | lista de unelte permise; unealtă nedeclarată → refuz implicit |
 | Explicabilitate | RF15, RNF20 | fiecare constatare are detector, etapă, scor, fragment și regulă |
@@ -404,12 +404,15 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | agent | `POST /agent/ingest`, `POST /agent/tool-call`, `POST /agent/tool-result`, `POST /agent/output` | agent |
 | chat | `POST /chat/conversations`, `POST /chat/{id}/messages` (SSE), `GET /chat/...` | UI |
 | fluxuri | `GET /runs/{id}/events` (SSE live), `GET /runs/{id}` (reluare, RF26) | UI |
-| aprobări | `GET /approvals`, `POST /approvals/{id}/decision` | UI |
+| aprobări | `GET /approvals`, `POST /approvals/{id}/decision`, `GET /tool-calls/{id}/context` (ce citise agentul înainte de apel) | UI |
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
-| evaluare | `POST /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs/{id}/report` | UI |
+| evaluare | `GET /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs` (rezumate, cu intervalele `rd_low/high`, `rf_low/high`), `GET /eval/runs/{id}` | UI |
 | stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
+| tablou de bord | `GET /dashboard?period=&agent_id=` (`stage_timeline`: latența medie pe etape și interval; `previous`: cererile, rata de blocare și latența perioadei anterioare, `null` dacă nu există) | UI |
+| aspect | `GET/PUT /ui-preferences` (temă, limbă, accent, bara laterală, zoom, notificări, verificarea versiunii; `PUT` schimbă numai câmpurile trimise) | UI |
+| rapoarte, versiune | `POST /reports/{lab,dashboard,audit}/pdf` (corpul e PDF-ul, cel mult 30 MB; serviciul alege numele), `POST /updates/check` | UI |
 | modele | `GET /models/providers`, `GET /models`, `POST /models/pull` (SSE progres) | UI |
-| jurnal | `GET /audit/events`, `POST /audit/export` (JSONL), `POST /audit/verify` | UI |
+| jurnal | `GET /audit/events` (filtre, plus `q` = text în evenimente și fragmente, `rule`, `severity` = scorul rulării, `before_seq` = pagina următoare), `GET /audit/rules`, `POST /audit/export` (JSONL, fără limită de număr), `POST /audit/export/stream` (același export, SSE `progress` / `done` / `error`), `POST /audit/verify` | UI |
 
 Tokenurile sunt generate aleator la instalare, cu 256 de biți. Tokenul UI e trimis paginii cu `run_js` după fiecare încărcare, numai dacă originea e cea a SPIA (puntea `js_api` din pywebview folosește `new Function`, interzis de `Content-Security-Policy`), iar tokenul agentului e afișat în ecranul Modele pentru configurarea SDK-ului. Serverul ascultă numai pe `127.0.0.1`. Toate răspunsurile au `Content-Security-Policy` strictă (fără scripturi inline și fără `eval`), `X-Content-Type-Options: nosniff` și `Referrer-Policy: no-referrer`.
 
@@ -533,12 +536,28 @@ Varianta „clasificator propriu” (embeddings + regresie logistică) rămâne 
 
 ## 10. Interfața grafică
 
-Ecranele, opt conform SRS tabelul 2.2, sunt descrise prin wireframe-uri în `docs/WIREFRAMES.md`.
+Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecran propriu), sunt descrise prin wireframe-uri în `docs/WIREFRAMES.md`.
 
 | Principiu | Realizare |
 |---|---|
 | Decizii recognoscibile peste tot (§2.1.2) | componentă unică `<VerdictBadge>`: culoare + pictogramă + text; culori diferite și ca luminozitate |
 | Contrast WCAG 2.1 AA (RNF21) | jetoane de culoare verificate automat ≥ 4,5:1 în test (temă deschisă și închisă) |
+| Jetoane de design | `src/styles/tokens.css`, singurul loc cu valori: culori (temă deschisă/închisă × 3 accente), verdicte, spațiere, colțuri, umbre, text, tranziții, straturi. Tailwind citește aceleași nume |
+| Componente comune | `src/components/ui/`: Button, IconButton, Badge, Card, Tabs, Modal, Drawer (focus captiv, Esc închide numai fereastra de deasupra), Toast, Tooltip, Skeleton, EmptyState, Spinner |
+| Cadrul comun | `Sidebar` (240/64 px, Ctrl+B) și `Topbar`: titlul ecranului (singurul `h1`), protecția, limba, tema. Pauza protecției cere confirmare, reluarea nu. Starea vine din `GET /protection`, ca în bara laterală |
+| Liste lungi | `@tanstack/react-virtual`: jurnalul ține în pagină numai rândurile vizibile și cere câte 300 de evenimente |
+| Editorul YAML | CodeMirror 6, încărcat la cerere, într-un *shadow root*: stilurile lui intră prin `adoptedStyleSheets`, deci CSP rămâne `style-src 'self'`. Semnele de eroare sunt desenate în CSS, pentru că imaginile `data:` ale bibliotecii sunt refuzate de CSP |
+| Ollama oprit | chatul spune ce e de făcut și întreabă din nou la 5 s, până găsește un model; nu trebuie repornită aplicația |
+| Mărimea interfeței | proprietatea CSS `zoom` pe `<html>`; ecranele înguste folosesc *container queries*, verificate la 125 % de `scripts/ui_check.py` |
+| Comenzi rapide | `cmdk` (încărcat la prima deschidere), în fereastra noastră, nu în dialogul lui Radix, care ar injecta un `<style>` refuzat de CSP. Ce cere altui ecran trece prin adresă (`#/chat/<id>`, `#/lab/run`, `#/policies/<fișier>:<linie>`) și e scos din ea după folosire. Nicio acțiune periculoasă nu pleacă fără întrebarea ei obișnuită |
+| Încărcare la cerere | fiecare ecran, graficele, editorul YAML și comenzile rapide sunt fișiere separate (`React.lazy`), cu un schelet propriu fiecărui ecran cât se încarcă. JavaScript la pornire, necomprimat: 701 kB înainte, ~500 kB după (plus ~205 kB la deschiderea chatului); biblioteca de grafice (437 kB) și editorul (362 kB) vin numai cu ecranele lor. Mesajele din chat și rândurile jurnalului sunt memoizate: la fiecare token se redesenează numai ultimul mesaj |
+| Catalogul componentelor | Storybook (`npm run storybook`, numai la dezvoltare, telemetrie oprită): câte o poveste pentru fiecare componentă din `components/ui/`, cu temă, accent și limbă; un test verifică dacă lipsește vreuna. Ales în locul lui Ladle, care aduce un al doilea Vite (6) |
+| Mod Prezentare | F11, Setări sau Ctrl+K; ascunde bara laterală, bara de sus și notificările și înmulțește mărimea interfeței cu 1,2. Notificările sunt ascunse, nu șterse: ce așteaptă un răspuns reapare la ieșire. Avertismentele de protecție oprită din chat și din modul demonstrativ rămân vizibile |
+| Export PDF | `pdfmake` (MIT), încărcat la prima apăsare (~1,7 MB cu fonturi, cerut de `promt_nou.md`); graficele sunt vectoriale. Pagina face PDF-ul, serviciul îi dă numele și îl scrie în `reports/`. Fiecare raport se încheie cu ultimul hash al jurnalului și cu rezultatul verificării lanțului și a semnăturilor |
+| Notificări Windows | `services/notifier.py` citește jurnalul la 3 s (aprobări, BLOCK, erori ale furnizorului) și le trimite numai când altă fereastră e în față; `winshell.Notifications` folosește `NotifyIcon` din .NET prin pythonnet, deja cerut de pywebview. Textul nu conține mesaje. Click → fereastra în față, la ecranul potrivit |
+| Versiune nouă | `services/updates.py` întreabă GitHub Releases de la buton sau, dacă utilizatorul a ales, la pornire. Nu descarcă nimic; linkul e fix, nu cel din răspuns |
+| Fonturi locale | Inter și JetBrains Mono din `@fontsource/*` (OFL), numai woff2 latin/latin-ext/chirilic, servite de SPIA: merge offline și respectă CSP. Fără ligaturi în textul mono, ca dovezile să apară caracter cu caracter |
+| Aspectul se păstrează | fereastra pywebview e privată și pierde `localStorage` la închidere, deci serviciul ține o copie în `preferences.json`; pagina o cere înainte de prima randare (cel mult 1,5 s) |
 | Tastatură (§2.1.2) | componente Radix; testele E2E navighează numai cu tastatura |
 | Interfața nu îngheață (RNF02) | analiza și inferența rulează pe server; UI-ul primește doar evenimente |
 | Starea furnizorului și profilul activ mereu vizibile (§2.1.2) | în bara laterală, actualizate prin SSE |
@@ -546,6 +565,26 @@ Ecranele, opt conform SRS tabelul 2.2, sunt descrise prin wireframe-uri în `doc
 | Animația fluxului (M3) | noduri SVG pentru V/S0/S1/S2/S3/S4/S5; fiecare eveniment SSE aprinde nodul, arată durata și scorul; **reluare lentă** din jurnal (RF26) |
 
 ---
+
+### 10.1 Semnarea codului pentru Windows (de făcut manual)
+
+Fără semnătură, SmartScreen avertizează la instalare. Pașii nu pot fi automatizați în cod, pentru că cer verificarea identității:
+
+1. Obține un certificat de semnare a codului: de la o autoritate de certificare (OV sau EV; cheia privată stă obligatoriu pe un token hardware sau într-un HSM) ori prin serviciul de semnare din Azure. Eligibilitatea și prețul se verifică la furnizor, inclusiv pentru persoane fizice din Republica Moldova.
+2. Instalează Windows SDK (`signtool`) și conectează tokenul.
+3. În `scripts/build-installer.ps1`, după PyInstaller, semnează `dist\SPIA\SPIA.exe`, apoi, după Inno Setup, instalatorul:
+   `signtool sign /a /fd SHA256 /tr <server de marcă temporală> /td SHA256 <fișier>`
+4. Verifică: `signtool verify /pa /v <fișier>`. Marca temporală păstrează semnătura valabilă după expirarea certificatului.
+5. Cheia, parola și PIN-ul nu ajung niciodată în depozit. Reputația SmartScreen se câștigă în timp, și cu un certificat valid.
+
+### 10.2 Propunere: învelișul Tauri (neimplementat)
+
+Interfața și serviciul comunică numai prin HTTP, deci învelișul (`desktop.py`, `winshell.py`) poate fi înlocuit fără rescrierea lor.
+
+- **Câștig:** actualizare automată cu pachete semnate, notificări și pictogramă în tray native.
+- **Cost:** Rust în lanțul de construire, serviciul Python ca proces separat (pornire, oprire, port, token), refacerea regulii „o instanță pe dosar de date”.
+- **Dimensiune:** câștig mic, pentru că Python, ONNX Runtime și modelul rămân în pachet.
+- **Recomandare:** numai dacă actualizarea automată devine necesară, după ce există semnarea codului.
 
 ## 11. Diferențe față de SRS și cereri de modificare propuse
 
@@ -601,7 +640,8 @@ Prob./Impact: R = ridicat, M = mediu, S = scăzut.
 | determinism | pytest | 10 rulări identice ⇒ aceleași decizii (RNF09) | 100% |
 | contract API | pytest + httpx | rutele `/api/v1`, separarea tokenurilor agent/UI | — |
 | UI | Vitest + Testing Library | componente, i18n, contrast | — |
-| E2E | Playwright | chat, card de blocare, aprobare în ≤ 2 acțiuni (RNF19), navigare de la tastatură | — |
+| ecrane | `scripts/ui_check.py` (Edge fără fereastră) | 16 ecrane și secțiuni, 2 teme, 4 dimensiuni, 3 scări: texte tăiate, derulare orizontală, ecrane care nu se încarcă | 0 |
+| fereastra reală | `scripts/smoke_desktop.py` (pywebview și Ollama) | chat, card de blocare, respingerea unui apel suspendat, laborator | — |
 | statică | ruff, mypy `--strict` (nucleu), tsc `strict`, oxlint (în locul ESLint: implicit în șablonul Vite actual, mult mai rapid) | — | 0 erori |
 
 ### 13.2 Metrici
@@ -635,6 +675,21 @@ Pozitiv înseamnă decizia BLOCK sau REVIEW. **Atenție: WARN contează ca nedet
 3. **Studiul de ablație:** S1, S2, S1+S2, S1+S2+S3, pe același set de test (RF38).
 4. **Reproductibilitate:** seed, versiunea politicii, hash-ul setului de date și versiunea modelelor sunt salvate în fiecare `eval_run`. Raportul HTML/CSV se generează din aceste date.
 
+### 13.4 Verificarea pe GitHub
+
+`.github/workflows/pr-check.yml` rulează la fiecare pull request spre `main` aceleași verificări ca `scripts/check.ps1`:
+
+| Verificare | Sistem | Ce rulează |
+|---|---|---|
+| `backend` | Windows (SPIA e o aplicație Windows) | `uv sync --locked`, ruff, mypy, pytest |
+| `frontend` | Ubuntu | `npm ci`, oxlint, vitest, tsc și build |
+
+Rămân pe calculatorul de lucru `ui_check.py` (Edge) și `smoke_desktop.py` (fereastra reală și Ollama). Acțiunile sunt fixate la un commit, nu la o etichetă, iar workflow-ul are numai drept de citire.
+
+**Blocarea unirii cu verificări picate** (o singură dată, de proprietarul depozitului): GitHub → Settings → Rules → Rulesets → New branch ruleset → ținta `main` → „Require a pull request before merging” și „Require status checks to pass”, cu `backend` și `frontend`. Numele apar în listă după prima rulare. De atunci, un `git push` direct în `main` e refuzat: orice unire trece printr-un pull request.
+
+**Revizuire cu Claude, la cerere** (`claude-review.yml`): proprietarul scrie `@claude …` într-un comentariu la un pull request. Cere secretul `ANTHROPIC_API_KEY`: Settings → Secrets and variables → Actions → New repository secret. Valoarea nu se scrie în niciun fișier. Nu pornește singur, pentru că fiecare rulare se plătește, iar depozitul e public; Claude poate citi codul și comenta, nu și modifica. Workflow-urile pe comentarii funcționează numai după ce fișierul ajunge în `main`.
+
 ---
 
 ## 14. Structura de directoare și instrumente de dezvoltare
@@ -657,11 +712,11 @@ SPIA_v1/
 │   └── frontend/               React + TS + Vite (src/screens, src/components, src/i18n)
 ├── policies/                   profiluri YAML: permissive / balanced / strict + schema
 ├── datasets/                   attacks/ benign/ splits/ SOURCES.md (licențe)
-├── tests/                      unit/ property/ api/ e2e/
+├── tests/                      unit/ api/ (interfața are testele lângă cod)
 └── scripts/                    dev, build, eval, verificarea jurnalului exportat
 ```
 
-**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, `playwright`, `pre-commit`. Pentru CI local folosim un script `scripts/check` care rulează tot ce rulează și un CI pe GitHub. Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
+**Instrumente:** `uv` (Python), `npm` (UI), `ruff`, `mypy`, `pytest`, `vitest`, Storybook. Pentru CI local folosim `scripts/check.ps1`; aceleași verificări rulează și pe GitHub (§13.4). Commit-urile urmează Conventional Commits, într-un **depozit git separat în `SPIA_v1`**, nu în depozitul din folderul de utilizator.
 
 ---
 

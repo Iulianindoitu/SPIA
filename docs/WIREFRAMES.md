@@ -1,12 +1,39 @@
-# SPIA — Wireframe-uri ASCII (Etapa 0)
+# SPIA — Wireframe-uri ASCII
 
-> Versiune 0.1 · 2026-12-05 · **în așteptarea aprobării**
-> Opt ecrane, conform SRS tabelul 2.2. Cadrul comun (bara laterală) e prezentat o singură dată.
+> Versiune 2.0 · 2026-12-23 · **schițele urmează interfața din `v2.0.0-ui-redesign`**; unde scrie „Schița inițială”, e varianta din Etapa 0 (2026-12-05), păstrată pentru comparație.
+> Nouă ecrane: cele opt din SRS, tabelul 2.2, și Jurnalul. Cadrul comun (bara laterală) e prezentat o singură dată.
 > Insignele de decizie au mereu **pictogramă + text + culoare**: `✓ ALLOW` verde · `! WARN` galben · `⛔ BLOCK` roșu · `⏸ REVIEW` violet · `✕ ERROR` gri.
 
 ---
 
 ## 0. Cadrul comun
+
+**Varianta în vigoare (2026-12-22, etapa UI 2).** Schița inițială e păstrată mai jos.
+
+```
+ 240 px (Ctrl+B)                                                        restrânsă: 64 px
+┌──────────────────┬───────────────────────────────────────────────────┐   ┌────┬─────
+│ ◆ SPIA           │ [◧] Flux        (⛨ Protecție: ON) [RO|EN] [☾]    │   │ ◆  │ [◨]
+│                  ├───────────────────────────────────────────────────┤   │ 💬 │
+│ 💬 Chat          │ (banda modului demonstrativ, dacă e pornit)       │   │ ⑂  │
+│ ⑂  Flux          │                                                   │   │ ▦  │
+│ ▦  Tablou de bord│      conținut: cel mult 1200 px, centrat,         │   │ ✓² │ ◄─ insigna
+│ ✓  Aprobări  (2) │      derulare proprie                             │   │ ⛨  │
+│ ⛨  Politici      │                                                   │   │ ⚗  │
+│ ⚗  Laborator     │                                                   │   │ …  │
+│ ◎  Modele        │                                                   │   │    │
+│ ≡  Jurnal        │                                                   │   │    │
+│ ⚙  Setări        │                                                   │   │    │
+│ [⛨ Protecție    ]│                                                   │   │[⛨] │
+│ [   activă    › ]│                                                   │   │    │
+│ (● Ollama: activ)│ ◄── indicație: modelul din memorie, latența       │   │(●) │
+└──────────────────┴───────────────────────────────────────────────────┘   └────┴─────
+
+ Protecție: ON │ ON, redusă │ PAUZĂ (chat) │ OPRITĂ (mod demonstrativ) │ necunoscută
+ clic: ON → confirmare → PAUZĂ;  PAUZĂ → ON imediat;  OPRITĂ → Politici
+```
+
+Schița inițială (Etapa 0):
 
 ```
 ┌──────────────────┬──────────────────────────────────────────────────────────────┐
@@ -32,6 +59,31 @@
 ---
 
 ## 1. Chat protejat (RF25, CM-03)
+
+**Varianta în vigoare (2026-12-22, etapa UI 3.1).** Schița inițială e păstrată mai jos.
+
+```
+┌ Conversații ────┬ Titlul conversației ───────────────── Model [gemma4 ▾] ┐
+│ [+ Conversație] │                         ┌───────────────────────────┐  │
+│ ▌Raport…    [🗑]│                         │ mesajul meu (accent pal)  │  │
+│  Contract       │                         └───────────────────────────┘  │
+│                 │       ┌ ⛔ BLOCK · injectare directă · scor 0.90 [⌃] ┐ │
+│                 │       │ de ce · detector · regulă · „fragment”        │ │
+│                 │       │ politică balanced-4       [Toate detaliile]──┼─┼─► sertar
+│                 │       └───────────────────────────────────────────────┘ │
+│                 │ 🤖 ┌───────────────────────────┐                        │
+│                 │    │ răspunsul, scris treptat ▌│                        │
+│                 │    │        42 tokeni · 1.4 s ⧉│ ◄─ copiază             │
+│                 │    └───────────────────────────┘                        │
+│                 │       notă a aplicației, centrată, cursivă              │
+│                 ├─────────────────────────────────────────────────────────┤
+│                 │ (⛨ Protecție: ON)  S0 → S1 → S2 → S3 → S4 → S5         │
+│                 │ [📎][💉] [ mesaj, crește până la 8 rânduri ] [ Trimite ]│
+└─────────────────┴─────────────────────────────────────────────────────────┘
+ Un document poate fi lăsat oriunde peste conversație. O etapă inactivă e tăiată.
+```
+
+Schița inițială (Etapa 0):
 
 ```
 ┌ Conversații ─────────┬─ Analiză factură ─────────────────────────────────────────┐
@@ -62,6 +114,28 @@ Cu protecția OFF apare o bandă galbenă: „Protecție dezactivată — mod um
 
 ## 2. Vizualizarea fluxului (RF26, M3)
 
+**Varianta în vigoare (2026-12-22, etapa UI 3.2).** Schița inițială e păstrată mai jos.
+
+```
+┌ Rulări recente (●Live) ┬ Pasul 4 din 7: S1 · stage        ⏮ ◀ ⏸ ▶ ⏭ [1× ▾] ┐
+│ ⛔ BLOCK  19 ms        │ ───────────●───────────────────  (glisor)           │
+│ utilizator · chat      ├──────────────────────────────────┬──────────────────┤
+│ ✓ ALLOW   17 ms        │ (▽) Intrare              primit ▷│ ⛔ BLOCK · Blocat │
+│ …                      │  │                               │ scor · durată    │
+│                        │ (✓) V   < 0.01 ms      ✓ curat  ▷│ politică · id    │
+│                        │  │                               │ constatările     │
+│                        │ (✎) S0  0.30 ms        ✓ curat  ▷│                  │
+│                        │  ● ◄ pachet, în timpul redării   │                  │
+│                        │ (≡) S1  0.13 ms   ! 2 constatări▷│ ◄ ▷ redă de aici │
+│                        │  │                               │                  │
+│                        │ (⌬) S2 → S4 → [S3] → Acțiune → [S5]                 │
+└────────────────────────┴──────────────────────────────────┴──────────────────┘
+ clic pe o etapă → sertar: constatări, ora, durata, evenimentul complet, SHA-256
+ [S3] și [S5] apar numai când rularea le-a folosit;  #/flow/<id> deschide o rulare
+```
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Flux ── rulare 7f3c…  [ Live ● ]  [ Reluare ▶ ]  Viteză: [0,25× ▾]  ⏮ ◀ ▶ ⏭ ────────┐
 │                                                                                     │
@@ -85,6 +159,26 @@ Cu protecția OFF apare o bandă galbenă: „Protecție dezactivată — mod um
 ---
 
 ## 3. Tablou de bord (RF27, M4)
+
+**Varianta în vigoare (2026-12-22, etapa UI 3.3).** Schița inițială e păstrată mai jos.
+
+```
+ intro                              [24 de ore | 7 zile | 30 de zile | tot]  [Toți agenții ▾]
+┌ Cereri analizate ┐ ┌ Rata de blocare ─┐ ┌ Latență medie ───┐ ┌ Regula cea mai frecventă ┐
+│ 1 284            │ │ 7,4 %            │ │ 52 ms · p95 118  │ │ override-instructions    │
+│ ↑ +12 % față de… │ │ ↓ -1,2 puncte    │ │ ↓ -8 % (verde)   │ │ declanșări: 38           │
+└──────────────────┘ └──────────────────┘ └──────────────────┘ └──────────────────────────┘
+┌ Latența medie pe etape, în timp (scară log) ──┐ ┌ Distribuția deciziilor ┐
+│ linii S0…S5, legendă, ▸ Tabelul valorilor     │ │ inel + număr și %      │
+└───────────────────────────────────────────────┘ └────────────────────────┘
+┌ Decizii în timp (bare suprapuse, ▸ Tabelul valorilor) ─────────────────────┐
+└────────────────────────────────────────────────────────────────────────────┘
+┌ Latența medie pe etapă ┐ ┌ Categorii detectate ┐ ┌ Top 10 reguli (bare) ┐
+```
+
+Fără perioadă anterioară (sau la „tot”) variația nu apare. Numai latența e colorată: mai mică e mai bine.
+
+Schița inițială (Etapa 0):
 
 ```
 ┌ Tablou de bord ── Perioadă: [ Ultimele 7 zile ▾ ]  Agent: [ Toți ▾ ]  Profil: [ Toate ▾ ] [⤓ CSV] ┐
@@ -111,6 +205,30 @@ Fără date: fiecare card arată „Date insuficiente” (RF27).
 
 ## 4. Coada de aprobare (RF28, RNF19: cel mult 2 acțiuni)
 
+**Varianta în vigoare (2026-12-23, etapa UI 3.4).** Schița inițială e păstrată mai jos.
+
+```
+ [ În așteptare (2) ]  [ Decizii recente ]
+ ─────────────────────
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ [■] send_email  (comunicare externă) (⏸ REVIEW)  agent: demo      acum 2 min.  │
+│  • Unealtă de tip „comunicare externă” cu un context cu conținut extern.       │
+│  ▾ Argumentele apelului      { "to": [ … ], "subject": "Oferta" }  (colorat)   │
+│  ▸ Ce citise agentul înainte (1)   → sursă · decizie · scor · Vezi în Flux     │
+│  ◷ Expiră la 09:12: apoi e respins automat.                                    │
+│  [ comentariu…                              ]   [ ✓ Aprobă ]   [ ✕ Respinge ]  │
+└────────────────────────────────────────────────────────────────────────────────┘
+ ┌ lipită jos, când e bifat cel puțin un apel ─────────────────────────────────┐
+ │ Selectate: 2      Selectează tot  Golește   [Aprobă selectate (2)] [Respinge…]│
+ └──────────────────────────────────────────────────────────────────────────────┘
+ Aprobă: un clic.  Respinge: clic + confirmare.  În grup: mereu cu confirmare.
+```
+
+În locul ultimelor două mesaje din conversație apare **proveniența contextului**: agenții nu au
+conversații în SPIA, iar textul citit de ei nu se păstrează, numai sursa, decizia și amprenta lui.
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Aprobări ── 2 în așteptare ──────────────────────────────────────── [ Istoric ] ┐
 │                                                                                │
@@ -133,6 +251,28 @@ Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatu
 ---
 
 ## 5. Politici (RF12, RF14, RF29, RF46)
+
+**Varianta în vigoare (2026-12-23, etapa UI 3.5).** Schița inițială e păstrată mai jos.
+
+```
+ Profiluri: [Permisiv] [Echilibrat ✓] [Strict]
+┌ Decizia pentru apelurile de unelte (culoarea celulei = decizia) ─────────────┐
+│                  curat          cu conținut extern      suspect              │
+│ citire          (✓ ALLOW)          (✓ ALLOW)           (⏸ REVIEW)            │
+│ scriere         (✓ ALLOW)          (⏸ REVIEW)          (⛔ BLOCK)            │
+│ com. externă    (✓ ALLOW)          (⏸ REVIEW) ◄─ indicație: ce înseamnă,     │
+│                                                  ce unelte intră aici        │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Editorul de politici ────────────────────────────────────────────────────────┐
+│ [ balanced.yaml ▾ ]  modificări nesalvate    [↺ Anulează] [Validează] [Salvează]│
+│  1 │ version: balanced-4            ← CodeMirror 6, culori YAML               │
+│ ●9 │     warn: abc                  ← eroarea, la linia ei, în timp ce scrii  │
+│ ✓ Valid pentru toate profilurile: permissive, balanced, strict               │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Salvează → fereastră cu diferențele (− vechi / + nou) → [Salvează acum]
+```
+
+Schița inițială (Etapa 0):
 
 ```
 ┌ Politici ── activă: balanced v3 (2026-12-05 14:02) ──────────────────────────────────┐
@@ -161,46 +301,51 @@ Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatu
 
 ```
 ┌ Laborator ───────────────────────────────────────────────────────────────────────────┐
-│ Set: [ spia-core-v1 (test) ▾ ]  612 atacuri · 540 benigne · 3 excluse (vezi motivul) │
-│ Mod: (•) Numai filtrul   ( ) Atac asupra agentului (ON vs OFF, canary)              │
-│ Configurație: [ balanced v3 ▾ ]   Detectoare: [■ S1] [■ S2] [ ] S3   Seed: 42          │
-│ [ ▶ Rulează ]  ████████████████░░░░░░  71 %  (818 / 1152)                             │
-│──────────────────────────────────────────────────────────────────────────────────────│
-│ Rd  92,6 %  [IC95 90,3–94,4]  ✓ ≥ 90 %      Rf  2,4 %  [IC95 1,4–4,1]  ✓ < 5 %       │
-│ Latență  medie 54 ms · p95 121 ms ✓         ASR  ON 3,1 %  ·  OFF 47,8 %              │
-│                                                                                      │
-│ Matrice de confuzie      │ Pe categorii           Rd     │ Pe limbă    Rd     Rf     │
-│            pred+  pred−  │ directă              97,1 %   │ RO        89,2 %  3,1 %   │
-│  atac       567    45    │ indirectă            90,4 %   │ EN        95,0 %  1,8 %   │
-│  benign      13   527    │ ofuscare             84,0 %   │ RU        90,7 %  2,6 %   │
-│──────────────────────────────────────────────────────────────────────────────────────│
-│ [ Compară cu altă rulare ]  [ ⤓ HTML ]  [ ⤓ CSV ]  [ Ratări (45) ▸ ]                 │
+│ Set: [ spia-core-v1 ▾ ]     Partea: [ dev | test | tot setul ]    Politica: [ … ▾ ]  │
+│ 127 atacuri · 117 benigne · dev 104 · test 140                                       │
+│ Detectoare: (S1+S2) (S1) (S2) (S1+S2+S3, lent)                                       │
+│ [ ▷ Rulează ]  [ ≡ Toate configurațiile… ]   ███████░░░  150/312 · 2/3 · S2  [Oprește]│
+├ Ce aduce fiecare strat (ablație) ────────────────────────────────────────────────────┤
+│ Rata de detecție (Rd)  ținta ≥ 90 %       │ Rata alarmelor false (Rf)  ținta < 5 %   │
+│ S1       ███████|──|──        ┊    xx %   │ S1       |──────┊──|              xx %   │
+│ S2       █████████|──|──      ┊    xx %   │ S2       |──────┊──|              xx %   │
+│ S1+S2    ███████████|──|──    ┊    xx %   │ S1+S2    |──────┊──|              xx %   │
+│  |──| = IC 95 % (Wilson)   ┊ = ținta      │  scară proprie, 0–10 % sau mai mult      │
+│ tabel: configurație · Rd [IC] · Rf [IC] · latență · → deschide rularea               │
+├ Rezultat ────────────────────────────────────────────────────────────────────────────┤
+│ Rd, Rf, latență · confuzie · pe categorii · pe limbi · ratări · [HTML] [CSV] [JSON]  │
+├ Compară cu altă rulare: [ alege… ▾ ] ────────────────────────────────────────────────┤
+│              deschisă   aleasă   diferența                                           │
+│ Rd / Rf / latență …               ▲ mai bine / ▼ mai rău                             │
+│ Scenarii cu alt rezultat: N  (id · verdict → verdict)                                │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-*Cifrele din wireframe sunt ilustrative, nu rezultate.*
+*„Toate configurațiile” cere confirmare și avertizează când partea nu este `dev`. S3 se adaugă
+numai la cerere. Se compară în grafic numai rulări complete cu același set, aceeași parte și
+aceeași versiune de politică.*
 
 ---
 
 ## 7. Modele și agenți (RF31–RF33, RNF12)
 
 ```
-┌ Modele și agenți ───────────────────────────────────────────────────────────────────┐
-│ Furnizori                                                                          │
-│  ● Ollama        http://127.0.0.1:11434     activ · v0.40     [ Testează ]         │
-│  ○ Gemini        compatibil OpenAI          cheie: ••••• (Credential Manager) [✎] │
-│  ○ OpenAI        neconfigurat                                  [ + Adaugă ]        │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Modele Ollama instalate                       │ Roluri                              │
-│  qwen3.6:35b     23 GB   ✓ instalat           │ Agent de chat:   [ qwen3.6:35b ▾ ]  │
-│  qwen3.8:27b     18 GB   [ ⤓ Descarcă ]       │ Judecător S3:    [ qwen3.6:35b ▾ ]  │
-│  ⤓ qwen3.8:27b  ███████░░░ 64 %  12 MB/s      │ Clasificator S2: [ PG2-22M ▾ ]      │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Integrare SDK:  pip install spia-sdk                                               │
-│  SPIA_URL=http://127.0.0.1:8765   SPIA_TOKEN=•••••••• [ Copiază ] [ Regenerează ]  │
-│  [ Ghid de integrare (5 pași) ▸ ]                                                   │
+┌ Modele și agenți ──────────────────────────────────────────────────── [⟳ Reîncarcă] ┐
+│ Furnizori                                                                           │
+│  Ollama   http://127.0.0.1:11434   ● activ   versiunea 0.40.25   10 ms              │
+│  (oprit: explicația și ce e de făcut)                                               │
+├ Modele Ollama instalate ────────────────────────────────────────────────────────────┤
+│  Model               Parametri   Cuantizare   Dimensiune   Actualizat               │
+│  gemma4:12b-it-qat   11.9B       Q4_0         7,2 GB       05.12.2026               │
+├ Clasificatorul S2 ──────────────────────────────────────────────────────────────────┤
+│  ✓ activ   model @ versiune · licență · mărime · fire de procesor                   │
+│  (lipsește: descărcare, cu verificare SHA-256)                                      │
+├ Furnizori externi (compatibili OpenAI) ─────────────────────────────────────────────┤
+│  ! mesajele pleacă de pe calculator; cheia stă în Windows Credential Manager        │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+*Modelul de chat se alege în Chat, iar conectarea SDK-ului e în Politici.*
 
 ---
 
@@ -208,30 +353,103 @@ Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatu
 
 ```
 ┌ Setări ─────────────────────────────────────────────────────────────────────────────┐
-│ [ General ]  [ Jurnal de audit ]  [ Confidențialitate ]  [ Despre ]                │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Jurnal de audit                                                                    │
-│  Căutare: [ text…        ]  Perioadă [7 zile ▾]  Decizie [Toate ▾]  Detector [▾]   │
-│  ┌──────────────────────┬────────┬────────┬───────────────┬──────────┐             │
-│  │ timp (UTC)           │ etapă  │ decizie│ sursă         │ durată   │             │
-│  │ 2026-12-05 14:03:12  │ S4     │ ⛔ BLOCK│ document      │ 58 ms    │             │
-│  │ 2026-12-05 14:02:57  │ S4     │ ✓ ALLOW│ utilizator    │ 31 ms    │             │
-│  └──────────────────────┴────────┴────────┴───────────────┴──────────┘             │
-│  Integritate: ✓ lanț verificat (48 211 evenimente, ancoră 2026-11-05)  [ Verifică ] │
-│  [ ⤓ Export JSON Lines ]                                                           │
-│  Păstrare: [ 30 ] zile   Prag spațiu: [ 2 GB ]   Ocupat: 214 MB                    │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ General: Limbă [ Română ▾ ]  Temă [ Sistem ▾ ]  Port SPIA [ 8765 ]                 │
-│ Confidențialitate: [■] mascare date personale  [ Șterge istoricul conversațiilor ] │
+│┃ General          │ Aspect                                                          │
+││ Furnizori AI     │  Limbă              (Română) (English)                          │
+││ Politici         │  Temă               (☀ Deschisă) (☾ Închisă)                    │
+││ Audit            │  Culoare de accent  (✓● Albastru) (● Turcoaz) (● Indigo)        │
+││ Integritate      │  Mărimea interfeței (90 %) (100 %) (110 %) (125 %)              │
+││ Scurtături       │  Notificări Windows (Pornit) (Oprit)                            │
+││ Despre           │ Mod Prezentare · Ghidul de pornire · Studii · Resurse           │
 └─────────────────────────────────────────────────────────────────────────────────────┘
+  Loc îngust (zoom mare): secțiunile trec pe rânduri, deasupra conținutului.
+
+┌ Integritate jurnal ─────────────────────────────────────────────────────────────────┐
+│ ( ✓ ) Lanțul e valid                                        [ Verifică lanțul ]     │
+│ ( ✗ ) Jurnalul a fost modificat                             [ Verifică lanțul ]     │
+│       #4  … S1 · stage                                                              │
+│     ✗ #5  … S4 · decision      ← evidențiat; clic = detaliile evenimentului         │
+│       #6  … S4 · stage                                                              │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+┌ Jurnalul de audit ──────────────────────────────────────────────────────────────────┐
+│ 48 211 evenimente · ~214 MB · se păstrează 30 de zile        [ Aplică retenția ]    │
+│ [🔍 Caută în evenimente și fragmente…] [24 de ore ▾ | interval: de la – până la]    │
+│ [Decizie ▾] [Etapă ▾] [Severitate ▾] [Regulă ▾] [Detector ▾] [Sursă ▾] [✕ Șterge]   │
+│ primele 300 evenimente ⟳            ▓▓▓░░ [ Verifică lanțul ] [ Export JSONL ]      │
+│  #      ora                   etapă  tip        detalii                             │
+│  48211  23.12.2026, 09:32:24  S4     decision   {"verdict":"BLOCK",…}   ┐ clic pe    │
+│  48210  23.12.2026, 09:32:24  S1     stage      {"findings":2,…}        ┘ rând       │
+└──────────────────────────────────────────────┬──────────────────────────────────────┤
+                                               │ Evenimentul #48211: oră, etapă, hash,│
+                                               │ conținut, decizie, constatări,       │
+                                               │ „Vezi în Flux”                       │
+                                               └──────────────────────────────────────┘
 ```
+
+*Severitatea este scorul rulării: mică < 0,4 ≤ medie < 0,7 ≤ mare. În pagină există numai rândurile
+vizibile; restul se cere pe pagini de 300, la derulare.*
 
 ---
 
 ## 9. Prima pornire (onboarding, 3 pași)
 
 ```
- ① Verificare Ollama   ● găsit / ✕ lipsă → link de instalare + [ Reîncearcă ]
- ② Model de chat       qwen3.6:35b  [ Descarcă ]  sau alege un model instalat
- ③ Profil de politică  (•) Echilibrat (recomandat)   → [ Începe ]  + scenariu demo încărcat
+ [1. Bun venit] [2. Furnizorul] [3. Protecția]
+
+ ① Bun venit    S0 → S1 → S2 / S3 → S4 → S5, fiecare cu ce face
+ ② Furnizorul   ● Ollama găsit / ✕ lipsă → link + [ Reîncearcă ]
+                (•) model instalat   ( ) alt model [ Descarcă ] ▓▓▓░ 60 %
+                ▸ Opțional: un furnizor extern, cu cheie
+ ③ Protecția    ( ) Permisivă (•) Echilibrată ( ) Strictă
+                ce face profilul: praguri, trimiterea de date în afară
+
+ Sari peste                                  [ Înapoi ] [ Continuă ]
+```
+
+---
+
+## 10. Comenzi rapide (Ctrl+K) și scurtături (?)
+
+```
+        ┌──────────────────────────────────────────────────────┐
+        │ 🔍 Caută un ecran, o acțiune, o conversație, o regulă…│
+        ├──────────────────────────────────────────────────────┤
+        │ Mergi la                                             │
+        │ ▌▢ Chat                                       Ctrl+1 │
+        │  ▢ Flux                                       Ctrl+2 │
+        │ Acțiuni                                              │
+        │  ▢ Pornește / oprește protecția chatului             │
+        │  ▢ Verifică lanțul HMAC                              │
+        │ Conversații recente (5)                              │
+        │ Reguli și politici                                   │
+        │  ▢ override-instructions             rules/core.yaml │
+        └──────────────────────────────────────────────────────┘
+   ↑ ↓ alege · Enter execută · Esc închide; se caută și fără diacritice
+```
+
+---
+
+## 11. Mod Prezentare (F11)
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  ecranul, fără bara laterală și bara de sus, text +20 %   │
+│                                                          │
+├──────────────────────────────────────────────────────────┤
+│                               Ieși din prezentare (Esc)  │
+└──────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 12. Raport PDF (Laborator, Tablou de bord, Jurnal)
+
+```
+ ⛨ Titlu                       data
+ perioada / setul / filtrele
+ ┌ cifre ┬ cheie ┬ ───── ┐
+ grafic
+ tabele
+ ┌ Starea jurnalului: lanț, semnături, #seq · SHA-256 … ┐
+ SPIA · titlu                                       1 / 2
 ```

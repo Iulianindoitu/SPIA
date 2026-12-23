@@ -1,54 +1,9 @@
 @import 'tailwindcss';
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+@import './styles/ui.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-/* Semantic design tokens. Text/background pairs are chosen for WCAG 2.1 AA (>= 4.5:1, RNF21);
-   checked by src/test/contrast.test.ts, tinted backgrounds included. */
-:root {
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --surface-2: #eef0f4;
-  --border: #d9dde5;
-  --text: #161a22;
-  --muted: #4b5363;
-  --accent: #3049c9;
-  --accent-text: #ffffff;
-  --ok: #156534;
-  --warn: #7f5300;
-  --caution: #9a4500;
-  --danger: #b42318;
-  --review: #6b3fb8;
-  --neutral: #4b5363;
-  /* Chart fills (dataviz validator, 2026-12-07: all checks pass in both modes; the light
-     yellow is under 3:1, so charts using it always ship a legend and a table view). */
-  --viz-allow: #257de0;
-  --viz-warn: #f2a600;
-  --viz-review: #6a4ce2;
-  --viz-stop: #dc3c3d;
-  --viz-series: #257de0;
-}
-
-.dark {
-  --bg: #0f1218;
-  --surface: #161a22;
-  --surface-2: #1e2430;
-  --border: #2b3240;
-  --text: #e8ebf1;
-  --muted: #a3acbd;
-  --accent: #8ea2ff;
-  --accent-text: #0f1218;
-  --ok: #5fd08a;
-  --warn: #f2c14e;
-  --caution: #ff9f5a;
-  --danger: #ff8a80;
-  --review: #c3a5ff;
-  --neutral: #a3acbd;
-  --viz-allow: #338ced;
-  --viz-warn: #d28e05;
-  --viz-review: #9887ef;
-  --viz-stop: #eb6263;
-  --viz-series: #338ced;
-}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -65,7 +20,24 @@
   --color-danger: var(--danger);
   --color-review: var(--review);
   --color-neutral: var(--neutral);
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-allow-bg: var(--allow-bg);
+  --color-allow-fg: var(--allow-fg);
+  --color-allow-border: var(--allow-border);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-border: var(--warn-border);
+  --color-block-bg: var(--block-bg);
+  --color-block-fg: var(--block-fg);
+  --color-block-border: var(--block-border);
+  --color-review-bg: var(--review-bg);
+  --color-review-fg: var(--review-fg);
+  --color-review-border: var(--review-border);
+  --color-error-bg: var(--error-bg);
+  --color-error-fg: var(--error-fg);
+  --color-error-border: var(--error-border);
+  /* text-accent is the darker ink, bg-accent and border-accent the fill */
+  --text-color-accent: var(--accent-ink);
+  --font-sans: var(--font-ui);
 }
 
 html,
@@ -78,8 +50,16 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
   -webkit-font-smoothing: antialiased;
+}
+
+/* No ligatures: evidence, addresses and hashes are shown character by character. */
+code,
+pre,
+.font-mono {
+  font-variant-ligatures: none;
 }
 
 :focus-visible {
@@ -90,17 +70,6 @@ body {
 /* ---- motion & effects ---------------------------------------------------------------------
    Only transform / opacity / background-position are animated: they run on the compositor and
    cost almost nothing, so the effects never compete with the language model for the CPU. */
-
-:root {
-  --accent-2: #7c4dcc;
-  --glow: rgb(48 73 201 / 0.35);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dark {
-  --accent-2: #c3a5ff;
-  --glow: rgb(142 162 255 / 0.35);
-}
 
 @keyframes fade-up {
   from {
@@ -170,7 +139,7 @@ body {
 }
 
 .animate-fade-in {
-  animation: fade-in 0.25s ease-out both;
+  animation: fade-in 0.2s ease-out both;
 }
 
 /* Sidebar: a soft aurora behind the navigation, drifting very slowly. */
@@ -202,7 +171,7 @@ body {
   height: 18rem;
   z-index: -1;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(124 77 204 / 0.18), transparent 65%);
+  background: radial-gradient(circle, rgb(from var(--accent-2) r g b / 0.18), transparent 65%);
   filter: blur(28px);
   animation: drift 32s ease-in-out infinite reverse;
   pointer-events: none;
@@ -246,7 +215,7 @@ body {
   border-radius: 0 3px 3px 0;
   background: linear-gradient(var(--accent), var(--accent-2));
   transform: translateY(-50%) scaleY(0);
-  transition: transform 0.25s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item::after {
@@ -257,7 +226,7 @@ body {
   border-radius: inherit;
   background: linear-gradient(90deg, rgb(from var(--accent) r g b / 0.16), transparent);
   transform: translateX(-101%);
-  transition: transform 0.3s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item:hover {
@@ -281,7 +250,7 @@ body {
 }
 
 .nav-item svg {
-  transition: transform 0.3s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item:hover svg {
@@ -339,6 +308,21 @@ body {
   animation: ping-dot 1.8s var(--ease-out) infinite;
 }
 
+/* Provider still being asked: half a dot. */
+.dot-half {
+  background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+}
+
+/* Set by hooks/useTheme.ts for a moment, so the two themes blend instead of flashing. */
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base) !important;
+}
+
 /* Progress bar of the document reading. */
 .progress-sheen {
   background-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
@@ -357,8 +341,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -366,20 +353,6 @@ body {
 /* ---- stage 10: professional finish ---------------------------------------------------------
    Elevation, cards, verdict emphasis, mode highlights, toasts, skeletons. Same rule as above:
    only transform / opacity / background-position / box-shadow are animated. */
-
-:root {
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
-  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
-  --shadow-lg: 0 18px 40px -12px rgb(16 24 40 / 0.25);
-  --grid-dot: rgb(48 73 201 / 0.07);
-}
-
-.dark {
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
-  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.7);
-  --grid-dot: rgb(142 162 255 / 0.06);
-}
 
 /* Main area: a faint dot grid and a soft light from the top, like a console. */
 .app-backdrop {
@@ -404,7 +377,7 @@ body {
 }
 
 .animate-screen-in {
-  animation: screen-in 0.4s var(--ease-out) both;
+  animation: screen-in 0.2s var(--ease-out) both;
 }
 
 /* Cards: elevation, and a lift on hover for the interactive ones. */
@@ -417,9 +390,9 @@ body {
 
 .card-hover {
   transition:
-    transform 0.25s var(--ease-out),
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .card-hover:hover {
@@ -441,7 +414,7 @@ body {
   height: 3px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   opacity: 0.55;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s ease;
 }
 
 .stat-tile:hover::before {
@@ -516,8 +489,36 @@ body {
 }
 
 .bubble-user {
-  background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 6px 16px -10px var(--glow);
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  border: 1px solid rgb(from var(--accent) r g b / 0.3);
+}
+
+/* The message box grows with its text, wrapped lines included, up to 8 rows. */
+.autosize {
+  field-sizing: content;
+  max-height: calc(8lh + 1rem + 2px);
+}
+
+/* An answer being written: a cursor right after the last word, also inside a list. */
+.md-streaming > :last-child:not(ul, ol)::after,
+.md-streaming > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .bubble-assistant {
@@ -628,7 +629,7 @@ body {
 }
 
 .toast {
-  animation: toast-in 0.3s var(--ease-out) both;
+  animation: toast-in 0.2s var(--ease-out) both;
   box-shadow: var(--shadow-lg);
 }
 
@@ -663,7 +664,9 @@ body {
 
 .flow-link {
   position: relative;
-  height: 2px;
+  flex: 1;
+  width: 2px;
+  min-height: 12px;
   border-radius: 9999px;
   background: var(--border);
   overflow: visible;
@@ -680,8 +683,8 @@ body {
 .flow-link-active::after {
   content: '';
   position: absolute;
-  top: -3px;
-  left: 0;
+  top: 0;
+  left: -3px;
   width: 8px;
   height: 8px;
   border-radius: 9999px;
@@ -692,32 +695,26 @@ body {
 
 @keyframes flow-packet {
   0% {
-    transform: translateX(-4px) scale(0.6);
+    transform: translateY(-4px) scale(0.6);
     opacity: 0;
   }
   20% {
     opacity: 1;
   }
   100% {
-    transform: translateX(16px) scale(1);
+    transform: translateY(24px) scale(1);
     opacity: 0;
   }
 }
 
 .flow-node-current {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .flow-link-active::after {
     animation: none !important;
     opacity: 1;
-    left: auto;
-    right: -4px;
-  }
-  .flow-node-current {
-    transform: none;
   }
 }
 
@@ -737,7 +734,7 @@ body {
 
 @keyframes pending-ring {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent);
   }
   100% {
     box-shadow: 0 0 0 7px transparent;
@@ -770,4 +767,23 @@ body {
 /* Stage 13: contextual attacks appear one after another when the menu opens. */
 .inject-item {
   animation: fade-up 0.3s ease-out both;
+}
+
+/* What a <details> hides fades in when it opens. */
+details[open] > :not(summary) {
+  animation: fade-in var(--transition-fast) both;
+}
+
+/* Approvals: the last waiting call was decided. One green ring, once. */
+.all-done {
+  animation: all-done 0.9s var(--ease-out) both;
+}
+
+@keyframes all-done {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
 }

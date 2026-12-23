@@ -7,13 +7,11 @@ SPIA protejează un model de limbaj și agenții construiți pe el împotriva at
 **Cerințe:** Windows 10 sau 11 (64 de biți) și [Ollama](https://ollama.com/download), instalat și pornit.
 
 1. Rulați `SPIA-<versiune>-setup.exe`. Instalarea se face numai pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\SPIA`.
-2. La prima pornire apare **ghidul în 3 pași**:
-   - **Ollama:** verifică dacă serverul local răspunde. Dacă lipsește, ghidul arată link-ul de instalare și butonul „Reîncearcă”.
-   - **Modelul:** alegeți modelul de chat. Unul mic (`qwen3:0.6b`) răspunde repede pe orice laptop; unul mare răspunde mai bine. Un model neinstalat se descarcă din ghid, cu bară de progres.
-   - **Protecția:** alegeți profilul (permisiv, echilibrat sau strict). Echilibratul e recomandat.
+2. La prima pornire apare **ghidul în 3 pași** (îl poți redeschide din Setări → General):
+   - **Bun venit:** ce face SPIA și etapele S0–S5.
+   - **Furnizorul:** verifică dacă Ollama răspunde; dacă lipsește, arată linkul de instalare și butonul „Reîncearcă”. Tot aici alegi sau descarci modelul de chat și, opțional, adaugi un furnizor extern cu cheie.
+   - **Protecția:** alegi profilul și vezi ce face: pragurile și ce se întâmplă când un agent vrea să trimită date în afară.
 3. Clasificatorul S2 (~300 MB) se descarcă o singură dată, din **Modele → Clasificatorul S2 → Descarcă și activează**. Fără el, SPIA rulează doar cu regulile (S0 + S1) și arată această stare.
-
-Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 
 **Unde sunt datele:** `%LOCALAPPDATA%\SPIA` conține conversațiile, jurnalul de audit, politicile editabile și modelul S2. La dezinstalare datele se păstrează intenționat, pentru că jurnalul de audit e o dovadă. Le puteți șterge manual.
 
@@ -21,16 +19,23 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 
 | Ecran | La ce folosește |
 |---|---|
-| **Chat** | Conversații protejate cu modelul. Fiecare mesaj primește o decizie SPIA, vizibilă sub mesaj. |
-| **Flux** | Etapele unei cereri (Intrare → V → S0 → S1 → S2 → S4 → Acțiune; S3 și S5 apar când rularea le-a folosit), în timp real sau reluate pas cu pas. În timpul redării, un punct luminos arată etapa la care a ajuns cererea. |
-| **Tablou de bord** | Cereri, rata de blocare, latența, decizii în timp, categorii și reguli frecvente, feedback. |
-| **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană: aprobați sau respingeți dintr-un clic. Numărul apelurilor care așteaptă apare în bara laterală, pe orice ecran, iar un apel nou aduce și o notificare. |
+| **Chat** | Conversații protejate cu modelul. Fiecare mesaj primește o decizie SPIA, vizibilă sub mesaj; „Toate detaliile” deschide tot ce s-a înregistrat despre ea. Deasupra câmpului de mesaj sunt comutatorul de protecție și etapele S0–S5 (o etapă inactivă e tăiată). Documentele se pot trage oriunde peste conversație. Dacă Ollama e oprit, chatul o spune și se reconectează singur după ce îl porniți. |
+| **Flux** | Etapele unei cereri (Intrare → V → S0 → S1 → S2 → S4 → Acțiune; S3 și S5 apar când rularea le-a folosit), în timp real sau reluate pas cu pas. În timpul redării, un punct luminos arată etapa la care a ajuns cererea. Glisorul mută la orice pas, ▷ redă de la o etapă (din jurnal, fără o nouă analiză), iar un clic pe etapă deschide constatările și evenimentul ei din jurnal. |
+| **Tablou de bord** | Cereri, rata de blocare, latența și regula cea mai frecventă, cu variația față de perioada anterioară; latența pe etape și deciziile în timp, distribuția deciziilor, categorii și reguli frecvente, feedback. |
+| **Aprobări** | Acțiunile agenților suspendate pentru o decizie umană. Cardul arată argumentele, motivele și ce citise agentul înainte. Aprobarea cere un clic, respingerea și o confirmare; cu bifele se pot decide mai multe odată. Deciziile luate sunt în fila „Decizii recente”. Numărul apelurilor care așteaptă apare în bara laterală, pe orice ecran, iar un apel nou aduce și o notificare. |
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
-| **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. |
+| **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. „Toate configurațiile” rulează S1, S2 și S1+S2 pe rând și arată ce aduce fiecare strat; două rulări se pot compara scenariu cu scenariu. Partea `test` se rulează o singură dată, pentru cifrele raportate. |
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
-| **Setări** | Limba, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
+| **Jurnal** | Jurnalul de audit: căutare în evenimente și în fragmentele găsite, filtre (interval, decizie, etapă, severitate, regulă, detector, sursă), verificarea lanțului, export, retenție. Un clic pe rând deschide tot evenimentul, cu legătura „Vezi în Flux”. |
+| **Setări** | **General:** limba, tema, culoarea de accent, mărimea interfeței (90–125 %), notificările, ghidul de pornire, resursele folosite. **Furnizori AI:** Ollama și furnizorii externi. **Politici:** profilul activ, dosarul fișierelor, reîncărcarea lor. **Audit:** jurnalul. **Integritate jurnal:** verificarea lanțului; dacă jurnalul a fost modificat, arată evenimentul. **Despre:** versiunea. |
 
-Bara laterală arată mereu starea Ollama, butonul pentru temă și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
+Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**.
+
+**Ctrl+K** (sau lupa din bara de sus) deschide **comenzile rapide**: un ecran, o acțiune (protecția, exportul jurnalului, laboratorul, verificarea lanțului, tema, limba), una dintre ultimele cinci conversații sau o regulă, care se deschide direct în editor. Merge și fără diacritice. **Ctrl+1…9** deschide ecranele în ordinea din bara laterală, **Ctrl+Shift+T** schimbă tema, **Ctrl+Shift+L** limba, iar **?** arată toate scurtăturile (și în Setări → Scurtături).
+
+ Tema, limba, accentul, mărimea interfeței și bara laterală se păstrează la repornire.
+
+Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, când țineți cursorul pe ea) și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
 
 | Nivel | Când apare |
 |---|---|
@@ -42,6 +47,14 @@ Bara laterală arată mereu starea Ollama, butonul pentru temă și **starea pro
 Dacă serviciul local nu răspunde, scrie „Stare necunoscută”: SPIA nu afișează o protecție pe care nu o poate confirma.
 
 **Notificările** apar în dreapta sus. Cele critice și apelurile care așteaptă aprobarea rămân până le închideți sau le rezolvați.
+
+**Modul Prezentare (F11)** ascunde barele și notificările și mărește textul cu 20 %; Esc îl închide.
+
+**Export PDF** (Laborator, Tablou de bord, Jurnal) salvează raportul în dosarul de date, în `reports`, și îl deschide. La final are starea jurnalului: ultimul hash și verificarea lanțului. Jurnalul în PDF are cel mult 500 de evenimente; toate sunt în exportul JSONL.
+
+**Notificările Windows** apar când altă fereastră e în față: un apel care așteaptă aprobarea, un atac blocat, o eroare a furnizorului. Un click deschide ecranul potrivit. Se opresc din Setări → General.
+
+**Versiuni noi:** Setări → Despre → „Verifică acum”. Verificarea la pornire e oprită până o alegi, pentru că întreabă GitHub.
 
 ## 3. Chatul protejat
 
@@ -73,6 +86,7 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 
 - **Profiluri:** permisiv (mai puține blocări), echilibrat (implicit), strict (orice scriere sau comunicare externă cere aprobare).
 - **Editorul de politici** validează orice modificare pe toate profilurile înainte de salvare și arată fișierul și linia erorii. Versiunea veche se păstrează, iar politica activă se reîncarcă imediat.
+- Editorul verifică textul în timp ce scrieți, iar înainte de salvare arată diferențele față de versiunea curentă.
 - Fiecare schimbare de politică intră în jurnal, cu versiunea veche și cea nouă.
 - **Judecătorul S3** (modelul local) e oprit implicit în profilul echilibrat, pentru că fiecare decizie costă secunde. Se pornește din editor, cu `judge: enabled: true`. Judecă deciziile WARN și, cu `judge.sources` (de exemplu `[email, document, web, tool_result]`), tot conținutul extern din acele surse, chiar dacă S1 și S2 l-ar lăsa să treacă („scanare în profunzime”). Poate doar să înăsprească decizia. Costul pe procesor e de câteva secunde pentru fiecare document sau e-mail.
 
@@ -82,7 +96,7 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 
 ## 7. Jurnalul de audit
 
-Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Jurnal → Verifică lanțul**. Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
+Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Integritate jurnal → Verifică lanțul** (sau din ecranul Jurnal). Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
 
 Lanțul singur nu are cheie: cine poate scrie în baza de date îl poate recalcula. De aceea SPIA semnează **puncte de control** (HMAC-SHA256) la fiecare 100 de evenimente și la închidere, cu o cheie păstrată în Windows Credential Manager. „Verifică lanțul” spune separat dacă lanțul e intact și dacă semnăturile sunt valide.
 

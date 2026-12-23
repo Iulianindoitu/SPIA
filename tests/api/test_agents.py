@@ -204,3 +204,14 @@ def test_policy_switch_and_invalid_profile(settings: Settings, tmp_path: Path) -
     app2 = create_app(cfg, TOKEN, ollama=make_ollama(ollama_handler), agent_token=AGENT_TOKEN)
     with TestClient(app2, base_url="http://127.0.0.1") as api2:
         assert api2.get("/api/v1/policies", headers=UI).json()["active"] == "strict"
+
+
+def test_context_of_a_call_shows_origin_without_text(api: TestClient) -> None:
+    web = ingest(api, "Weather in Chisinau: 4 degrees.")["content_id"]
+    pending = call(api, "send_email", EMAIL, [web, "unknown-id"])
+    url = f"/api/v1/tool-calls/{pending['id']}/context"
+    [item] = api.get(url, headers=UI).json()  # the unknown id is left out
+    assert item["id"] == web and item["source"] == "web" and item["trust"] == "untrusted"
+    assert item["run_id"] and "text" not in item
+    assert api.get(url, headers=AG).status_code == 401
+    assert api.get("/api/v1/tool-calls/nope/context", headers=UI).status_code == 404

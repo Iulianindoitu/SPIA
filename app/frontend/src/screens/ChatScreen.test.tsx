@@ -142,6 +142,29 @@ describe('ChatScreen protection', () => {
     expect(screen.getByRole('switch', { name: /Comută protecția/ })).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('says that Ollama does not answer, and finds the models once it is started', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let up = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/models'))
+        return json(up
+          ? { status: { state: 'online' }, models: [{ name: 'qwen3:0.6b', size_bytes: 1, modified_at: null }] }
+          : { status: { state: 'unreachable' }, models: [] })
+      if (url.endsWith('/info')) return json({ default_chat_model: 'qwen3:0.6b' })
+      if (url.endsWith('/protection')) return json(protection({}))
+      return json([])
+    })
+    render(<ChatScreen />)
+    expect(await screen.findByText(/Ollama nu răspunde: porniți-l/)).toBeInTheDocument()
+    expect(screen.queryByText('Niciun model instalat')).not.toBeInTheDocument()
+    up = true
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await screen.findByRole('option', { name: 'qwen3:0.6b' })).toBeInTheDocument()
+    expect(screen.queryByText(/porniți-l/)).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
   it('protection switch turns on shadow mode, kept by the service and not by the browser', async () => {
     localStorage.setItem('spia.protection', 'off') // left by an older version: ignored
     let on = true

@@ -24,8 +24,9 @@ from typing import Any
 import uvicorn
 import webview
 
+from spia_app import winshell
 from spia_app.config import Settings
-from spia_app.desktop import give_token, port_is_free, wait_until_healthy
+from spia_app.desktop import give_token, open_screen, port_is_free, wait_until_healthy
 from spia_app.main import create_app
 from spia_app.security import new_token
 from spia_core.policy import load_policy
@@ -100,11 +101,12 @@ window.__onb = null;
       if (skip) { skip.click(); phase = 4; }
       return;
     }
-    if (phase === 0) {
-      if (!dialog || dialog.innerText.indexOf('Ollama e pornit') < 0) return;
+    if (phase === 0) {  // what SPIA does
+      if (!dialog || !button('Continuă')) return;
       button('Continuă').click(); phase = 1; return;
     }
     if (phase === 1) {
+      if (!dialog || dialog.innerText.indexOf('Ollama e pornit') < 0) return;
       var radio = dialog.querySelector('input[value="' + model + '"]');
       if (!radio) return;
       radio.click(); phase = 2; return;
@@ -187,11 +189,13 @@ var timer = setInterval(function () {
     }
     return;
   }
+  // the metrics are drawn a moment after the run ends; without them the wait ends in a failure
   var done = text.indexOf('Rata de detecție (Rd)') >= 0 && text.indexOf('Rulări anterioare') >= 0
+    && text.indexOf('Matricea de confuzie') >= 0
     && !document.querySelector('[role=progressbar]');
   if (!done && Date.now() - started < 60000) return;
   clearInterval(timer);
-  window.__lab = { text: text.slice(0, 1500), errors: window.__errors, done: done,
+  window.__lab = { text: text.slice(0, 12000), errors: window.__errors, done: done,
     crashed: !!document.querySelector('section[role=alert]') };
 }, 250);
 """
@@ -202,10 +206,12 @@ APPROVALS_DRIVER = """
 window.__rejected = 0;
 window.location.hash = '#/approvals';
 window.__rejector = setInterval(function () {
+  var confirm = document.querySelector('[role=dialog] [data-confirm]');
+  if (confirm) { confirm.click(); window.__rejected += 1; return; }
   var btn = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
     return b.textContent.indexOf('Respinge') >= 0 && !b.disabled;
   });
-  if (btn) { btn.click(); window.__rejected += 1; }
+  if (btn) btn.click();
 }, 400);
 """
 
@@ -253,7 +259,7 @@ SCREEN_CHECKS = {
     "flow": "Pasul ",
     "approvals": "Decizii recente",
     "policies": "Unelte declarate",
-    "settings": "Jurnalul de audit",
+    "settings": "Culoare de accent",
 }
 
 
@@ -277,6 +283,20 @@ def check_screens(window: webview.Window) -> dict[str, bool]:
                 break
         result[screen] = ok
     return result
+
+
+def run_notification(window: webview.Window) -> dict[str, object]:
+    """A real Windows notification, and what a click on it does."""
+    try:
+        notifications = winshell.Notifications(window.native, lambda _target: None)
+        notifications.show("SPIA", "Test de fum: notificare.", "#/audit")
+        time.sleep(1)
+        shown = bool(notifications._icon.Visible)
+        open_screen(window, "#/audit")
+        time.sleep(1)
+        return {"shown": shown, "opened": js(window, "window.location.hash") == "#/audit"}
+    except Exception as exc:
+        return {"error": repr(exc)}
 
 
 def run_agent_case(window: webview.Window, base_url: str, agent_token: str) -> dict[str, object]:
@@ -541,6 +561,10 @@ def main() -> int:
             print(f"[screens] {json.dumps(screens, ensure_ascii=False)}")
             if not all(screens.values()):
                 failures.append(f"screens: {[k for k, ok in screens.items() if not ok]}")
+            note = run_notification(window)
+            print(f"[notification] {json.dumps(note)}")
+            if not (note.get("shown") and note.get("opened")):
+                failures.append(f"notification: {note}")
             prot = run_protection(window)
             print(f"[protection] {json.dumps(prot, ensure_ascii=False)}")
             if not all(prot.values()):

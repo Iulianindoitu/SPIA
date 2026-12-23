@@ -1,16 +1,14 @@
-import { Copy, Eye, EyeOff, Play, Power, Scale } from 'lucide-react'
+import { Copy, Eye, EyeOff, Play, Power } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DemoModePanel } from '../components/DemoModePanel'
 import { PolicyEditor } from '../components/PolicyEditor'
-import { VerdictBadge } from '../components/VerdictBadge'
+import { PolicyMatrix } from '../components/PolicyMatrix'
+import { Skeleton } from '../components/ui/Skeleton'
 import { usePolling } from '../hooks/usePolling'
 import { toast } from '../lib/toast'
 import { ApiError, api, type ArgSpec, type PolicyProfile, type PolicyView } from '../lib/api'
-
-const RISKS = ['read', 'write', 'external'] as const
-const TAINTS = ['clean', 'untrusted', 'suspicious'] as const
 
 function argSummary(name: string, a: ArgSpec): string {
   const parts = [a.items ? `${a.type}<${a.items}>` : a.type]
@@ -49,19 +47,16 @@ export function PoliciesScreen() {
 
   const p = policy.data
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-8">
+    <section className="mx-auto max-w-(--content-width) space-y-6 p-(--space-6)">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Scale aria-hidden size={22} />
-          {t('policies.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{t('policies.intro')}</p>
+        <p className="text-sm text-muted">{t('policies.intro')}</p>
       </header>
       {error && (
         <p role="alert" className="rounded-md border border-danger px-4 py-2 text-sm text-danger">
           {error}
         </p>
       )}
+      {!p && !policy.error && <Skeleton className="h-40" count={3} />}
       {p && <Profiles policy={p} busy={switching} onActivate={(x) => void activate(x)} />}
       {p && <Decisions policy={p} />}
       {p && <Tools policy={p} />}
@@ -143,33 +138,7 @@ function Decisions({ policy }: { policy: PolicyView }) {
   return (
     <Card title={t('policies.decisions')}>
       <p className="mb-2 text-xs text-muted">{t('policies.decisionsHint')}</p>
-      <table className="text-sm">
-        <thead>
-          <tr className="text-xs text-muted">
-            <th />
-            {TAINTS.map((x) => (
-              <th key={x} className="px-3 py-1 text-left font-medium">
-                {t(`tg.taint.${x}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {RISKS.map((r) => (
-            <tr key={r} className="border-t border-border">
-              <th className="py-1.5 pr-3 text-left font-medium">{t(`tg.riskName.${r}`)}</th>
-              {TAINTS.map((x) => {
-                const v = policy.tool_decisions[r]?.[x]
-                return (
-                  <td key={x} className="px-3 py-1.5">
-                    {v ? <VerdictBadge verdict={v} compact /> : '—'}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <PolicyMatrix policy={policy} />
       {policy.approval_timeout_s !== null && (
         <p className="mt-2 text-xs text-muted">
           {t('policies.timeout', { s: policy.approval_timeout_s })}
@@ -346,6 +315,7 @@ if check.allowed:
           onClick={() =>
             void navigator.clipboard?.writeText(env).then(() => {
               setCopied(true)
+              toast(t('chat.copied'))
               window.setTimeout(() => setCopied(false), 1500)
             })
           }

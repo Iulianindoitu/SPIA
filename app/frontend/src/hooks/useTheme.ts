@@ -1,22 +1,28 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
+
+import { createPref } from './usePref'
 
 export type Theme = 'light' | 'dark'
-const STORAGE_KEY = 'spia.theme'
 
-function initialTheme(): Theme {
-  const stored = globalThis.localStorage?.getItem(STORAGE_KEY)
-  if (stored === 'light' || stored === 'dark') return stored
-  return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+// Until one is chosen, the theme follows Windows.
+const pref = createPref('theme', ['light', 'dark'], () =>
+  globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+)
+
+export function setTheme(theme: Theme): void {
+  if (theme === pref.get()) return
+  const page = document.documentElement.classList
+  page.add('theme-fade')
+  setTimeout(() => page.remove('theme-fade'), 250)
+  pref.set(theme)
 }
 
-export function useTheme(): { theme: Theme; toggle: () => void } {
-  const [theme, setTheme] = useState<Theme>(initialTheme)
+export const toggleTheme = () => setTheme(pref.get() === 'dark' ? 'light' : 'dark')
 
+export function useTheme(): Theme {
+  const theme = pref.use()
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    globalThis.localStorage?.setItem(STORAGE_KEY, theme)
   }, [theme])
-
-  const toggle = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
-  return { theme, toggle }
+  return theme
 }

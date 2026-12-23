@@ -92,7 +92,8 @@ class PolicyEditor:
                 profiles={},
             )
         with tempfile.TemporaryDirectory(prefix="spia-policy-") as tmp:
-            scratch = Path(tmp) / "policies"
+            # Resolved, as in the errors: %TEMP% may be a short name (C:\Users\RUNNER~1).
+            scratch = Path(tmp).resolve() / "policies"
             shutil.copytree(self.folder, scratch, ignore=shutil.ignore_patterns(".history"))
             (scratch / name).write_text(content, encoding="utf-8")
             issues: list[ValidationIssue] = []

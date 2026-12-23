@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+import json
+import logging
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from spia_app.security import UiAuth
 from spia_app.services.evaluation import open_file
-from spia_app.services.insights import Dashboard, InsightsService, Period, RunItem
+from spia_app.services.insights import (
+    Dashboard,
+    EventQuery,
+    InsightsService,
+    Period,
+    RunItem,
+    VerdictName,
+)
 from spia_app.storage.audit_repo import AuditEvent
 
 router = APIRouter(tags=["insights"])
-VerdictName = Literal["ALLOW", "WARN", "BLOCK", "REVIEW", "ERROR"]
+log = logging.getLogger(__name__)
 
 
 def _svc(request: Request) -> InsightsService:
@@ -40,13 +53,7 @@ def runs(
     return _svc(request).runs(limit, verdict, source, agent_id)
 
 
-class EventFilter(BaseModel):
-    since: str | None = None
-    until: str | None = None
-    verdict: VerdictName | None = None
-    detector: str | None = None
-    source: str | None = None
-    stage: str | None = None
+class EventFilter(EventQuery):
     limit: int = 500
 
 
@@ -54,7 +61,12 @@ class EventFilter(BaseModel):
 def audit_events(
     request: Request, _: UiAuth, f: Annotated[EventFilter, Query()]
 ) -> list[AuditEvent]:
-    return _svc(request).events(**f.model_dump())
+    return _svc(request).events(f, f.limit)
+
+
+@router.get("/audit/rules")
+def audit_rules(request: Request, _: UiAuth) -> list[str]:
+    return _svc(request).rules()
 
 
 class ExportResult(BaseModel):
@@ -63,17 +75,52 @@ class ExportResult(BaseModel):
     opened: bool
 
 
+def _show(path: Path) -> bool:
+    try:
+        open_file(path.parent)
+        return True
+    except OSError:
+        return False
+
+
+def _exports(request: Request) -> Path:
+    folder: Path = request.app.state.settings.data_dir / "exports"
+    return folder
+
+
 @router.post("/audit/export")
 def audit_export(request: Request, f: EventFilter, _: UiAuth, open: bool = False) -> ExportResult:
-    """Export the filtered events as JSON Lines under data_dir/exports."""
-    service = _svc(request)
-    events = service.events(**{**f.model_dump(), "limit": 2000})
-    path = service.export_jsonl(events, request.app.state.settings.data_dir / "exports")
-    opened = False
-    if open:
+    """Export every event that matches as JSON Lines under data_dir/exports."""
+    *_rest, (count, _total, path) = _svc(request).export_steps(f, _exports(request))
+    return ExportResult(path=str(path), count=count, opened=open and _show(path))
+
+
+@router.post("/audit/export/stream")
+def audit_export_stream(
+    request: Request, f: EventFilter, _: UiAuth, open: bool = False
+) -> StreamingResponse:
+    """The same export, with its progress: SSE ``progress`` {done, total}, then ``done``."""
+    steps = _svc(request).export_steps(f, _exports(request))
+
+    def stream() -> Iterator[str]:
+        count = 0
+        path: Path | None = None
         try:
-            open_file(path.parent)
-            opened = True
-        except OSError:
-            opened = False
-    return ExportResult(path=str(path), count=len(events), opened=opened)
+            for count, total, file in steps:
+                path = file
+                yield _sse("progress", {"done": count, "total": total})
+        except (OSError, SQLAlchemyError):
+            log.exception("audit export failed")
+            yield _sse("error", {"key": "audit.export_failed"})
+            return
+        if path is not None:
+            result = ExportResult(path=str(path), count=count, opened=open and _show(path))
+            yield _sse("done", result.model_dump())
+
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+    )
+
+
+def _sse(name: str, data: dict[str, object]) -> str:
+    return f"event: {name}\ndata: {json.dumps(data)}\n\n"

@@ -76,13 +76,13 @@ async function request(method: string, path: string, body?: unknown, signal?: Ab
   const token = await getToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json'
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
       signal,
     })
   } catch (err) {
@@ -340,6 +340,18 @@ export interface DemoStatus {
 
 // ---- first-run guide (WIREFRAMES §9) -------------------------------------------------------
 
+/** Look of the interface; null = never chosen. */
+export interface UiPreferences {
+  theme: 'light' | 'dark' | null
+  language: 'ro' | 'en' | null
+  accent: 'blue' | 'teal' | 'indigo' | null
+  sidebar: 'expanded' | 'collapsed' | null
+  zoom: '90' | '100' | '110' | '125' | null
+  /** Windows notifications (default on) and the version check at start (default off). */
+  notifications?: 'on' | 'off' | null
+  updates?: 'on' | 'off' | null
+}
+
 export interface OnboardingState {
   done: boolean
   chat_model: string
@@ -582,6 +594,11 @@ export interface EvalRunSummary {
   rd: number | null
   rf: number | null
   latency_mean_ms: number | null
+  /** Wilson 95% intervals; absent from an older service. */
+  rd_low?: number | null
+  rd_high?: number | null
+  rf_low?: number | null
+  rf_high?: number | null
 }
 
 export type EvalEvent =
@@ -677,6 +694,18 @@ export interface ToolCallView {
   decoy: string | null
 }
 
+/** Where a piece of the agent's context came from, and what SPIA decided about it. */
+export interface ContextView {
+  id: string
+  source: string
+  trust: string
+  verdict: Verdict
+  score: number
+  chars: number
+  run_id: string | null
+  created_utc: string
+}
+
 export interface AgentView {
   id: string
   created_utc: string
@@ -714,7 +743,16 @@ export interface ToolSpec {
 export interface PolicyView {
   active: PolicyProfile
   version: string
-  profiles: { name: PolicyProfile; version: string | null; ok: boolean; error: string | null }[]
+  profiles: {
+    name: PolicyProfile
+    version: string | null
+    ok: boolean
+    error: string | null
+    /** What the profile does; absent from an older service. */
+    thresholds?: Record<string, { warn: number; block: number }>
+    tool_decisions?: Record<string, Record<string, Verdict>>
+    s3?: boolean
+  }[]
   thresholds: Record<string, { warn: number; block: number }>
   detector_weights: Record<string, number>
   rules: number
@@ -725,6 +763,8 @@ export interface PolicyView {
   s3_enabled: boolean
   s3_sources?: string[]
   honeypot: boolean
+  /** Folder of the policy files; absent from an older service. */
+  directory?: string
 }
 
 // ---- dashboard, runs, audit log (stage 7) -------------------------------------------------
@@ -750,6 +790,9 @@ export interface DashboardData {
   shadow_passes: number
   overrides: number
   feedback: Partial<Record<FeedbackKind, number>>
+  stage_timeline: { start: string; ms: Record<string, number> }[]
+  /** The period just before; null = nothing to compare with. */
+  previous: { requests: number; block_rate: number; latency_mean_ms: number } | null
 }
 
 export interface RunItem {
@@ -784,7 +827,51 @@ export interface AuditFilter {
   detector?: string
   source?: string
   stage?: string
+  rule?: string
+  /** From the score of the decision. */
+  severity?: 'low' | 'medium' | 'high'
+  /** Text in the events or in the fragments found. */
+  q?: string
+  /** Only events older than this one: the next page. */
+  before_seq?: number
   limit?: number
+}
+
+export interface AuditExport {
+  path: string
+  count: number
+  opened: boolean
+}
+
+export interface AuditVerification {
+  ok: boolean
+  checked: number
+  first_bad_seq: number | null
+  reason: string | null
+  signatures: SignatureReport
+}
+
+/** Export the matching events, with progress. */
+export async function streamAuditExport(
+  filter: AuditFilter,
+  onProgress: (done: number, total: number) => void,
+): Promise<AuditExport> {
+  const response = await request('POST', '/audit/export/stream?open=true', filter)
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  let result: AuditExport | null = null
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      const data = JSON.parse(ev.data)
+      if (ev.event === 'progress') onProgress(data.done, data.total)
+      else if (ev.event === 'done') result = data as AuditExport
+    }
+  }
+  if (!result) throw new ApiError('generic', 'audit.export_failed')
+  return result
 }
 
 function query(params: object): string {
@@ -811,6 +898,13 @@ export interface PolicyValidation {
   ok: boolean
   issues: { file: string | null; line: number | null; message: string }[]
   profiles: Record<string, string>
+}
+
+export interface UpdateInfo {
+  state: 'newer' | 'current' | 'none' | 'failed'
+  current: string
+  latest: string | null
+  url: string
 }
 
 export interface AppInfo {
@@ -869,6 +963,9 @@ export interface FirstCall {
 
 export const api = {
   info: () => apiGet<AppInfo>('/info'),
+  checkUpdates: () => apiJson<UpdateInfo>('POST', '/updates/check'),
+  savePdf: async (kind: 'lab' | 'dashboard' | 'audit', pdf: Blob) =>
+    (await (await request('POST', `/reports/${kind}/pdf?open=true`, pdf)).json()) as { path: string; opened: boolean },
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
   models: () => apiGet<ModelList>('/models'),
   conversations: () => apiGet<Conversation[]>('/chat/conversations'),
@@ -894,6 +991,9 @@ export const api = {
   deleteAttachment: (conversationId: string, id: string) =>
     apiJson<void>('DELETE', `/chat/conversations/${conversationId}/attachments/${id}`),
   resources: () => apiGet<ResourceReport>('/resources'),
+  uiPreferences: () => apiGet<UiPreferences>('/ui-preferences'),
+  saveUiPreferences: (patch: Partial<UiPreferences>) =>
+    apiJson<UiPreferences>('PUT', '/ui-preferences', patch),
   onboarding: () => apiGet<OnboardingState>('/onboarding'),
   protection: () => apiGet<ProtectionStatus>('/protection'),
   setChatProtection: (on: boolean) => apiJson<ProtectionStatus>('PUT', '/protection/chat', { on }),
@@ -943,19 +1043,12 @@ export const api = {
   runs: (limit = 50, verdict?: Verdict) => apiGet<RunItem[]>(`/runs${query({ limit, verdict })}`),
   run: (id: string) => apiGet<{ run: RunSummary; events: AuditEvent[] }>(`/runs/${id}`),
   auditEvents: (f: AuditFilter) => apiGet<AuditEvent[]>(`/audit/events${query(f)}`),
-  exportAudit: (f: AuditFilter) =>
-    apiJson<{ path: string; count: number; opened: boolean }>('POST', '/audit/export?open=true', f),
-  verifyAudit: () =>
-    apiJson<{
-      ok: boolean
-      checked: number
-      first_bad_seq: number | null
-      reason: string | null
-      signatures: SignatureReport
-    }>('POST', '/audit/verify'),
+  auditRules: () => apiGet<string[]>('/audit/rules'),
+  verifyAudit: () => apiJson<AuditVerification>('POST', '/audit/verify'),
   approvals: () => apiGet<ToolCallView[]>('/approvals'),
   toolCalls: (state?: CallState) =>
     apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),
+  callContext: (id: string) => apiGet<ContextView[]>(`/tool-calls/${id}/context`),
   decide: (id: string, approve: boolean, comment?: string) =>
     apiJson<ToolCallView>('POST', `/approvals/${id}/decision`, { approve, comment: comment || null }),
   agents: () => apiGet<AgentView[]>('/agents'),
