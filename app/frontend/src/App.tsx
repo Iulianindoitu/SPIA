@@ -9,7 +9,8 @@ import { Toaster } from './components/Toaster'
 import { Topbar } from './components/Topbar'
 import { usePolling } from './hooks/usePolling'
 import { useSidebar } from './hooks/useSidebar'
-import { useTheme } from './hooks/useTheme'
+import { toggleTheme, useTheme } from './hooks/useTheme'
+import { useApplyZoom } from './hooks/useZoom'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
 import { dismissToast, toast } from './lib/toast'
@@ -85,16 +86,22 @@ export default function App() {
   const screen = useHashScreen()
   const [onboarding, closeOnboarding] = useOnboarding()
   const [generation, setGeneration] = useState(0)
-  const { theme, toggle } = useTheme()
+  const theme = useTheme()
+  useApplyZoom()
   const sidebar = useSidebar()
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
   const providers = usePolling(api.providers, 5_000)
   const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
   const pendingApprovals = usePendingApprovals(screen)
+  const offline = providers.error?.kind === 'network'
+  useEffect(() => {
+    if (offline) toast(t('errors.network'), 'danger', { key: 'network' })
+    else dismissToast('network')
+  }, [offline, t])
   const def = SCREENS.find((s) => s.id === screen)
 
   return (
-    <div className="grid h-screen grid-cols-[auto_minmax(0,1fr)] overflow-hidden">
+    <div className="grid h-full grid-cols-[auto_minmax(0,1fr)] overflow-hidden">
       {onboarding && !onboarding.done && (
         <Onboarding
           initial={onboarding}
@@ -117,7 +124,7 @@ export default function App() {
           collapsed={sidebar.collapsed}
           onToggleSidebar={sidebar.toggle}
           theme={theme}
-          onToggleTheme={toggle}
+          onToggleTheme={toggleTheme}
         />
         <DemoModeBanner />
         <div className="relative min-h-0 flex-1">

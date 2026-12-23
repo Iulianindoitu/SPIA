@@ -24,6 +24,7 @@ class UiPreferences(BaseModel):
     language: Literal["ro", "en"] | None = None
     accent: Literal["blue", "teal", "indigo"] | None = None
     sidebar: Literal["expanded", "collapsed"] | None = None
+    zoom: Literal["90", "100", "110", "125"] | None = None  # percent
 
 
 class Preferences(BaseModel):

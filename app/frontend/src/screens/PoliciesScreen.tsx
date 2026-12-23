@@ -315,6 +315,7 @@ if check.allowed:
           onClick={() =>
             void navigator.clipboard?.writeText(env).then(() => {
               setCopied(true)
+              toast(t('chat.copied'))
               window.setTimeout(() => setCopied(false), 1500)
             })
           }

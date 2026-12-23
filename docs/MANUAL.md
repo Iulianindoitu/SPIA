@@ -28,10 +28,10 @@ Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 | **Politici** | Profilul activ, uneltele declarate, editorul de politici, agenții (oprire de urgență, carantină), modul demonstrativ și conectarea SDK-ului. |
 | **Laborator** | Seturi de scenarii de atac și benigne; calculează rata de detecție (Rd), rata alarmelor false (Rf) și latența. „Toate configurațiile” rulează S1, S2 și S1+S2 pe rând și arată ce aduce fiecare strat; două rulări se pot compara scenariu cu scenariu. Partea `test` se rulează o singură dată, pentru cifrele raportate. |
 | **Modele** | Starea Ollama, modelele instalate, clasificatorul S2 și furnizorii externi (Gemini, OpenAI). |
-| **Jurnal** | Jurnalul de audit: filtre, verificarea lanțului, export, retenție. |
-| **Setări** | Limba, culoarea de accent, ghidul de pornire, resursele folosite (procesor, memorie) și jurnalul de audit (filtre, verificarea lanțului, export, retenție). |
+| **Jurnal** | Jurnalul de audit: căutare în evenimente și în fragmentele găsite, filtre (interval, decizie, etapă, severitate, regulă, detector, sursă), verificarea lanțului, export, retenție. Un clic pe rând deschide tot evenimentul, cu legătura „Vezi în Flux”. |
+| **Setări** | **General:** limba, tema, culoarea de accent, mărimea interfeței (90–125 %), ghidul de pornire, resursele folosite. **Furnizori AI:** Ollama și furnizorii externi. **Politici:** profilul activ, dosarul fișierelor, reîncărcarea lor. **Audit:** jurnalul. **Integritate jurnal:** verificarea lanțului; dacă jurnalul a fost modificat, arată evenimentul. **Despre:** versiunea. |
 
-Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**. Tema, limba, accentul și bara laterală se păstrează la repornire.
+Bara de sus are, pe orice ecran, protecția, limba (RO/EN) și tema. Un clic pe „Protecție: ON” pune pe pauză protecția **chatului**, după o confirmare; încă un clic o reia. Bara laterală se restrânge la pictograme cu **Ctrl+B**. Tema, limba, accentul, mărimea interfeței și bara laterală se păstrează la repornire.
 
 Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, când țineți cursorul pe ea) și **starea protecției**, pe patru niveluri. Se afișează cel mai grav, iar un clic deschide toate detaliile:
 
@@ -86,7 +86,7 @@ Pentru laborator, **Politici → Mod demonstrativ** dezactivează temporar prote
 
 ## 7. Jurnalul de audit
 
-Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Jurnal → Verifică lanțul**. Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
+Fiecare eveniment (preluare, detecție, decizie, model, acțiune) e înlănțuit prin SHA-256: o modificare sau o ștergere se detectează la **Setări → Integritate jurnal → Verifică lanțul** (sau din ecranul Jurnal). Datele personale și secretele sunt mascate. Evenimentele mai vechi de 30 de zile se șterg automat, fără ruperea lanțului. Exportul JSON Lines se poate importa într-un sistem SIEM.
 
 Lanțul singur nu are cheie: cine poate scrie în baza de date îl poate recalcula. De aceea SPIA semnează **puncte de control** (HMAC-SHA256) la fiecare 100 de evenimente și la închidere, cu o cheie păstrată în Windows Credential Manager. „Verifică lanțul” spune separat dacă lanțul e intact și dacă semnăturile sunt valide.
 

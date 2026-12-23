@@ -152,9 +152,10 @@ describe('insight screens', () => {
 
   it('audit panel filters and verifies the chain', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      if (String(input).includes('/audit/verify')) return json({ ok: true, checked: 42, first_bad_seq: null, reason: null })
-      return json(EVENTS)
+      if (String(input).includes('/audit/verify')) return json({ ok: true, checked: 42, first_bad_seq: null, reason: null, signatures: { state: 'none', checkpoints: 0, unsigned_events: 42 } })
+      return json(String(input).includes('/audit/events') ? EVENTS : [])
     })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(360) // jsdom has no layout
     render(<AuditPanel />)
     expect(await screen.findAllByText('stage')).not.toHaveLength(0)
     fireEvent.change(screen.getByLabelText('Decizie'), { target: { value: 'BLOCK' } })

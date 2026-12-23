@@ -73,3 +73,13 @@
     opacity: 0.7;
   }
 }
+
+/* The same line beside the tabs of a column. */
+.ui-tab-line-v {
+  bottom: auto;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 1px;
+  transform-origin: top;
+}

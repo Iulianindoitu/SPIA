@@ -130,7 +130,7 @@ def test_the_look_of_the_interface_survives_a_restart(
     client: TestClient, auth: dict[str, str], settings: Settings
 ) -> None:
     url = "/api/v1/ui-preferences"
-    nothing = {"theme": None, "language": None, "accent": None, "sidebar": None}
+    nothing = {"theme": None, "language": None, "accent": None, "sidebar": None, "zoom": None}
     assert client.get(url, headers=auth).json() == nothing
     client.put(url, json={"theme": "dark"}, headers=auth)
     saved = client.put(url, json={"accent": "teal"}, headers=auth).json()

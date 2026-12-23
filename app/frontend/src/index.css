@@ -139,7 +139,7 @@ pre,
 }
 
 .animate-fade-in {
-  animation: fade-in 0.25s ease-out both;
+  animation: fade-in 0.2s ease-out both;
 }
 
 /* Sidebar: a soft aurora behind the navigation, drifting very slowly. */
@@ -215,7 +215,7 @@ pre,
   border-radius: 0 3px 3px 0;
   background: linear-gradient(var(--accent), var(--accent-2));
   transform: translateY(-50%) scaleY(0);
-  transition: transform 0.25s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item::after {
@@ -226,7 +226,7 @@ pre,
   border-radius: inherit;
   background: linear-gradient(90deg, rgb(from var(--accent) r g b / 0.16), transparent);
   transform: translateX(-101%);
-  transition: transform 0.3s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item:hover {
@@ -250,7 +250,7 @@ pre,
 }
 
 .nav-item svg {
-  transition: transform 0.3s var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav-item:hover svg {
@@ -377,7 +377,7 @@ pre,
 }
 
 .animate-screen-in {
-  animation: screen-in 0.4s var(--ease-out) both;
+  animation: screen-in 0.2s var(--ease-out) both;
 }
 
 /* Cards: elevation, and a lift on hover for the interactive ones. */
@@ -390,9 +390,9 @@ pre,
 
 .card-hover {
   transition:
-    transform 0.25s var(--ease-out),
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .card-hover:hover {
@@ -414,7 +414,7 @@ pre,
   height: 3px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   opacity: 0.55;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s ease;
 }
 
 .stat-tile:hover::before {
@@ -629,7 +629,7 @@ pre,
 }
 
 .toast {
-  animation: toast-in 0.3s var(--ease-out) both;
+  animation: toast-in 0.2s var(--ease-out) both;
   box-shadow: var(--shadow-lg);
 }
 
@@ -767,4 +767,23 @@ pre,
 /* Stage 13: contextual attacks appear one after another when the menu opens. */
 .inject-item {
   animation: fade-up 0.3s ease-out both;
+}
+
+/* What a <details> hides fades in when it opens. */
+details[open] > :not(summary) {
+  animation: fade-in var(--transition-fast) both;
+}
+
+/* Approvals: the last waiting call was decided. One green ring, once. */
+.all-done {
+  animation: all-done 0.9s var(--ease-out) both;
+}
+
+@keyframes all-done {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
 }

@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const [base, token, out] = process.argv.slice(2)
-const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study']
+const SCREENS = ['chat', 'flow', 'dashboard', 'approvals', 'policies', 'lab', 'models', 'audit', 'settings', 'study',
+  ...['providers', 'policies', 'audit', 'integrity', 'about'].map((tab) => `settings/${tab}`)]
 // Client areas: the smallest window, the usual one, a full HD one, and a 1920x1080 screen at 150%.
 const SIZES = [[944, 601], [1264, 781], [1264, 621], [1904, 1041]]
 const STATE = { issues: [], profile: 'balanced', policy_version: 'balanced-4', s2_active: true, s2_state: 'ready',
@@ -106,18 +107,18 @@ function inspect() {
 let failures = 0
 /** `sizes`: the windows in which every screen is opened. `actions`: also the drawers, the
  *  questions and the collapsed sidebar. `states`: also the four protection levels. */
-async function check({ scale, sizes = [], screens = SCREENS, actions = false, states = false }) {
+async function check({ scale, sizes = [], screens = SCREENS, actions = false, states = false, zoom }) {
   const started = Date.now()
   const { send, close } = await browser()
   try {
-    await run(send, scale, sizes, screens, actions, states)
+    await run(send, scale, sizes, screens, actions, states, zoom)
   } finally {
     await close()
     console.log(`part @${scale * 100}% (${sizes.length} sizes${actions ? ', actions' : ''}${states ? ', states' : ''}): ${Math.round((Date.now() - started) / 1000)} s`)
   }
 }
 
-async function run(send, scale, sizes, screens, actions, states) {
+async function run(send, scale, sizes, screens, actions, states, zoom) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const cdp = (m, p) => send(m, p, sessionId)
@@ -167,6 +168,12 @@ async function run(send, scale, sizes, screens, actions, states) {
       document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI))`,
   })
   await cdp('Page.navigate', { url: `${base}/#/chat` })
+  if (zoom) {
+    // The size chosen in Settings, as it is after a restart.
+    await sleep(300)
+    await js(`localStorage.setItem('spia.zoom', '${zoom}')`)
+    await cdp('Page.reload')
+  }
   for (let i = 0; i < 40 && !(await js("!!document.querySelector('[role=dialog]')")); i++) await sleep(100)
   await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.includes('Sari peste'))?.click()")
   await sleep(300)
@@ -176,9 +183,10 @@ async function run(send, scale, sizes, screens, actions, states) {
     for (const [width, height] of sizes) {
       await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
       await sleep(150)
-      const label = `${screen} ${width}x${height} @${scale * 100}%`
+      const label = `${screen} ${width}x${height} @${scale * 100}%${zoom ? `, zoom ${zoom}` : ''}`
       await report(label)
-      if (scale === 1 && SHOTS.has(`${width}x${height}`)) await shoot(`${screen}-${width}x${height}`)
+      if (scale === 1 && SHOTS.has(`${width}x${height}`))
+        await shoot(`${screen.replace('/', '-')}${zoom ? `-zoom${zoom}` : ''}-${width}x${height}`)
     }
   }
   if (actions) {
@@ -220,6 +228,30 @@ async function run(send, scale, sizes, screens, actions, states) {
   await settled()
   await report(`lab, ablation @${scale * 100}%`)
   if (scale === 1) await shoot('lab-ablation')
+  // The audit log: scrolled to its end, one event in its drawer, and the check of the chain.
+  await js("window.location.hash = '#/audit'")
+  await settled()
+  await js("document.querySelector('[data-events]').scrollTop = 1e6")
+  await sleep(300)
+  await js("[...document.querySelectorAll('[data-events] button')].at(-1).click()")
+  await settled()
+  await report(`audit event @${scale * 100}%`)
+  if (!(await js("!!document.querySelector('[role=dialog][aria-modal]')"))) {
+    failures++
+    console.log('the event drawer did not open')
+  }
+  if (scale === 1) await shoot('audit-event')
+  await js("document.querySelector('[role=dialog][aria-modal] button').click()")
+  await js("window.location.hash = '#/settings/integrity'")
+  await settled()
+  await js("document.querySelector('[data-integrity] button').click()")
+  await settled()
+  if ((await js("document.querySelector('[data-integrity]').dataset.integrity")) !== 'ok') {
+    failures++
+    console.log('the log of the test was not verified as valid')
+  }
+  await report(`integrity @${scale * 100}%`)
+  if (scale === 1) await shoot('integrity-ok')
   // Policies: the real editor (in its shadow root), an edit, and its changes before saving.
   await js("window.location.hash = '#/policies'")
   await settled()
@@ -315,7 +347,9 @@ async function run(send, scale, sizes, screens, actions, states) {
 
 const parts = [
   { scale: 1, sizes: SIZES, screens: SCREENS.slice(0, 5) },
-  { scale: 1, sizes: SIZES, screens: SCREENS.slice(5) },
+  { scale: 1, sizes: SIZES, screens: SCREENS.slice(5, 10) },
+  { scale: 1, sizes: SIZES, screens: SCREENS.slice(10) },
+  { scale: 1, sizes: SIZES.slice(0, 1), zoom: '125' },
   { scale: 1, states: true },
   { scale: 1, actions: true },
   { scale: 1.25, sizes: SIZES, actions: true },

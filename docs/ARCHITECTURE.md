@@ -404,14 +404,14 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | agent | `POST /agent/ingest`, `POST /agent/tool-call`, `POST /agent/tool-result`, `POST /agent/output` | agent |
 | chat | `POST /chat/conversations`, `POST /chat/{id}/messages` (SSE), `GET /chat/...` | UI |
 | fluxuri | `GET /runs/{id}/events` (SSE live), `GET /runs/{id}` (reluare, RF26) | UI |
-| aprobări | `GET /approvals`, `POST /approvals/{id}/decision` | UI |
+| aprobări | `GET /approvals`, `POST /approvals/{id}/decision`, `GET /tool-calls/{id}/context` (ce citise agentul înainte de apel) | UI |
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
-| evaluare | `POST /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs/{id}/report` | UI |
+| evaluare | `GET /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs` (rezumate, cu intervalele `rd_low/high`, `rf_low/high`), `GET /eval/runs/{id}` | UI |
 | stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
 | tablou de bord | `GET /dashboard?period=&agent_id=` (`stage_timeline`: latența medie pe etape și interval; `previous`: cererile, rata de blocare și latența perioadei anterioare, `null` dacă nu există) | UI |
-| aspect | `GET/PUT /ui-preferences` (temă, limbă, accent, bara laterală; `PUT` schimbă numai câmpurile trimise) | UI |
+| aspect | `GET/PUT /ui-preferences` (temă, limbă, accent, bara laterală, zoom; `PUT` schimbă numai câmpurile trimise) | UI |
 | modele | `GET /models/providers`, `GET /models`, `POST /models/pull` (SSE progres) | UI |
-| jurnal | `GET /audit/events`, `POST /audit/export` (JSONL), `POST /audit/verify` | UI |
+| jurnal | `GET /audit/events` (filtre, plus `q` = text în evenimente și fragmente, `rule`, `severity` = scorul rulării, `before_seq` = pagina următoare), `GET /audit/rules`, `POST /audit/export` (JSONL, fără limită de număr), `POST /audit/export/stream` (același export, SSE `progress` / `done` / `error`), `POST /audit/verify` | UI |
 
 Tokenurile sunt generate aleator la instalare, cu 256 de biți. Tokenul UI e trimis paginii cu `run_js` după fiecare încărcare, numai dacă originea e cea a SPIA (puntea `js_api` din pywebview folosește `new Function`, interzis de `Content-Security-Policy`), iar tokenul agentului e afișat în ecranul Modele pentru configurarea SDK-ului. Serverul ascultă numai pe `127.0.0.1`. Toate răspunsurile au `Content-Security-Policy` strictă (fără scripturi inline și fără `eval`), `X-Content-Type-Options: nosniff` și `Referrer-Policy: no-referrer`.
 
@@ -544,6 +544,9 @@ Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecra
 | Jetoane de design | `src/styles/tokens.css`, singurul loc cu valori: culori (temă deschisă/închisă × 3 accente), verdicte, spațiere, colțuri, umbre, text, tranziții, straturi. Tailwind citește aceleași nume |
 | Componente comune | `src/components/ui/`: Button, IconButton, Badge, Card, Tabs, Modal, Drawer (focus captiv, Esc închide numai fereastra de deasupra), Toast, Tooltip, Skeleton, EmptyState, Spinner |
 | Cadrul comun | `Sidebar` (240/64 px, Ctrl+B) și `Topbar`: titlul ecranului (singurul `h1`), protecția, limba, tema. Pauza protecției cere confirmare, reluarea nu. Starea vine din `GET /protection`, ca în bara laterală |
+| Liste lungi | `@tanstack/react-virtual`: jurnalul ține în pagină numai rândurile vizibile și cere câte 300 de evenimente |
+| Editorul YAML | CodeMirror 6, încărcat la cerere, într-un *shadow root*: stilurile lui intră prin `adoptedStyleSheets`, deci CSP rămâne `style-src 'self'` |
+| Mărimea interfeței | proprietatea CSS `zoom` pe `<html>`; ecranele înguste folosesc *container queries*, verificate la 125 % de `scripts/ui_check.py` |
 | Fonturi locale | Inter și JetBrains Mono din `@fontsource/*` (OFL), numai woff2 latin/latin-ext/chirilic, servite de SPIA: merge offline și respectă CSP. Fără ligaturi în textul mono, ca dovezile să apară caracter cu caracter |
 | Aspectul se păstrează | fereastra pywebview e privată și pierde `localStorage` la închidere, deci serviciul ține o copie în `preferences.json`; pagina o cere înainte de prima randare (cel mult 1,5 s) |
 | Tastatură (§2.1.2) | componente Radix; testele E2E navighează numai cu tastatura |

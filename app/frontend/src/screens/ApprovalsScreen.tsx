@@ -29,6 +29,7 @@ export function ApprovalsScreen() {
   const [ask, setAsk] = useState<Ask | null>(null)
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+  const [decided, setDecided] = useState(false)
 
   const pending = queue.data ?? []
   const past = (history.data ?? []).filter((c) => HISTORY.includes(c.state)).slice(0, HISTORY_SHOWN)
@@ -53,6 +54,7 @@ export function ApprovalsScreen() {
       const tone = approve ? 'warn' : 'ok'
       if (done.length === 1) toast(t(approve ? 'toast.approved' : 'toast.rejected', { tool: done[0]!.tool }), tone)
       else if (done.length) toast(t(approve ? 'toast.approvedMany' : 'toast.rejectedMany', { count: done.length }), tone)
+      if (done.length) setDecided(true)
       setPicked(new Set())
       setBusy(new Set())
       queue.refresh()
@@ -105,7 +107,7 @@ export function ApprovalsScreen() {
           {queue.data === null && !queue.error ? (
             <Skeleton className="h-40" count={2} />
           ) : pending.length === 0 ? (
-            <div className="card">
+            <div className={`card ${decided ? 'all-done' : ''}`}>
               <EmptyState
                 icon={ShieldCheck}
                 title={t('approvals.empty')}

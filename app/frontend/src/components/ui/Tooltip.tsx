@@ -40,13 +40,14 @@ export function Tooltip({
     const box = tip.current
     const a = anchor.current.getBoundingClientRect()
     const clamp = (at: number, own: number, room: number) => Math.max(MARGIN, Math.min(at, room - own - MARGIN))
+    const zoom = box.currentCSSZoom ?? 1 // the rectangles are on the screen, the style is inside the zoom
     const place = () => {
       const own = box.getBoundingClientRect()
       const above = a.top - own.height - GAP
       const top = side === 'right' ? a.top + (a.height - own.height) / 2 : above >= MARGIN ? above : a.bottom + GAP
       const left = side === 'right' ? a.right + GAP : a.left + (a.width - own.width) / 2
-      box.style.top = `${clamp(top, own.height, window.innerHeight)}px`
-      box.style.left = `${clamp(left, own.width, window.innerWidth)}px`
+      box.style.top = `${clamp(top, own.height, window.innerHeight) / zoom}px`
+      box.style.left = `${clamp(left, own.width, window.innerWidth) / zoom}px`
     }
     place()
     if (typeof ResizeObserver === 'undefined') return

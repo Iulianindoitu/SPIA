@@ -57,7 +57,10 @@
   },
   "theme": {
     "toLight": "Temă deschisă",
-    "toDark": "Temă închisă"
+    "toDark": "Temă închisă",
+    "label": "Temă",
+    "light": "Deschisă",
+    "dark": "Închisă"
   },
   "language": {
     "label": "Limbă",
@@ -674,11 +677,8 @@
     "period_7d": "7 zile",
     "period_all": "tot",
     "verdict": "Decizie",
-    "anyVerdict": "Orice decizie",
     "detector": "Detector",
-    "anyDetector": "Orice detector",
     "source": "Sursă",
-    "anySource": "Orice sursă",
     "verify": "Verifică lanțul",
     "export": "Export JSONL",
     "chainOk": "Lanț intact: {{n}} evenimente verificate.",
@@ -701,7 +701,32 @@
     "signReason_bad_mac": "punctul de control a fost modificat.",
     "signReason_hash_mismatch": "evenimentul semnat a fost schimbat, iar lanțul a fost recalculat.",
     "signReason_missing_event": "evenimentul semnat lipsește.",
-    "signReason_truncated": "ultimul eveniment semnat nu mai e în jurnal (jurnal șters, scurtat sau înlocuit)."
+    "signReason_truncated": "ultimul eveniment semnat nu mai e în jurnal (jurnal șters, scurtat sau înlocuit).",
+    "period_30d": "30 de zile",
+    "period_custom": "interval ales…",
+    "from": "De la data",
+    "to": "Până la data",
+    "severity": "Severitate",
+    "rule": "Regulă",
+    "any_verdict": "Orice decizie",
+    "any_detector": "Orice detector",
+    "any_source": "Orice sursă",
+    "any_stage": "Orice etapă",
+    "any_severity": "Orice severitate",
+    "any_rule": "Orice regulă",
+    "severity_high": "mare (scor ≥ 0,7)",
+    "severity_medium": "medie (0,4–0,7)",
+    "severity_low": "mică (sub 0,4)",
+    "search": "Caută în evenimente și fragmente…",
+    "clearFilters": "Șterge filtrele",
+    "refresh": "Reîncarcă lista",
+    "shown": "{{n}} evenimente",
+    "shownMore": "primele {{n}} evenimente; restul se încarcă la derulare",
+    "openEvent": "Deschide evenimentul {{seq}}",
+    "eventTitle": "Evenimentul #{{seq}}",
+    "hash": "Hash în lanț",
+    "runGone": "Rularea acestui eveniment nu mai există (retenție), deci nu poate fi redată în Flux.",
+    "exportFailed": "Exportul nu a reușit; nu a rămas niciun fișier incomplet."
   },
   "external": {
     "title": "Furnizori externi (compatibili OpenAI)",
@@ -869,7 +894,9 @@
     "blocked": "SPIA a oprit mesajul înainte de model.",
     "open": "Deschide",
     "approvedMany": "Apeluri aprobate: {{count}}.",
-    "rejectedMany": "Apeluri respinse: {{count}}."
+    "rejectedMany": "Apeluri respinse: {{count}}.",
+    "exported": "Jurnal exportat: {{count}} evenimente.",
+    "policyReloaded": "Politica a fost reîncărcată din fișiere."
   },
   "inject": {
     "button": "Injectare demonstrativă",
@@ -1017,5 +1044,37 @@
       "order": "Primul apel trebuie să fie după start.",
       "time": "Ora trebuie scrisă ca HH:MM sau HH:MM:SS."
     }
+  },
+  "zoom": {
+    "label": "Mărimea interfeței"
+  },
+  "settings": {
+    "sections": "Secțiunile setărilor",
+    "tab_general": "General",
+    "tab_providers": "Furnizori AI",
+    "tab_policies": "Politici",
+    "tab_audit": "Audit",
+    "tab_integrity": "Integritate jurnal",
+    "tab_about": "Despre",
+    "appearance": "Aspect",
+    "modelsLink": "Modele instalate și clasificatorul S2",
+    "activeProfile": "Profilul activ",
+    "policyVersion": "Versiunea activă",
+    "policyFolder": "Dosarul politicilor",
+    "reload": "Reîncarcă din fișiere",
+    "reloadHint": "Pentru modificări făcute cu alt editor. Dacă un fișier e greșit, politica veche rămâne activă.",
+    "openPolicies": "Editorul și deciziile, în Politici",
+    "integrityIntro": "Fiecare eveniment e legat de cel dinainte printr-un hash SHA-256, iar punctele de control sunt semnate HMAC cu o cheie din Windows Credential Manager. Verificarea recalculează tot lanțul.",
+    "integrity_unknown": "Neverificat în această sesiune",
+    "integrity_ok": "Lanțul e valid",
+    "integrity_bad": "Jurnalul a fost modificat",
+    "integrityShow": "Arată evenimentul #{{seq}} și vecinii lui",
+    "integrityHere": "Aici nu se mai potrivește",
+    "integrityGone": "Evenimentul #{{seq}} lipsește din jurnal.",
+    "version": "Versiune",
+    "repo": "Codul sursă",
+    "license": "Licență",
+    "licenseNone": "nicio licență publicată încă; drepturile aparțin autorului",
+    "aboutText": "Aplicație locală care protejează agenții AI de atacurile prin injectarea de instrucțiuni. Aplicația practică a unei teze de licență, Universitatea Tehnică a Moldovei."
   }
 }

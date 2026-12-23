@@ -60,3 +60,6 @@ export function hashParam(hash: string): string | null {
 }
 
 export const flowLink = (runId: string) => `#/flow/${encodeURIComponent(runId)}`
+
+/** Settings, opened at one of its sections. */
+export const settingsLink = (tab: string) => `#/settings/${tab}`

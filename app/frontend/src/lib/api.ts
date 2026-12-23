@@ -346,6 +346,7 @@ export interface UiPreferences {
   language: 'ro' | 'en' | null
   accent: 'blue' | 'teal' | 'indigo' | null
   sidebar: 'expanded' | 'collapsed' | null
+  zoom: '90' | '100' | '110' | '125' | null
 }
 
 export interface OnboardingState {
@@ -750,6 +751,8 @@ export interface PolicyView {
   s3_enabled: boolean
   s3_sources?: string[]
   honeypot: boolean
+  /** Folder of the policy files; absent from an older service. */
+  directory?: string
 }
 
 // ---- dashboard, runs, audit log (stage 7) -------------------------------------------------
@@ -812,7 +815,51 @@ export interface AuditFilter {
   detector?: string
   source?: string
   stage?: string
+  rule?: string
+  /** From the score of the decision. */
+  severity?: 'low' | 'medium' | 'high'
+  /** Text in the events or in the fragments found. */
+  q?: string
+  /** Only events older than this one: the next page. */
+  before_seq?: number
   limit?: number
+}
+
+export interface AuditExport {
+  path: string
+  count: number
+  opened: boolean
+}
+
+export interface AuditVerification {
+  ok: boolean
+  checked: number
+  first_bad_seq: number | null
+  reason: string | null
+  signatures: SignatureReport
+}
+
+/** Export the matching events, with progress. */
+export async function streamAuditExport(
+  filter: AuditFilter,
+  onProgress: (done: number, total: number) => void,
+): Promise<AuditExport> {
+  const response = await request('POST', '/audit/export/stream?open=true', filter)
+  if (!response.body) throw new ApiError('generic', 'empty stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const parser = new SseParser()
+  let result: AuditExport | null = null
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    for (const ev of parser.feed(value)) {
+      const data = JSON.parse(ev.data)
+      if (ev.event === 'progress') onProgress(data.done, data.total)
+      else if (ev.event === 'done') result = data as AuditExport
+    }
+  }
+  if (!result) throw new ApiError('generic', 'audit.export_failed')
+  return result
 }
 
 function query(params: object): string {
@@ -974,16 +1021,8 @@ export const api = {
   runs: (limit = 50, verdict?: Verdict) => apiGet<RunItem[]>(`/runs${query({ limit, verdict })}`),
   run: (id: string) => apiGet<{ run: RunSummary; events: AuditEvent[] }>(`/runs/${id}`),
   auditEvents: (f: AuditFilter) => apiGet<AuditEvent[]>(`/audit/events${query(f)}`),
-  exportAudit: (f: AuditFilter) =>
-    apiJson<{ path: string; count: number; opened: boolean }>('POST', '/audit/export?open=true', f),
-  verifyAudit: () =>
-    apiJson<{
-      ok: boolean
-      checked: number
-      first_bad_seq: number | null
-      reason: string | null
-      signatures: SignatureReport
-    }>('POST', '/audit/verify'),
+  auditRules: () => apiGet<string[]>('/audit/rules'),
+  verifyAudit: () => apiJson<AuditVerification>('POST', '/audit/verify'),
   approvals: () => apiGet<ToolCallView[]>('/approvals'),
   toolCalls: (state?: CallState) =>
     apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),

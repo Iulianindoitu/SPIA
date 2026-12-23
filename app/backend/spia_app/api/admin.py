@@ -164,6 +164,7 @@ class PolicyView(BaseModel):
     s3_enabled: bool = False
     s3_sources: list[str] = []  # S3 deep scan (stage 12)
     honeypot: bool = False
+    directory: str = ""  # where the policy files are
 
 
 class ActivateRequest(BaseModel):
@@ -198,6 +199,7 @@ def _view(protection: Protection) -> PolicyView:
         s3_enabled=policy.judge.enabled and protection.judge is not None,
         s3_sources=[s.value for s in policy.judge.sources],
         honeypot=bool(tools and tools.honeypot),
+        directory=str(protection.settings.policy_dir),
     )
 
 

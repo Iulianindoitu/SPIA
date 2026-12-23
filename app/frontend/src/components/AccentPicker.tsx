@@ -7,8 +7,8 @@ export function AccentPicker() {
   const { t } = useTranslation()
   const [accent, setAccent] = useAccent()
   return (
-    <fieldset className="flex flex-wrap items-center gap-4 text-sm">
-      <legend className="float-left mr-4 font-medium">{t('accent.label')}</legend>
+    <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+      <legend className="float-left mr-4 min-w-40 font-medium">{t('accent.label')}</legend>
       {ACCENTS.map((id) => (
         <label
           key={id}

@@ -16,7 +16,7 @@ const props = { title: 'Flux', collapsed: false, onToggleSidebar: () => {}, them
 
 beforeEach(() => {
   localStorage.clear()
-  vi.spyOn(api, 'saveUiPreferences').mockImplementation(async () => ({ theme: null, language: null, accent: null, sidebar: null }))
+  vi.spyOn(api, 'saveUiPreferences').mockImplementation(async () => ({ theme: null, language: null, accent: null, sidebar: null, zoom: null }))
 })
 afterEach(async () => void (await i18n.changeLanguage('ro')))
 

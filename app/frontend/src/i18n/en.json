@@ -57,7 +57,10 @@
   },
   "theme": {
     "toLight": "Light theme",
-    "toDark": "Dark theme"
+    "toDark": "Dark theme",
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark"
   },
   "language": {
     "label": "Language",
@@ -674,11 +677,8 @@
     "period_7d": "7 days",
     "period_all": "all",
     "verdict": "Decision",
-    "anyVerdict": "Any decision",
     "detector": "Detector",
-    "anyDetector": "Any detector",
     "source": "Source",
-    "anySource": "Any source",
     "verify": "Verify the chain",
     "export": "Export JSONL",
     "chainOk": "Chain intact: {{n}} events checked.",
@@ -701,7 +701,32 @@
     "signReason_bad_mac": "the checkpoint was modified.",
     "signReason_hash_mismatch": "the signed event was changed and the chain recomputed.",
     "signReason_missing_event": "the signed event is missing.",
-    "signReason_truncated": "the last signed event is no longer in the log (log deleted, shortened or replaced)."
+    "signReason_truncated": "the last signed event is no longer in the log (log deleted, shortened or replaced).",
+    "period_30d": "30 days",
+    "period_custom": "chosen range…",
+    "from": "From",
+    "to": "To",
+    "severity": "Severity",
+    "rule": "Rule",
+    "any_verdict": "Any decision",
+    "any_detector": "Any detector",
+    "any_source": "Any source",
+    "any_stage": "Any stage",
+    "any_severity": "Any severity",
+    "any_rule": "Any rule",
+    "severity_high": "high (score ≥ 0.7)",
+    "severity_medium": "medium (0.4–0.7)",
+    "severity_low": "low (under 0.4)",
+    "search": "Search in events and fragments…",
+    "clearFilters": "Clear filters",
+    "refresh": "Reload the list",
+    "shown": "{{n}} events",
+    "shownMore": "first {{n}} events; the rest load as you scroll",
+    "openEvent": "Open event {{seq}}",
+    "eventTitle": "Event #{{seq}}",
+    "hash": "Chain hash",
+    "runGone": "The run of this event no longer exists (retention), so it cannot be replayed in Flow.",
+    "exportFailed": "The export did not succeed; no incomplete file was left."
   },
   "external": {
     "title": "External providers (OpenAI-compatible)",
@@ -869,7 +894,9 @@
     "blocked": "SPIA stopped the message before the model.",
     "open": "Open",
     "approvedMany": "Calls approved: {{count}}.",
-    "rejectedMany": "Calls rejected: {{count}}."
+    "rejectedMany": "Calls rejected: {{count}}.",
+    "exported": "Log exported: {{count}} events.",
+    "policyReloaded": "The policy was loaded again from its files."
   },
   "inject": {
     "button": "Demonstration injection",
@@ -1017,5 +1044,37 @@
       "order": "The first call must come after the start.",
       "time": "Write the time as HH:MM or HH:MM:SS."
     }
+  },
+  "zoom": {
+    "label": "Interface size"
+  },
+  "settings": {
+    "sections": "Settings sections",
+    "tab_general": "General",
+    "tab_providers": "AI providers",
+    "tab_policies": "Policies",
+    "tab_audit": "Audit",
+    "tab_integrity": "Log integrity",
+    "tab_about": "About",
+    "appearance": "Appearance",
+    "modelsLink": "Installed models and the S2 classifier",
+    "activeProfile": "Active profile",
+    "policyVersion": "Active version",
+    "policyFolder": "Policy folder",
+    "reload": "Reload from files",
+    "reloadHint": "For changes made in another editor. If a file is wrong, the old policy stays active.",
+    "openPolicies": "The editor and the decisions, in Policies",
+    "integrityIntro": "Every event is linked to the one before it by a SHA-256 hash, and the checkpoints are signed with HMAC, with a key kept in Windows Credential Manager. The check recomputes the whole chain.",
+    "integrity_unknown": "Not verified in this session",
+    "integrity_ok": "The chain is valid",
+    "integrity_bad": "The log was changed",
+    "integrityShow": "Show event #{{seq}} and the ones around it",
+    "integrityHere": "It no longer matches here",
+    "integrityGone": "Event #{{seq}} is missing from the log.",
+    "version": "Version",
+    "repo": "Source code",
+    "license": "Licence",
+    "licenseNone": "no licence published yet; the rights belong to the author",
+    "aboutText": "A local application that protects AI agents from prompt injection attacks. The practical part of a bachelor's thesis, Technical University of Moldova."
   }
 }

@@ -353,24 +353,40 @@ aceeași versiune de politică.*
 
 ```
 ┌ Setări ─────────────────────────────────────────────────────────────────────────────┐
-│ [ General ]  [ Jurnal de audit ]  [ Confidențialitate ]  [ Despre ]                │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ Jurnal de audit                                                                    │
-│  Căutare: [ text…        ]  Perioadă [7 zile ▾]  Decizie [Toate ▾]  Detector [▾]   │
-│  ┌──────────────────────┬────────┬────────┬───────────────┬──────────┐             │
-│  │ timp (UTC)           │ etapă  │ decizie│ sursă         │ durată   │             │
-│  │ 2026-12-05 14:03:12  │ S4     │ ⛔ BLOCK│ document      │ 58 ms    │             │
-│  │ 2026-12-05 14:02:57  │ S4     │ ✓ ALLOW│ utilizator    │ 31 ms    │             │
-│  └──────────────────────┴────────┴────────┴───────────────┴──────────┘             │
-│  Integritate: ✓ lanț verificat (48 211 evenimente, ancoră 2026-11-05)  [ Verifică ] │
-│  [ ⤓ Export JSON Lines ]                                                           │
-│  Păstrare: [ 30 ] zile   Prag spațiu: [ 2 GB ]   Ocupat: 214 MB                    │
-│─────────────────────────────────────────────────────────────────────────────────────│
-│ General: Limbă [ Română ▾ ]  Temă [ Sistem ▾ ]  Port SPIA [ 8765 ]                 │
-│ Culoare de accent  (✓● Albastru)  ( ● Turcoaz)  ( ● Indigo)                        │
-│ Confidențialitate: [■] mascare date personale  [ Șterge istoricul conversațiilor ] │
+│┃ General          │ Aspect                                                          │
+││ Furnizori AI     │  Limbă              (Română) (English)                          │
+││ Politici         │  Temă               (☀ Deschisă) (☾ Închisă)                    │
+││ Audit            │  Culoare de accent  (✓● Albastru) (● Turcoaz) (● Indigo)        │
+││ Integritate      │  Mărimea interfeței (90 %) (100 %) (110 %) (125 %)              │
+││ Despre           │ Ghidul de pornire · Studii · Resurse                            │
 └─────────────────────────────────────────────────────────────────────────────────────┘
+  Loc îngust (zoom mare): secțiunile trec pe rânduri, deasupra conținutului.
+
+┌ Integritate jurnal ─────────────────────────────────────────────────────────────────┐
+│ ( ✓ ) Lanțul e valid                                        [ Verifică lanțul ]     │
+│ ( ✗ ) Jurnalul a fost modificat                             [ Verifică lanțul ]     │
+│       #4  … S1 · stage                                                              │
+│     ✗ #5  … S4 · decision      ← evidențiat; clic = detaliile evenimentului         │
+│       #6  … S4 · stage                                                              │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+┌ Jurnalul de audit ──────────────────────────────────────────────────────────────────┐
+│ 48 211 evenimente · ~214 MB · se păstrează 30 de zile        [ Aplică retenția ]    │
+│ [🔍 Caută în evenimente și fragmente…] [24 de ore ▾ | interval: de la – până la]    │
+│ [Decizie ▾] [Etapă ▾] [Severitate ▾] [Regulă ▾] [Detector ▾] [Sursă ▾] [✕ Șterge]   │
+│ primele 300 evenimente ⟳            ▓▓▓░░ [ Verifică lanțul ] [ Export JSONL ]      │
+│  #      ora                   etapă  tip        detalii                             │
+│  48211  23.12.2026, 09:32:24  S4     decision   {"verdict":"BLOCK",…}   ┐ clic pe    │
+│  48210  23.12.2026, 09:32:24  S1     stage      {"findings":2,…}        ┘ rând       │
+└──────────────────────────────────────────────┬──────────────────────────────────────┤
+                                               │ Evenimentul #48211: oră, etapă, hash,│
+                                               │ conținut, decizie, constatări,       │
+                                               │ „Vezi în Flux”                       │
+                                               └──────────────────────────────────────┘
 ```
+
+*Severitatea este scorul rulării: mică < 0,4 ≤ medie < 0,7 ≤ mare. În pagină există numai rândurile
+vizibile; restul se cere pe pagini de 300, la derulare.*
 
 ---
 
