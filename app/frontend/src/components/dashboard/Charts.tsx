@@ -93,6 +93,7 @@ export function VerdictDonut({ data }: { data: DashboardData }) {
             data={slices}
             dataKey="n"
             nameKey="v"
+            rootTabIndex={-1} // the list next to it has the values
             innerRadius={52}
             outerRadius={76}
             startAngle={90}

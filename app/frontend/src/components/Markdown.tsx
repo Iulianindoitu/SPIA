@@ -29,7 +29,8 @@ export function Markdown({ text, streaming = false }: { text: string; streaming?
       </span>
     ),
     pre: ({ children }) => (
-      <pre className="my-2 overflow-x-auto rounded-md bg-surface-2 p-3 text-sm">{children}</pre>
+      // focusable: a long line is scrolled with the arrows
+      <pre tabIndex={0} className="my-2 overflow-x-auto rounded-md bg-surface-2 p-3 text-sm">{children}</pre>
     ),
     code: ({ children, className }) => (
       <code className={`${className ?? ''} rounded bg-surface-2 px-1 font-mono text-[0.9em]`}>

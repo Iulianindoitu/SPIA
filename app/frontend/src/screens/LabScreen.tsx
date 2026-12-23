@@ -211,7 +211,7 @@ export function LabScreen() {
                   {SPLITS.map((s) => (
                     <label
                       key={s}
-                      className={`flex-1 cursor-pointer rounded px-2 py-1 text-center ${
+                      className={`flex-1 cursor-pointer rounded px-2 py-1 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                         split === s ? 'bg-accent text-accent-text' : 'hover:bg-surface-2'
                       }`}
                     >
@@ -277,7 +277,7 @@ export function LabScreen() {
                 return (
                   <label
                     key={d}
-                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs ${
+                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                       detectors === d
                         ? 'border-accent/60 bg-accent/15 font-semibold'
                         : 'border-border text-muted hover:bg-surface-2'

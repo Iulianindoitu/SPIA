@@ -498,7 +498,7 @@ export function ChatScreen() {
                 onClick={() => setDeleting(c)}
                 aria-label={t('chat.delete')}
                 title={t('chat.delete')}
-                className="invisible rounded p-1 text-muted hover:text-danger group-hover:visible focus:visible"
+                className="rounded p-1 text-muted opacity-0 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
               >
                 <Trash2 aria-hidden size={14} />
               </button>
