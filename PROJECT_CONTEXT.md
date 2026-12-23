@@ -1,11 +1,20 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-22 · Etapa curentă: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
+> Ultima actualizare: 2026-12-23 · Interfața (`etapa-ui`): gata, neunită. Etapa anterioară: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-22/23, branch `etapa-ui`: toate cele 7 etape ale interfeței din `promt_nou.md` sunt gata.** 434 pytest, 153 vitest, `ui_check.py` PASS (16 ecrane, 4 dimensiuni, 3 scări), smoke în fereastra reală cu Ollama PASS. `test` nu a fost rulat; pragurile, regulile, fail-closed și semnarea HMAC sunt neschimbate. **Nimic nu e urcat pe GitHub și nimic nu e unit în `main`: decide Iulian.** Următorul pas propus: unirea în `main`, apoi Etapa 15 (viteză).
+- **3.4–3.8 și 4:** Aprobări, Politici (hartă de decizii, editor YAML), Laborator (ablație, comparare), Setări pe secțiuni, Jurnal virtualizat;
+- **5:** comenzi rapide (Ctrl+K) și scurtături globale; **7:** fiecare ecran în fișierul lui (701 → ~500 kB la pornire), Storybook (`npm run storybook`);
+- **6:** ghid nou, mod Prezentare (F11), export PDF, notificări Windows, verificarea versiunii. Semnarea codului și Tauri sunt numai documentate (ARCHITECTURE §10.1–10.2);
+- **abateri:** verificarea versiunii la pornire e **oprită implicit** (RNF10: fără conexiuni externe neaprobate); notificările Windows apar numai când SPIA nu e în față; Storybook în loc de Ladle (Ladle aduce un al doilea Vite);
+- **adăugiri la API** (nimic schimbat): `POST /reports/{kind}/pdf`, `POST /updates/check`, `GET /audit/rules`, `POST /audit/export/stream`, câmpuri noi în `/policies` și `/ui-preferences`;
+- **defecte găsite și reparate:** „Deschide ghidul” nu făcea nimic pentru cine avea conversații; două preferințe salvate simultan se puteau bloca una pe alta;
+- **de decis de Iulian:** licența proiectului (nu există fișier LICENSE; „Despre” spune asta); ramura `folder-complet` de pe GitHub conține, după mesajul commitului ei, fișierul `.env`: de verificat și de schimbat cheile dacă e public. Verificarea versiunii are nevoie de o versiune publicată în GitHub Releases, într-un depozit public.
 
 **Sesiunea 2026-12-22 (seara), branch `etapa-ui` (din `main`): interfața, etapele 1, 2, 3.1 (Chat), 3.2 (Flux) și 3.3 (Tablou de bord) din 7** (din `promt_nou.md`; numerotarea lui e separată de etapele 14–18). 417 pytest, 103 vitest, `ui_check.py` PASS, smoke în fereastra reală PASS. Ordinea rămasă: 3.4–3.8 împreună cu 4 (Aprobări, Politici, Laborator, Setări, Jurnal), 5 (paletă de comenzi), 7 (performanță), 6 (funcții noi).
 - **gata:** `styles/tokens.css`, fonturi locale, `components/ui/` (12 componente), accent la alegere în Setări, `VerdictBadge` și notificările pe componentele noi; `ui_check` caută acum și butoane fără nume accesibil;
@@ -527,6 +536,8 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 11. Un document de 97 000 de caractere durează ~14 s la încărcare cu S2 (12 fire). E acceptabil la încărcare, dar ar merita o bară de progres în chat dacă documentele mari devin frecvente.
 
 ## 9. Pașii următori
+
+**Acum (2026-12-23):** Iulian revizuiește `etapa-ui` și decide unirea în `main`; apoi Etapa 15 (viteză) din `docs/PROMPT_ETAPA_14.md`.
 
 0. **Etapele 15–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
 1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict. (Etapele 1–14 sunt deja în `main`.)

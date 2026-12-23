@@ -5,6 +5,7 @@ export const SHORTCUTS = [
   { keys: 'Ctrl+1 … Ctrl+9', text: 'screens' },
   { keys: 'Ctrl+Shift+T', text: 'theme' },
   { keys: 'Ctrl+Shift+L', text: 'language' },
+  { keys: 'F11', text: 'present' },
   { keys: 'Esc', text: 'close' },
   { keys: '?', text: 'help' },
 ] as const

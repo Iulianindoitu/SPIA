@@ -9,9 +9,12 @@ const pref = createPref('zoom', ZOOMS, () => '100')
 export const setZoom = pref.set
 export const useZoom = pref.use
 
-/** Applies the size of the interface to the whole page, dialogs and tooltips included. */
-export function useApplyZoom(): void {
-  const zoom = Number(useZoom()) / 100
+const PRESENTING = 1.2
+
+/** Applies the size of the interface to the whole page, dialogs and tooltips included;
+ *  a presentation adds 20%. */
+export function useApplyZoom(presenting = false): void {
+  const zoom = (Number(useZoom()) / 100) * (presenting ? PRESENTING : 1)
   useEffect(() => {
     document.documentElement.style.setProperty('zoom', zoom === 1 ? '' : String(zoom))
   }, [zoom])

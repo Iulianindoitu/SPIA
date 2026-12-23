@@ -393,9 +393,16 @@ vizibile; restul se cere pe pagini de 300, la derulare.*
 ## 9. Prima pornire (onboarding, 3 pași)
 
 ```
- ① Verificare Ollama   ● găsit / ✕ lipsă → link de instalare + [ Reîncearcă ]
- ② Model de chat       qwen3.6:35b  [ Descarcă ]  sau alege un model instalat
- ③ Profil de politică  (•) Echilibrat (recomandat)   → [ Începe ]  + scenariu demo încărcat
+ [1. Bun venit] [2. Furnizorul] [3. Protecția]
+
+ ① Bun venit    S0 → S1 → S2 / S3 → S4 → S5, fiecare cu ce face
+ ② Furnizorul   ● Ollama găsit / ✕ lipsă → link + [ Reîncearcă ]
+                (•) model instalat   ( ) alt model [ Descarcă ] ▓▓▓░ 60 %
+                ▸ Opțional: un furnizor extern, cu cheie
+ ③ Protecția    ( ) Permisivă (•) Echilibrată ( ) Strictă
+                ce face profilul: praguri, trimiterea de date în afară
+
+ Sari peste                                  [ Înapoi ] [ Continuă ]
 ```
 
 ---
@@ -417,4 +424,31 @@ vizibile; restul se cere pe pagini de 300, la derulare.*
         │  ▢ override-instructions             rules/core.yaml │
         └──────────────────────────────────────────────────────┘
    ↑ ↓ alege · Enter execută · Esc închide; se caută și fără diacritice
+```
+
+---
+
+## 11. Mod Prezentare (F11)
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  ecranul, fără bara laterală și bara de sus, text +20 %   │
+│                                                          │
+├──────────────────────────────────────────────────────────┤
+│                               Ieși din prezentare (Esc)  │
+└──────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 12. Raport PDF (Laborator, Tablou de bord, Jurnal)
+
+```
+ ⛨ Titlu                       data
+ perioada / setul / filtrele
+ ┌ cifre ┬ cheie ┬ ───── ┐
+ grafic
+ tabele
+ ┌ Starea jurnalului: lanț, semnături, #seq · SHA-256 … ┐
+ SPIA · titlu                                       1 / 2
 ```

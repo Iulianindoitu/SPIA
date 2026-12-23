@@ -55,12 +55,15 @@ async function browser() {
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       const n = ++id
-      waiting.set(n, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
+      // A browser that stops answering is a failure of its part, not an endless wait.
+      const late = setTimeout(() => reject(new Error(`${method}: no answer in 30 s ${String(params.expression ?? '').slice(0, 120)}`)), 30_000)
+      waiting.set(n, (m) => (clearTimeout(late), m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
       ws.send(JSON.stringify({ id: n, method, params, sessionId }))
     })
   const close = async () => {
-    await send('Browser.close').catch(() => {})
+    ws.send(JSON.stringify({ id: ++id, method: 'Browser.close' }))
     await sleep(500)
+    edge.kill()
     try {
       rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
     } catch {
@@ -114,7 +117,7 @@ async function check({ scale, sizes = [], screens = SCREENS, actions = false, st
     await run(send, scale, sizes, screens, actions, states, zoom)
   } finally {
     await close()
-    console.log(`part @${scale * 100}% (${sizes.length} sizes${actions ? ', actions' : ''}${states ? ', states' : ''}): ${Math.round((Date.now() - started) / 1000)} s`)
+    console.log(`part @${scale * 100}% (${sizes.length} sizes${actions ? `, ${actions}` : ''}${states ? ', states' : ''}): ${Math.round((Date.now() - started) / 1000)} s`)
   }
 }
 
@@ -189,9 +192,52 @@ async function run(send, scale, sizes, screens, actions, states, zoom) {
         await shoot(`${screen.replace('/', '-')}${zoom ? `-zoom${zoom}` : ''}-${width}x${height}`)
     }
   }
-  if (actions) {
+  if (actions) await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: scale, mobile: false })
+  if (actions === 'new') {
+  // The first-run guide, its three steps, opened again from Settings.
+  await js("window.location.hash = '#/settings/general'")
+  await settled()
+  await js("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Deschide ghidul').click()")
+  await sleep(500)
+  for (const step of [1, 2, 3]) {
+    await settled()
+    if (step === 2) await js("document.querySelector('[role=dialog] details').open = true")
+    if (!(await js("!!document.querySelector('[role=dialog] ol')"))) {
+      failures++
+      console.log(`the guide did not show step ${step}`)
+    }
+    await report(`guide, step ${step} @${scale * 100}%`)
+    if (scale === 1) await shoot(`guide-${step}`)
+    if (step < 3) await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Continuă').click()")
+    await sleep(300)
+  }
+  await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Sari peste')?.click()")
+  await sleep(500)
+  // Presentation mode, on the screens most often shown.
+  for (const screen of ['dashboard', 'flow', 'lab', 'chat']) {
+    await js(`window.location.hash = '#/${screen}'`)
+    await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F11' }))")
+    await settled()
+    if (await js("document.getElementById('sidebar').offsetWidth + document.querySelector('header').offsetWidth * Number(!!document.querySelector('header h1')?.offsetWidth)")) {
+      failures++
+      console.log(`${screen}: the presentation still shows the sidebar or the top bar`)
+    }
+    await report(`${screen}, presentation @${scale * 100}%`)
+    if (scale === 1) await shoot(`present-${screen}`)
+    await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))")
+  }
+  // The PDF reports; ui_check.py reads the files.
+  for (const kind of scale === 1 ? ['dashboard', 'lab', 'audit'] : []) {
+    await js(`window.location.hash = '#/${kind}'`)
+    await settled()
+    await js(`document.querySelector('[data-pdf=${kind}]').click()`)
+    for (let i = 0; i < 60 && !(await js("document.body.innerText.includes('PDF salvat')")); i++) await sleep(250)
+    await js("document.querySelectorAll('.toast button').forEach((b) => b.click())")
+    await sleep(200)
+  }
+  }
+  if (actions === 'list') {
   // The collapsed sidebar, through its shortcut, at the smallest size.
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: scale, mobile: false })
   const ctrlB = "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }))"
   await js(ctrlB)
   for (const screen of ['approvals', 'chat']) {
@@ -228,6 +274,8 @@ async function run(send, scale, sizes, screens, actions, states, zoom) {
   await settled()
   await report(`lab, ablation @${scale * 100}%`)
   if (scale === 1) await shoot('lab-ablation')
+  }
+  if (actions === 'work') {
   // The command palette, through its shortcut, and a rule opened in the editor from it.
   await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))")
   await sleep(600)
@@ -373,11 +421,23 @@ const parts = [
   { scale: 1, sizes: SIZES, screens: SCREENS.slice(10) },
   { scale: 1, sizes: SIZES.slice(0, 1), zoom: '125' },
   { scale: 1, states: true },
-  { scale: 1, actions: true },
-  { scale: 1.25, sizes: SIZES, actions: true },
-  { scale: 1.5, sizes: SIZES, actions: true },
+  // the actions, in three parts that do not depend on each other
+  ...['list', 'work', 'new'].map((actions) => ({ scale: 1, actions })),
+  { scale: 1.25, sizes: SIZES, actions: 'list' },
+  { scale: 1.25, actions: 'work' },
+  { scale: 1.5, sizes: SIZES, actions: 'work' },
+  { scale: 1.5, actions: 'list' },
+  { scale: 1.5, actions: 'new' },
 ]
-const results = await Promise.allSettled(parts.map(check)) // side by side
+// Side by side, but not more browsers at once than the computer can carry.
+const results = []
+let next = 0
+await Promise.all(Array.from({ length: 6 }, async () => {
+  while (next < parts.length) {
+    const i = next++
+    results[i] = await check(parts[i]).then(() => ({ status: 'fulfilled' }), (reason) => ({ status: 'rejected', reason }))
+  }
+}))
 for (const [i, r] of results.entries())
   if (r.status === 'rejected') {
     failures++

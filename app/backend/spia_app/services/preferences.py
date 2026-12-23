@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -17,14 +18,16 @@ from spia_app.config import Settings
 
 
 class UiPreferences(BaseModel):
-    """Look of the interface; None = never chosen. The window itself keeps nothing between
-    starts (pywebview runs in private mode)."""
+    """Look and habits of the interface; None = never chosen. The window itself keeps nothing
+    between starts (pywebview runs in private mode)."""
 
     theme: Literal["light", "dark"] | None = None
     language: Literal["ro", "en"] | None = None
     accent: Literal["blue", "teal", "indigo"] | None = None
     sidebar: Literal["expanded", "collapsed"] | None = None
     zoom: Literal["90", "100", "110", "125"] | None = None  # percent
+    notifications: Literal["on", "off"] | None = None  # Windows notifications; None = on
+    updates: Literal["on", "off"] | None = None  # look for a new version at start; None = off
 
 
 class Preferences(BaseModel):
@@ -36,6 +39,7 @@ class Preferences(BaseModel):
 class PreferenceStore:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
+        self._lock = threading.RLock()  # two choices saved at once share one temporary file
         self.value = self._load()
 
     @property
@@ -49,12 +53,17 @@ class PreferenceStore:
             return Preferences()
 
     def save(self, **changes: object) -> Preferences:
-        self.value = self.value.model_copy(update=changes)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.value.model_dump(), indent=2), encoding="utf-8")
-        os.replace(tmp, self.path)  # atomic: a crash never leaves half a file
-        return self.value
+        with self._lock:
+            self.value = self.value.model_copy(update=changes)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.value.model_dump(), indent=2), encoding="utf-8")
+            os.replace(tmp, self.path)  # atomic: a crash never leaves half a file
+            return self.value
+
+    def save_ui(self, changes: dict[str, object]) -> UiPreferences:
+        with self._lock:
+            return self.save(ui=self.value.ui.model_copy(update=changes)).ui
 
     @property
     def chat_model(self) -> str:

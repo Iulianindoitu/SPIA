@@ -11,14 +11,16 @@ import { ShortcutList } from './components/ShortcutList'
 import { Topbar } from './components/Topbar'
 import { Modal } from './components/ui/Modal'
 import { usePolling } from './hooks/usePolling'
+import { usePresentation } from './hooks/usePresentation'
 import { useShortcuts } from './hooks/useShortcuts'
 import { useSidebar } from './hooks/useSidebar'
 import { toggleTheme, useTheme } from './hooks/useTheme'
+import { updatesPref } from './hooks/useSwitches'
 import { useApplyZoom } from './hooks/useZoom'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
 import { dismissToast, toast } from './lib/toast'
-import { SCREENS, type ScreenId, screenFromHash } from './screens/registry'
+import { SCREENS, type ScreenId, screenFromHash, settingsLink } from './screens/registry'
 
 const CommandPalette = lazy(() => import('./components/CommandPalette'))
 // Each screen is its own file, loaded when it is first opened.
@@ -49,16 +51,18 @@ function useOnboarding(): [OnboardingState | null, () => void] {
   const [state, setState] = useState<OnboardingState | null>(null)
   useEffect(() => {
     let cancelled = false
-    const load = () =>
+    const load = (asked: boolean) =>
       void api.onboarding().then(
-        (s) => !cancelled && setState(s),
+        // Asked for in Settings, it opens even for somebody who already has conversations.
+        (s) => !cancelled && setState(asked ? { ...s, done: false } : s),
         () => {}, // the guide is optional: without it the app works as before
       )
-    load()
-    window.addEventListener(SHOW_ONBOARDING, load)
+    const show = () => load(true)
+    load(false)
+    window.addEventListener(SHOW_ONBOARDING, show)
     return () => {
       cancelled = true
-      window.removeEventListener(SHOW_ONBOARDING, load)
+      window.removeEventListener(SHOW_ONBOARDING, show)
     }
   }, [])
   return [state, () => setState((s) => (s ? { ...s, done: true } : s))]
@@ -85,13 +89,33 @@ function usePendingApprovals(screen: ScreenId): number {
   return count
 }
 
+/** Once at start, only if it was switched on in Settings → About. */
+function useUpdateCheck(): void {
+  const { t } = useTranslation()
+  const asked = useRef(false)
+  useEffect(() => {
+    if (asked.current || updatesPref.get() === 'off') return
+    asked.current = true
+    api.checkUpdates().then((u) => {
+      if (u.state === 'newer')
+        toast(t('update.newer', { version: u.latest }), 'info', {
+          key: 'update',
+          sticky: true,
+          action: { label: t('toast.open'), href: settingsLink('about') },
+        })
+    }, () => {})
+  }, [t])
+}
+
 export default function App() {
   const { t } = useTranslation()
   const screen = useHashScreen()
   const [onboarding, closeOnboarding] = useOnboarding()
   const [generation, setGeneration] = useState(0)
   const theme = useTheme()
-  useApplyZoom()
+  const [presenting, stopPresenting] = usePresentation()
+  useApplyZoom(presenting)
+  useUpdateCheck()
   const sidebar = useSidebar()
   const [panel, setPanel] = useState<'palette' | 'shortcuts' | null>(null)
   useShortcuts({
@@ -131,21 +155,25 @@ export default function App() {
       <Modal open={panel === 'shortcuts'} onClose={() => setPanel(null)} title={t('shortcuts.title')}>
         <ShortcutList />
       </Modal>
-      <Sidebar
-        active={screen}
-        provider={ollama}
-        collapsed={sidebar.collapsed}
-        pendingApprovals={pendingApprovals}
-      />
-      <main className="app-backdrop flex min-h-0 min-w-0 flex-col overflow-hidden">
-        <Topbar
-          title={def ? t(def.title) : ''}
+      <div className={presenting ? 'hidden' : 'contents'}>
+        <Sidebar
+          active={screen}
+          provider={ollama}
           collapsed={sidebar.collapsed}
-          onToggleSidebar={sidebar.toggle}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onSearch={() => setPanel('palette')}
+          pendingApprovals={pendingApprovals}
         />
+      </div>
+      <main className="app-backdrop col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <div className={presenting ? 'hidden' : 'contents'}>
+          <Topbar
+            title={def ? t(def.title) : ''}
+            collapsed={sidebar.collapsed}
+            onToggleSidebar={sidebar.toggle}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onSearch={() => setPanel('palette')}
+          />
+        </div>
         <DemoModeBanner />
         <div className="relative min-h-0 flex-1">
         <div className={`flex h-full flex-col ${screen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
@@ -157,8 +185,19 @@ export default function App() {
           </div>
         </ErrorBoundary>
         </div>
-        <Toaster />
+        {/* Hidden, not removed: what still waits for an answer comes back afterwards. */}
+        <div className={presenting || (onboarding && !onboarding.done) ? 'hidden' : 'contents'}>
+          <Toaster />
         </div>
+        </div>
+        {/* A row of its own, so it never covers anything of the screen. */}
+        {presenting && (
+          <div className="flex shrink-0 justify-end border-t border-border bg-surface px-3 py-1">
+            <button type="button" onClick={stopPresenting} className="ui-interactive rounded-md px-2 text-xs text-muted hover:text-text">
+              {t('present.exit')}
+            </button>
+          </div>
+        )}
       </main>
     </div>
   )

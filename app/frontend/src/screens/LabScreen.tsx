@@ -18,6 +18,7 @@ import { Ablation } from '../components/lab/Ablation'
 import { ABLATION, ablationRuns } from '../components/lab/runs'
 import { Compare } from '../components/lab/Compare'
 import { useMs, usePct } from '../components/lab/numbers'
+import { PdfButton } from '../components/PdfButton'
 import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -515,7 +516,7 @@ function ReportView({
             <code title={meta.dataset_sha256}>{meta.dataset_sha256.slice(0, 12)}…</code>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onExport('html')}
@@ -540,6 +541,7 @@ function ReportView({
             <FileDown aria-hidden size={14} />
             JSON
           </button>
+          <PdfButton kind="lab" build={(r) => r.labReport(report, t, i18n.language)} />
         </div>
       </div>
       {exported && (

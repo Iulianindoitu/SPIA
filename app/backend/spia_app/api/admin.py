@@ -148,6 +148,10 @@ class ProfileInfo(BaseModel):
     version: str | None
     ok: bool
     error: str | None = None
+    # What the profile does, for the first-run guide
+    thresholds: dict[str, dict[str, float]] = {}
+    tool_decisions: dict[str, dict[str, str]] = {}
+    s3: bool = False
 
 
 class PolicyView(BaseModel):
@@ -176,7 +180,19 @@ def _view(protection: Protection) -> PolicyView:
     for name in PROFILES:
         try:
             p = protection.validate(name)
-            infos.append(ProfileInfo(name=name, version=p.version, ok=True))
+            decisions = p.tools.decisions if p.tools else {}
+            infos.append(
+                ProfileInfo(
+                    name=name,
+                    version=p.version,
+                    ok=True,
+                    thresholds={k: v.model_dump() for k, v in p.thresholds.items()},
+                    tool_decisions={
+                        r: {t: v.value for t, v in table.items()} for r, table in decisions.items()
+                    },
+                    s3=p.judge.enabled,
+                )
+            )
         except PolicyError as exc:
             infos.append(ProfileInfo(name=name, version=None, ok=False, error=str(exc)))
     policy = protection.policy

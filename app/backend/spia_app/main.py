@@ -29,6 +29,7 @@ from spia_app.api import feedback as feedback_api
 from spia_app.api import insights as insights_api
 from spia_app.api import onboarding as onboarding_api
 from spia_app.api import providers as providers_api
+from spia_app.api import shell as shell_api
 from spia_app.api import study as study_api
 from spia_app.config import Settings
 from spia_app.resources import make_plan
@@ -237,6 +238,7 @@ def create_app(
     app.include_router(onboarding_api.router, prefix=API_PREFIX)
     app.include_router(feedback_api.router, prefix=API_PREFIX)
     app.include_router(study_api.router, prefix=API_PREFIX)
+    app.include_router(shell_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app

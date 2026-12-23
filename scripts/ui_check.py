@@ -10,6 +10,7 @@ Usage:  uv run python scripts/ui_check.py [output folder]     Exit code 0 = noth
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,7 @@ from pathlib import Path
 import httpx
 import uvicorn
 from fastapi import FastAPI
+from pypdf import PdfReader
 
 from spia_app.config import Settings
 from spia_app.desktop import open_socket, wait_until_healthy
@@ -92,6 +94,20 @@ def seed_lab(app: FastAPI, settings: Settings, token: str) -> None:
         repo.save(report.model_copy(update={"meta": meta}))
 
 
+def check_pdfs(folder: Path, out: Path) -> int:
+    """Each report must be a readable PDF with the Romanian text and the hash of the log."""
+    failed = 0
+    for kind in ("dashboard", "lab", "audit"):
+        files = sorted(folder.glob(f"spia-{kind}-*.pdf"))
+        text = "".join(p.extract_text() for p in PdfReader(files[-1]).pages) if files else ""
+        if "Starea jurnalului" not in text or not re.search(r"SHA-256 [0-9a-f]{64}", text):
+            print(f"{kind}: the PDF is missing or incomplete")
+            failed = 1
+        else:
+            shutil.copy(files[-1], out / f"{kind}.pdf")
+    return failed
+
+
 def main() -> int:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="spia-ui-"))
     out.mkdir(parents=True, exist_ok=True)
@@ -105,6 +121,7 @@ def main() -> int:
     )
     token, agent_token = new_token(), new_token()
     app = create_app(settings, token, agent_token=agent_token)
+    app.state.eval_service.opener = lambda _path: None  # no PDF reader opens during the check
     app.state.busy_port = 8765  # shows the long notice on the Policies screen
     server = uvicorn.Server(uvicorn.Config(app, log_level="error", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
@@ -117,9 +134,10 @@ def main() -> int:
         seed_lab(app, settings, token)
         node = shutil.which("node") or "node"
         script = Path(__file__).with_name("ui_check.mjs")
-        return subprocess.run(  # noqa: S603 - our own script
+        code = subprocess.run(  # noqa: S603 - our own script
             [node, str(script), settings.base_url, token, str(out)], timeout=300
         ).returncode
+        return max(code, check_pdfs(data / "reports", out))
     finally:
         server.should_exit = True
         thread.join(timeout=8)

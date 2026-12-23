@@ -23,6 +23,8 @@ export default defineConfig({
     },
   },
   build: {
+    // Only the PDF library is larger than the usual 500 kB; it is loaded on the first "Export PDF".
+    chunkSizeWarningLimit: 1800,
     outDir: 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 0, // the CSP (default-src 'self') refuses data: fonts
@@ -40,6 +42,8 @@ export default defineConfig({
             },
             // The YAML editor, only for the Policies screen.
             { name: 'editor', test: /node_modules[\\/](@codemirror|@lezer|style-mod|w3c-keyname|crelt|@marijn)[\\/]/ },
+            // Only "Export PDF" needs it, fonts included.
+            { name: 'pdf', test: /node_modules[\\/]pdfmake[\\/]/ },
             // Only the chat renders Markdown, and only Ctrl+K needs the palette.
             {
               name: 'markdown',

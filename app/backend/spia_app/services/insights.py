@@ -318,6 +318,21 @@ class InsightsService:
         with self._engine.connect() as conn:
             return [_audit_event(r) for r in conn.execute(q)]
 
+    def last_seq(self) -> int:
+        with self._engine.connect() as conn:
+            return int(conn.execute(select(func.max(event.c.seq))).scalar() or 0)
+
+    def after(self, seq: int) -> list[AuditEvent]:
+        """Decisions, tool calls and errors newer than ``seq``, oldest first."""
+        q = (
+            select(event)
+            .where(event.c.seq > seq, event.c.type.in_(("decision", "tool_call", "error")))
+            .order_by(event.c.seq)
+            .limit(MAX_EVENTS)
+        )
+        with self._engine.connect() as conn:
+            return [_audit_event(r) for r in conn.execute(q)]
+
     def rules(self) -> list[str]:
         """Rules that appear in the log, for the filter."""
         q = select(finding.c.rule_id).distinct().where(finding.c.rule_id.is_not(None))

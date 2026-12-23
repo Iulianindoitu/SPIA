@@ -13,6 +13,7 @@ import hashlib
 import sys
 import threading
 from collections.abc import Callable
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
@@ -106,3 +107,50 @@ def error_box(title: str, text: str) -> None:
         _dll("user32").MessageBoxW(None, text, title, _MB_ERROR)
     else:
         print(f"{title}\n{text}", file=sys.stderr)
+
+
+def is_foreground(hwnd: int) -> bool:
+    if not WINDOWS:
+        return True
+    user32 = _dll("user32")
+    user32.GetForegroundWindow.restype = ctypes.c_void_p
+    return bool(user32.GetForegroundWindow() == hwnd)
+
+
+class Notifications:
+    """Windows notifications through the .NET NotifyIcon, which pywebview already loads.
+    The icon is in the tray only while a notification is shown."""
+
+    def __init__(self, form: Any, on_click: Callable[[str], None]) -> None:
+        # pythonnet, a dependency of pywebview on Windows; it makes .NET importable
+        import_module("clr").AddReference("System.Windows.Forms")
+        action = import_module("System").Action
+        forms = import_module("System.Windows.Forms")
+
+        self._form, self._action, self._icon_kind = form, action, forms.ToolTipIcon.Info
+        self._target = ""
+
+        def create() -> None:  # on the thread of the window, which has a message loop
+            icon = forms.NotifyIcon()
+            icon.Icon = form.Icon
+            icon.Text = "SPIA"
+
+            def clicked(*_: object) -> None:
+                icon.Visible = False
+                on_click(self._target)
+
+            icon.BalloonTipClicked += clicked
+            icon.Click += clicked
+            icon.BalloonTipClosed += lambda *_: setattr(icon, "Visible", False)
+            form.FormClosed += lambda *_: icon.Dispose()
+            self._icon = icon
+
+        form.Invoke(action(create))
+
+    def show(self, title: str, text: str, target: str) -> None:
+        def run() -> None:
+            self._target = target
+            self._icon.Visible = True
+            self._icon.ShowBalloonTip(8000, title, text, self._icon_kind)
+
+        self._form.BeginInvoke(self._action(run))

@@ -1,6 +1,6 @@
 import { api, type UiPreferences } from './api'
 
-// Theme, language, accent, sidebar and zoom. The page reads them from localStorage, but the desktop window is
+// Theme, language, accent and the other choices about the interface. The page reads them from localStorage, but the desktop window is
 // private (pywebview) and forgets it at every start, so the service keeps a copy in
 // preferences.json. Cosmetic only: every failure is ignored and the defaults apply.
 const KEY: Record<keyof UiPreferences, string> = {
@@ -9,6 +9,8 @@ const KEY: Record<keyof UiPreferences, string> = {
   accent: 'spia.accent',
   sidebar: 'spia.sidebar',
   zoom: 'spia.zoom',
+  notifications: 'spia.notifications',
+  updates: 'spia.updates',
 }
 const START_WAIT_MS = 1_500
 

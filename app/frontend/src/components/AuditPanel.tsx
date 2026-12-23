@@ -6,9 +6,10 @@ import { api, type AuditEvent, type AuditFilter, streamAuditExport } from '../li
 import { toast } from '../lib/toast'
 import { EventDrawer } from './audit/EventDrawer'
 import { EventTable } from './audit/EventTable'
-import { type Choice, DEFAULT_CHOICE, toFilter } from './audit/filter'
+import { type Choice, DEFAULT_CHOICE, describe, toFilter } from './audit/filter'
 import { Filters } from './audit/Filters'
 import { useVerification, VerificationText } from './audit/Integrity'
+import { PdfButton } from './PdfButton'
 import { Button } from './ui/Button'
 import { EmptyState } from './ui/EmptyState'
 import { IconButton } from './ui/IconButton'
@@ -111,6 +112,13 @@ export function AuditPanel({ heading = true }: { heading?: boolean }) {
             {!exporting && <FileDown aria-hidden size={12} />}
             {t('audit.export')}
           </Button>
+          <PdfButton
+            kind="audit"
+            build={async (r) => {
+              const events = await api.auditEvents({ ...toFilter(choice), limit: r.PDF_EVENTS })
+              return r.auditReport(events, describe(choice, t), t, i18n.language)
+            }}
+          />
         </div>
       </div>
       {exported && (

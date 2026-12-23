@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   MessageSquare,
   PanelLeft,
+  Presentation,
   Scale,
   Search,
   ShieldCheck,
@@ -22,7 +23,7 @@ import { useDialog } from '../hooks/useDialog'
 import { toggleLanguage } from '../hooks/useShortcuts'
 import { toggleTheme } from '../hooks/useTheme'
 import { api, type Conversation, streamAuditExport } from '../lib/api'
-import { TOGGLE_PROTECTION } from '../lib/events'
+import { PRESENT, TOGGLE_PROTECTION } from '../lib/events'
 import { toast } from '../lib/toast'
 import { SCREENS, settingsLink } from '../screens/registry'
 
@@ -107,6 +108,7 @@ export default function CommandPalette({
               {item(t('palette.theme'), SunMoon, toggleTheme, 'Ctrl+Shift+T')}
               {item(t('palette.language'), Languages, toggleLanguage, 'Ctrl+Shift+L')}
               {item(t('palette.sidebar'), PanelLeft, onToggleSidebar, 'Ctrl+B')}
+              {item(t('present.start'), Presentation, () => window.dispatchEvent(new Event(PRESENT)), 'F11')}
               {item(t('palette.shortcuts'), Keyboard, onHelp, '?')}
             </Command.Group>
             {recent.length > 0 && (

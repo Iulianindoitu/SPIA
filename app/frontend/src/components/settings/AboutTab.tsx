@@ -2,7 +2,10 @@ import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api } from '../../lib/api'
+import { updatesPref } from '../../hooks/useSwitches'
+import { api, type UpdateInfo } from '../../lib/api'
+import { Button } from '../ui/Button'
+import { Choices } from '../ui/Choices'
 
 const REPO = 'https://github.com/Iulianindoitu/SPIA'
 
@@ -34,6 +37,47 @@ export function AboutTab() {
         <dt className="font-medium">{t('settings.license')}</dt>
         <dd>{t('settings.licenseNone')}</dd>
       </dl>
+      <Updates />
+    </div>
+  )
+}
+
+/** The check for a new version: by hand, and at start only if switched on. */
+function Updates() {
+  const { t } = useTranslation()
+  const atStart = updatesPref.use()
+  const [busy, setBusy] = useState(false)
+  const [info, setInfo] = useState<UpdateInfo | null>(null)
+  const check = async () => {
+    setBusy(true)
+    setInfo(await api.checkUpdates().catch((): UpdateInfo => ({ state: 'failed', current: '', latest: null, url: '' })))
+    setBusy(false)
+  }
+  return (
+    <div className="space-y-3 border-t border-border pt-4 text-sm">
+      <Choices
+        label={t('update.atStart')}
+        name="updates"
+        options={(['on', 'off'] as const).map((id) => ({ id, label: t(`ui.${id}`) }))}
+        value={atStart}
+        onChange={updatesPref.set}
+      />
+      <p className="max-w-prose text-xs text-muted">{t('update.privacy')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" loading={busy} onClick={() => void check()}>
+          {t('update.check')}
+        </Button>
+        {info && (
+          <p role="status" className={info.state === 'failed' ? 'text-warn' : undefined}>
+            {t(`update.${info.state}`, { version: info.latest })}{' '}
+            {info.state === 'newer' && (
+              <a href={info.url} target="_blank" rel="noreferrer" className="text-accent underline">
+                {t('update.open')}
+              </a>
+            )}
+          </p>
+        )}
+      </div>
     </div>
   )
 }

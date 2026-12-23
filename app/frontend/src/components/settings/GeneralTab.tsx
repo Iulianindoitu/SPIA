@@ -1,11 +1,12 @@
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { notificationsPref } from '../../hooks/useSwitches'
 import { setTheme, useTheme } from '../../hooks/useTheme'
 import { setZoom, useZoom, ZOOMS } from '../../hooks/useZoom'
 import { LANGUAGES, type Language, setLanguage } from '../../i18n'
 import { api } from '../../lib/api'
-import { SHOW_ONBOARDING } from '../../lib/events'
+import { PRESENT, SHOW_ONBOARDING } from '../../lib/events'
 import { AccentPicker } from '../AccentPicker'
 import { ResourcesPanel } from '../ResourcesPanel'
 import { Button } from '../ui/Button'
@@ -15,6 +16,7 @@ export function GeneralTab() {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
   const zoom = useZoom()
+  const notifications = notificationsPref.use()
   return (
     <>
       <div className="card space-y-4 p-5">
@@ -38,6 +40,23 @@ export function GeneralTab() {
         />
         <AccentPicker />
         <Choices label={t('zoom.label')} name="zoom" options={ZOOMS.map((id) => ({ id, label: `${id} %` }))} value={zoom} onChange={setZoom} />
+        <Choices
+          label={t('notify.label')}
+          name="notifications"
+          options={(['on', 'off'] as const).map((id) => ({ id, label: t(`ui.${id}`) }))}
+          value={notifications}
+          onChange={notificationsPref.set}
+        />
+        <p className="text-xs text-muted">{t('notify.hint')}</p>
+      </div>
+      <div className="card flex items-center justify-between gap-4 p-5 text-sm">
+        <span>
+          <span className="font-medium">{t('present.title')}</span>
+          <span className="block text-xs text-muted">{t('present.hint')}</span>
+        </span>
+        <Button size="sm" className="shrink-0" onClick={() => window.dispatchEvent(new Event(PRESENT))}>
+          {t('present.start')}
+        </Button>
       </div>
       <div className="card flex items-center justify-between gap-4 p-5 text-sm">
         <span>

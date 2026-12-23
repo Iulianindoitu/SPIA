@@ -7,13 +7,11 @@ SPIA protejează un model de limbaj și agenții construiți pe el împotriva at
 **Cerințe:** Windows 10 sau 11 (64 de biți) și [Ollama](https://ollama.com/download), instalat și pornit.
 
 1. Rulați `SPIA-<versiune>-setup.exe`. Instalarea se face numai pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\SPIA`.
-2. La prima pornire apare **ghidul în 3 pași**:
-   - **Ollama:** verifică dacă serverul local răspunde. Dacă lipsește, ghidul arată link-ul de instalare și butonul „Reîncearcă”.
-   - **Modelul:** alegeți modelul de chat. Unul mic (`qwen3:0.6b`) răspunde repede pe orice laptop; unul mare răspunde mai bine. Un model neinstalat se descarcă din ghid, cu bară de progres.
-   - **Protecția:** alegeți profilul (permisiv, echilibrat sau strict). Echilibratul e recomandat.
+2. La prima pornire apare **ghidul în 3 pași** (îl poți redeschide din Setări → General):
+   - **Bun venit:** ce face SPIA și etapele S0–S5.
+   - **Furnizorul:** verifică dacă Ollama răspunde; dacă lipsește, arată linkul de instalare și butonul „Reîncearcă”. Tot aici alegi sau descarci modelul de chat și, opțional, adaugi un furnizor extern cu cheie.
+   - **Protecția:** alegi profilul și vezi ce face: pragurile și ce se întâmplă când un agent vrea să trimită date în afară.
 3. Clasificatorul S2 (~300 MB) se descarcă o singură dată, din **Modele → Clasificatorul S2 → Descarcă și activează**. Fără el, SPIA rulează doar cu regulile (S0 + S1) și arată această stare.
-
-Ghidul se poate redeschide din **Setări → Ghidul de pornire**.
 
 **Unde sunt datele:** `%LOCALAPPDATA%\SPIA` conține conversațiile, jurnalul de audit, politicile editabile și modelul S2. La dezinstalare datele se păstrează intenționat, pentru că jurnalul de audit e o dovadă. Le puteți șterge manual.
 
@@ -49,6 +47,14 @@ Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, 
 Dacă serviciul local nu răspunde, scrie „Stare necunoscută”: SPIA nu afișează o protecție pe care nu o poate confirma.
 
 **Notificările** apar în dreapta sus. Cele critice și apelurile care așteaptă aprobarea rămân până le închideți sau le rezolvați.
+
+**Modul Prezentare (F11)** ascunde barele și notificările și mărește textul cu 20 %; Esc îl închide.
+
+**Export PDF** (Laborator, Tablou de bord, Jurnal) salvează raportul în dosarul de date, în `reports`, și îl deschide. La final are starea jurnalului: ultimul hash și verificarea lanțului. Jurnalul în PDF are cel mult 500 de evenimente; toate sunt în exportul JSONL.
+
+**Notificările Windows** apar când altă fereastră e în față: un apel care așteaptă aprobarea, un atac blocat, o eroare a furnizorului. Un click deschide ecranul potrivit. Se opresc din Setări → General.
+
+**Versiuni noi:** Setări → Despre → „Verifică acum”. Verificarea la pornire e oprită până o alegi, pentru că întreabă GitHub.
 
 ## 3. Chatul protejat
 

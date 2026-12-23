@@ -98,9 +98,7 @@ def ui_preferences(request: Request, _: UiAuth) -> UiPreferences:
 @router.put("/ui-preferences")
 def save_ui_preferences(request: Request, body: UiPreferences, _: UiAuth) -> UiPreferences:
     """Saves only the fields that were sent."""
-    prefs = _prefs(request)
-    ui = prefs.value.ui.model_copy(update=body.model_dump(exclude_none=True))
-    return prefs.save(ui=ui).ui
+    return _prefs(request).save_ui(body.model_dump(exclude_none=True))
 
 
 def _sse(event: str, data: dict[str, object]) -> str:

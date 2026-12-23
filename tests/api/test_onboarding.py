@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from spia_app.config import Settings
 from spia_app.main import create_app
+from spia_app.services.preferences import PreferenceStore
 from tests.api.test_chat import new_conversation, parse_sse
 from tests.conftest import TOKEN, make_ollama, ollama_handler
 
@@ -130,7 +132,8 @@ def test_the_look_of_the_interface_survives_a_restart(
     client: TestClient, auth: dict[str, str], settings: Settings
 ) -> None:
     url = "/api/v1/ui-preferences"
-    nothing = {"theme": None, "language": None, "accent": None, "sidebar": None, "zoom": None}
+    keys = ("theme", "language", "accent", "sidebar", "zoom", "notifications", "updates")
+    nothing = dict.fromkeys(keys)
     assert client.get(url, headers=auth).json() == nothing
     client.put(url, json={"theme": "dark"}, headers=auth)
     saved = client.put(url, json={"accent": "teal"}, headers=auth).json()
@@ -143,3 +146,12 @@ def test_the_look_of_the_interface_survives_a_restart(
 
     assert client.put(url, json={"accent": "red"}, headers=auth).status_code == 422
     assert client.put(url, json={"theme": "light"}).status_code == 401
+
+
+def test_choices_saved_at_the_same_time_are_all_kept(settings: Settings) -> None:
+    store = PreferenceStore(settings)
+    choices: list[dict[str, object]] = [{"theme": "dark"}, {"zoom": "110"}, {"accent": "teal"}]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(store.save_ui, choices * 20))
+    ui = PreferenceStore(settings).value.ui
+    assert (ui.theme, ui.zoom, ui.accent) == ("dark", "110", "teal")

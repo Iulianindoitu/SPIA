@@ -76,13 +76,13 @@ async function request(method: string, path: string, body?: unknown, signal?: Ab
   const token = await getToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json'
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
       signal,
     })
   } catch (err) {
@@ -347,6 +347,9 @@ export interface UiPreferences {
   accent: 'blue' | 'teal' | 'indigo' | null
   sidebar: 'expanded' | 'collapsed' | null
   zoom: '90' | '100' | '110' | '125' | null
+  /** Windows notifications (default on) and the version check at start (default off). */
+  notifications?: 'on' | 'off' | null
+  updates?: 'on' | 'off' | null
 }
 
 export interface OnboardingState {
@@ -740,7 +743,16 @@ export interface ToolSpec {
 export interface PolicyView {
   active: PolicyProfile
   version: string
-  profiles: { name: PolicyProfile; version: string | null; ok: boolean; error: string | null }[]
+  profiles: {
+    name: PolicyProfile
+    version: string | null
+    ok: boolean
+    error: string | null
+    /** What the profile does; absent from an older service. */
+    thresholds?: Record<string, { warn: number; block: number }>
+    tool_decisions?: Record<string, Record<string, Verdict>>
+    s3?: boolean
+  }[]
   thresholds: Record<string, { warn: number; block: number }>
   detector_weights: Record<string, number>
   rules: number
@@ -888,6 +900,13 @@ export interface PolicyValidation {
   profiles: Record<string, string>
 }
 
+export interface UpdateInfo {
+  state: 'newer' | 'current' | 'none' | 'failed'
+  current: string
+  latest: string | null
+  url: string
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -944,6 +963,9 @@ export interface FirstCall {
 
 export const api = {
   info: () => apiGet<AppInfo>('/info'),
+  checkUpdates: () => apiJson<UpdateInfo>('POST', '/updates/check'),
+  savePdf: async (kind: 'lab' | 'dashboard' | 'audit', pdf: Blob) =>
+    (await (await request('POST', `/reports/${kind}/pdf?open=true`, pdf)).json()) as { path: string; opened: boolean },
   providers: () => apiGet<ProviderStatus[]>('/models/providers'),
   models: () => apiGet<ModelList>('/models'),
   conversations: () => apiGet<Conversation[]>('/chat/conversations'),

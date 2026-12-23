@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { bucketLabel, bucketTime, LINE_STAGES, VERDICTS } from '../components/dashboard/series'
+import { PdfButton } from '../components/PdfButton'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useCountUp } from '../hooks/useCountUp'
 import { usePolling } from '../hooks/usePolling'
@@ -25,7 +26,7 @@ const PLOT_H = 160
 /** Dashboard (RF27): requests per decision, block rate, latency per detector, for a period;
  *  "Date insuficiente" when there is nothing to show. */
 export function DashboardScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [period, setPeriod] = useState<DashboardPeriod>('7d')
   const [agent, setAgent] = useState('')
   const [agents, setAgents] = useState<string[]>([])
@@ -65,6 +66,13 @@ export function DashboardScreen() {
               </option>
             ))}
           </select>
+          <PdfButton
+            kind="dashboard"
+            build={async (r) => {
+              const data = await api.dashboard(period, agent || undefined)
+              return r.dashboardReport(data, agent, t, i18n.language, (start) => bucketLabel(bucketTime(start, data.bucket), data.bucket, i18n.language))
+            }}
+          />
         </div>
       </header>
       <Loader key={`${period}|${agent}`} period={period} agent={agent} onAgents={setAgents} />
