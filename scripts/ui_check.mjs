@@ -21,39 +21,53 @@ const SHOTS = new Set(['944x601', '1264x781'])
 const EDGE = process.env.SPIA_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const profile = mkdtempSync(join(tmpdir(), 'spia-edge-'))
-const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--disable-extensions', 'about:blank'])
-// Edge writes the port it chose into its profile (on Windows it does not print it).
-let endpoint = null
-for (let i = 0; i < 100 && !endpoint; i++) {
-  await sleep(100)
-  try {
-    const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf-8').split('\n')
-    if (path) endpoint = `ws://127.0.0.1:${port}${path.trim()}`
-  } catch {
-    /* not written yet */
+/** A headless Edge of its own: a tab in the background draws no frames, so parts that share
+ *  a browser would have to wait for each other. */
+async function browser() {
+  const profile = mkdtempSync(join(tmpdir(), 'spia-edge-'))
+  const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--disable-extensions', 'about:blank'])
+  // Edge writes the port it chose into its profile (on Windows it does not print it).
+  let endpoint = null
+  for (let i = 0; i < 100 && !endpoint; i++) {
+    await sleep(100)
+    try {
+      const [port, path] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf-8').split('\n')
+      if (path) endpoint = `ws://127.0.0.1:${port}${path.trim()}`
+    } catch {
+      /* not written yet */
+    }
   }
-}
-if (!endpoint) {
-  edge.kill()
-  throw new Error('Edge did not start')
-}
+  if (!endpoint) {
+    edge.kill()
+    throw new Error('Edge did not start')
+  }
 
-const ws = new WebSocket(endpoint)
-await new Promise((r) => ws.addEventListener('open', r))
-let id = 0
-const waiting = new Map()
-ws.addEventListener('message', (e) => {
-  const m = JSON.parse(e.data)
-  if (m.id) waiting.get(m.id)?.(m)
-})
-const send = (method, params = {}, sessionId) =>
-  new Promise((resolve, reject) => {
-    const n = ++id
-    waiting.set(n, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
-    ws.send(JSON.stringify({ id: n, method, params, sessionId }))
+  const ws = new WebSocket(endpoint)
+  await new Promise((r) => ws.addEventListener('open', r))
+  let id = 0
+  const waiting = new Map()
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data)
+    if (m.id) waiting.get(m.id)?.(m)
   })
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const n = ++id
+      waiting.set(n, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
+      ws.send(JSON.stringify({ id: n, method, params, sessionId }))
+    })
+  const close = async () => {
+    await send('Browser.close').catch(() => {})
+    await sleep(500)
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    } catch {
+      /* a temporary folder still held by Edge */
+    }
+  }
+  return { send, close }
+}
 
 // Runs in the page. Reports visible elements that reach past the side of their nearest clipping
 // ancestor (or of the window), and containers that scroll sideways without being meant to.
@@ -90,7 +104,18 @@ function inspect() {
 }
 
 let failures = 0
-async function check(scale) {
+/** `sizes`: the windows in which every screen is opened. `actions`: also the drawers, the
+ *  questions and the collapsed sidebar. `states`: also the four protection levels. */
+async function check({ scale, sizes = [], actions = false, states = false }) {
+  const { send, close } = await browser()
+  try {
+    await run(send, scale, sizes, actions, states)
+  } finally {
+    await close()
+  }
+}
+
+async function run(send, scale, sizes, actions, states) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const cdp = (m, p) => send(m, p, sessionId)
@@ -120,12 +145,16 @@ async function check(scale) {
   // No animations: a screenshot must not catch a colour half way.
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   await cdp('Page.addScriptToEvaluateOnNewDocument', {
-    // Counts the requests in progress, and lets the state pass answer for /protection.
-    source: `const real = window.fetch; window.__busy = 0
+    // Counts the requests in progress, and lets the state pass answer for /protection. The
+    // repeated questions about Ollama do not count: without it each one takes 2 s.
+    source: `const real = window.fetch; window.__busy = 0; const asked = new Set()
       window.fetch = async (url, init) => {
         if (window.__protection && String(url).endsWith('/protection')) return new Response(JSON.stringify(window.__protection))
-        window.__busy++
-        try { return await real(url, init) } finally { window.__busy-- }
+        const path = String(url)
+        const repeat = /\\/(models\\/providers|resources)$/.test(path) && asked.has(path)
+        asked.add(path)
+        if (!repeat) window.__busy++
+        try { return await real(url, init) } finally { if (!repeat) window.__busy-- }
       }
       window.__spiaToken = ${JSON.stringify(token)}; window.__csp = [];
       document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI))`,
@@ -134,7 +163,7 @@ async function check(scale) {
   for (let i = 0; i < 40 && !(await js("!!document.querySelector('[role=dialog]')")); i++) await sleep(100)
   await js("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.includes('Sari peste'))?.click()")
   await sleep(300)
-  for (const [width, height] of SIZES) {
+  for (const [width, height] of sizes) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
     for (const screen of SCREENS) {
       await js(`window.location.hash = '#/${screen}'`)
@@ -144,6 +173,7 @@ async function check(scale) {
       if (scale === 1 && SHOTS.has(`${width}x${height}`)) await shoot(`${screen}-${width}x${height}`)
     }
   }
+  if (actions) {
   // The collapsed sidebar, through its shortcut, at the smallest size.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: scale, mobile: false })
   const ctrlB = "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }))"
@@ -159,6 +189,22 @@ async function check(scale) {
     if (scale === 1) await shoot(`${screen}-collapsed`)
   }
   await js(ctrlB)
+  // Approvals: the bar of the selected calls, and the question before rejecting them.
+  await js("window.location.hash = '#/approvals'")
+  await settled()
+  await js("document.querySelectorAll('main input[type=checkbox]').forEach((b) => b.click())")
+  await sleep(200)
+  await report(`approvals, selection @${scale * 100}%`)
+  if (scale === 1) await shoot('approvals-selected')
+  await js("[...document.querySelectorAll('[role=toolbar] button')].at(-1)?.click()")
+  await sleep(200)
+  await report(`approvals, question @${scale * 100}%`)
+  if (!(await js("!!document.querySelector('[role=dialog] [data-confirm]')"))) {
+    failures++
+    console.log('the question before rejecting did not open')
+  }
+  if (scale === 1) await shoot('approvals-question')
+  await js("document.querySelector('[role=dialog][aria-modal] button')?.click()")
   // One stage of a run, in its drawer.
   await js("window.location.hash = '#/flow'")
   await settled()
@@ -185,7 +231,8 @@ async function check(scale) {
   await report(`decision drawer @${scale * 100}%`)
   if (scale === 1) await shoot('chat-drawer')
   await js("document.querySelector('[role=dialog][aria-modal] button').click()")
-  if (scale === 1) {
+  }
+  if (states) {
     // The protection states and the notifications, at the smallest size.
     await cdp('Emulation.setDeviceMetricsOverride', { width: 944, height: 601, deviceScaleFactor: 1, mobile: false })
     await js("window.location.hash = '#/chat'")
@@ -221,16 +268,20 @@ async function check(scale) {
   }
 }
 
-try {
-  await Promise.all([1, 1.25, 1.5].map(check)) // three tabs side by side
-} finally {
-  await send('Browser.close').catch(() => {})
-  await sleep(500)
-  try {
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-  } catch {
-    /* a temporary folder still held by Edge */
+const parts = [
+  { scale: 1, sizes: SIZES.slice(0, 1), states: true },
+  { scale: 1, sizes: SIZES.slice(1) },
+  { scale: 1, actions: true },
+  { scale: 1.25, sizes: SIZES },
+  { scale: 1.25, actions: true },
+  { scale: 1.5, sizes: SIZES },
+  { scale: 1.5, actions: true },
+]
+const results = await Promise.allSettled(parts.map(check)) // side by side
+for (const [i, r] of results.entries())
+  if (r.status === 'rejected') {
+    failures++
+    console.log(`part ${i + 1} stopped: ${r.reason?.stack ?? r.reason}`)
   }
-}
 console.log(failures ? `FAIL: ${failures} problems` : `PASS: ${SCREENS.length} screens, ${SIZES.length} sizes, 3 scales. Screenshots: ${out}`)
 process.exit(failures ? 1 : 0)

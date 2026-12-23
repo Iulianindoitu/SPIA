@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 
 import { Spinner } from './Spinner'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -10,6 +10,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: 'border-border bg-surface text-text hover:bg-surface-2',
   ghost: 'border-transparent text-muted hover:bg-surface-2 hover:text-text',
   danger: 'border-block-border bg-block-bg text-block-fg hover:border-block-fg',
+  success: 'border-allow-border bg-allow-bg text-allow-fg hover:border-allow-fg',
 }
 const SIZE: Record<ButtonSize, string> = {
   sm: 'gap-1.5 px-2.5 py-1 text-xs',

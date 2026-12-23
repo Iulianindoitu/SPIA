@@ -685,6 +685,18 @@ export interface ToolCallView {
   decoy: string | null
 }
 
+/** Where a piece of the agent's context came from, and what SPIA decided about it. */
+export interface ContextView {
+  id: string
+  source: string
+  trust: string
+  verdict: Verdict
+  score: number
+  chars: number
+  run_id: string | null
+  created_utc: string
+}
+
 export interface AgentView {
   id: string
   created_utc: string
@@ -970,6 +982,7 @@ export const api = {
   approvals: () => apiGet<ToolCallView[]>('/approvals'),
   toolCalls: (state?: CallState) =>
     apiGet<ToolCallView[]>(state ? `/tool-calls?state=${state}` : '/tool-calls'),
+  callContext: (id: string) => apiGet<ContextView[]>(`/tool-calls/${id}/context`),
   decide: (id: string, approve: boolean, comment?: string) =>
     apiJson<ToolCallView>('POST', `/approvals/${id}/decision`, { approve, comment: comment || null }),
   agents: () => apiGet<AgentView[]>('/agents'),

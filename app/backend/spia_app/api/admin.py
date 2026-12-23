@@ -19,7 +19,7 @@ from spia_app.services.policy_editor import (
     ValidationResult,
 )
 from spia_app.services.protection import PROFILES, Profile, Protection
-from spia_app.storage.agents_repo import AgentView, ToolCallView
+from spia_app.storage.agents_repo import AgentView, ContextView, ToolCallView
 from spia_core.policy import PolicyError, ToolSpec
 
 router = APIRouter(tags=["admin"])
@@ -62,6 +62,16 @@ def calls(
     service = _agents(request)
     service.expire_due()
     return service.repo.calls(state=state, agent_id=agent_id)
+
+
+@router.get("/tool-calls/{call_id}/context")
+def call_context(request: Request, call_id: str, _: UiAuth) -> list[ContextView]:
+    """What the agent had read when it asked for the tool (shown before approving)."""
+    repo = _agents(request).repo
+    view = repo.call(call_id)
+    if view is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="tool_call.not_found")
+    return repo.context_views(view.agent_id, view.context_ids)
 
 
 @router.post("/approvals/{call_id}/decision")

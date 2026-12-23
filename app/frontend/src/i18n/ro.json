@@ -484,7 +484,23 @@
       "agent_killed": "Agentul e oprit: apelul nu poate fi aprobat.",
       "tool_call_not_found": "Apelul nu mai există."
     },
-    "deceived": "capcană"
+    "deceived": "capcană",
+    "tabPending": "În așteptare ({{count}})",
+    "context": "Ce citise agentul înainte ({{count}})",
+    "contextFailed": "Contextul nu a putut fi încărcat.",
+    "contextUnknown": "Conținut necunoscut pentru SPIA: {{count}}",
+    "chars": "{{count}} caractere",
+    "select": "Selectează {{tool}}, agentul {{agent}}",
+    "selected": "Selectate: {{count}}",
+    "selectAll": "Selectează tot",
+    "clear": "Golește selecția",
+    "bulk": "Acțiuni pentru apelurile selectate",
+    "approveMany": "Aprobă selectate ({{count}})",
+    "rejectMany": "Respinge selectate ({{count}})",
+    "askReject": "Respingi? Apeluri: {{count}}",
+    "askApprove": "Aprobi? Apeluri: {{count}}",
+    "askRejectBody": "Unealta nu va rula, iar agentul află că a fost refuzat. Decizia nu se poate schimba.",
+    "askApproveBody": "Uneltele vor rula cu argumentele afișate pe carduri. Verifică-le înainte: decizia nu se poate schimba."
   },
   "policies": {
     "title": "Politici",
@@ -821,7 +837,9 @@
     "demoOff": "Protecția agenților e din nou activă.",
     "overrideSent": "Mesajul a fost trimis prin suprascriere; acțiunea e în jurnal.",
     "blocked": "SPIA a oprit mesajul înainte de model.",
-    "open": "Deschide"
+    "open": "Deschide",
+    "approvedMany": "Apeluri aprobate: {{count}}.",
+    "rejectedMany": "Apeluri respinse: {{count}}."
   },
   "inject": {
     "button": "Injectare demonstrativă",

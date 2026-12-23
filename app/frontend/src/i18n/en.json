@@ -484,7 +484,23 @@
       "agent_killed": "The agent is stopped: the call cannot be approved.",
       "tool_call_not_found": "The call no longer exists."
     },
-    "deceived": "honeypot"
+    "deceived": "honeypot",
+    "tabPending": "Pending ({{count}})",
+    "context": "What the agent had read before ({{count}})",
+    "contextFailed": "The context could not be loaded.",
+    "contextUnknown": "Content unknown to SPIA: {{count}}",
+    "chars": "{{count}} characters",
+    "select": "Select {{tool}}, agent {{agent}}",
+    "selected": "Selected: {{count}}",
+    "selectAll": "Select all",
+    "clear": "Clear the selection",
+    "bulk": "Actions for the selected calls",
+    "approveMany": "Approve selected ({{count}})",
+    "rejectMany": "Reject selected ({{count}})",
+    "askReject": "Reject? Calls: {{count}}",
+    "askApprove": "Approve? Calls: {{count}}",
+    "askRejectBody": "The tool will not run and the agent learns that it was refused. The decision cannot be changed.",
+    "askApproveBody": "The tools will run with the arguments shown on the cards. Check them first: the decision cannot be changed."
   },
   "policies": {
     "title": "Policies",
@@ -821,7 +837,9 @@
     "demoOff": "Agent protection is on again.",
     "overrideSent": "The message was sent through an override; the action is logged.",
     "blocked": "SPIA stopped the message before the model.",
-    "open": "Open"
+    "open": "Open",
+    "approvedMany": "Calls approved: {{count}}.",
+    "rejectedMany": "Calls rejected: {{count}}."
   },
   "inject": {
     "button": "Demonstration injection",

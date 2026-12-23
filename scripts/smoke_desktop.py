@@ -202,10 +202,12 @@ APPROVALS_DRIVER = """
 window.__rejected = 0;
 window.location.hash = '#/approvals';
 window.__rejector = setInterval(function () {
+  var confirm = document.querySelector('[role=dialog] [data-confirm]');
+  if (confirm) { confirm.click(); window.__rejected += 1; return; }
   var btn = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
     return b.textContent.indexOf('Respinge') >= 0 && !b.disabled;
   });
-  if (btn) { btn.click(); window.__rejected += 1; }
+  if (btn) btn.click();
 }, 400);
 """
 

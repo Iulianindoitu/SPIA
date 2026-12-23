@@ -205,6 +205,30 @@ Fără date: fiecare card arată „Date insuficiente” (RF27).
 
 ## 4. Coada de aprobare (RF28, RNF19: cel mult 2 acțiuni)
 
+**Varianta în vigoare (2026-12-23, etapa UI 3.4).** Schița inițială e păstrată mai jos.
+
+```
+ [ În așteptare (2) ]  [ Decizii recente ]
+ ─────────────────────
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ [■] send_email  (comunicare externă) (⏸ REVIEW)  agent: demo      acum 2 min.  │
+│  • Unealtă de tip „comunicare externă” cu un context cu conținut extern.       │
+│  ▾ Argumentele apelului      { "to": [ … ], "subject": "Oferta" }  (colorat)   │
+│  ▸ Ce citise agentul înainte (1)   → sursă · decizie · scor · Vezi în Flux     │
+│  ◷ Expiră la 09:12: apoi e respins automat.                                    │
+│  [ comentariu…                              ]   [ ✓ Aprobă ]   [ ✕ Respinge ]  │
+└────────────────────────────────────────────────────────────────────────────────┘
+ ┌ lipită jos, când e bifat cel puțin un apel ─────────────────────────────────┐
+ │ Selectate: 2      Selectează tot  Golește   [Aprobă selectate (2)] [Respinge…]│
+ └──────────────────────────────────────────────────────────────────────────────┘
+ Aprobă: un clic.  Respinge: clic + confirmare.  În grup: mereu cu confirmare.
+```
+
+În locul ultimelor două mesaje din conversație apare **proveniența contextului**: agenții nu au
+conversații în SPIA, iar textul citit de ei nu se păstrează, numai sursa, decizia și amprenta lui.
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Aprobări ── 2 în așteptare ──────────────────────────────────────── [ Istoric ] ┐
 │                                                                                │

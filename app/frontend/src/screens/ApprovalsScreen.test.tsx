@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '../i18n'
@@ -67,6 +67,52 @@ describe('ApprovalsScreen', () => {
     })
     render(<ApprovalsScreen />)
     fireEvent.click(await screen.findByRole('button', { name: /Respinge/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Respinge' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('deja decis')
+  })
+
+  it('rejects only after the confirmation', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      json(String(input).endsWith('/approvals') ? [CALL] : []),
+    )
+    render(<ApprovalsScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: /Respinge/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Anulează' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
+  })
+
+  it('approves the selected calls together, one request each', async () => {
+    const posts: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') {
+        posts.push(url)
+        return json(CALL)
+      }
+      return json(url.endsWith('/approvals') ? ['c1', 'c2', 'c3'].map((id) => ({ ...CALL, id })) : [])
+    })
+    render(<ApprovalsScreen />)
+    const boxes = await screen.findAllByRole('checkbox')
+    fireEvent.click(boxes[0]!)
+    fireEvent.click(boxes[2]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobă selectate (2)' }))
+    expect(posts).toEqual([]) // asks first
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aprobă' }))
+    await waitFor(() => expect(posts).toHaveLength(2))
+    expect(posts.map((u) => u.split('/').at(-2))).toEqual(['c1', 'c3'])
+  })
+
+  it('keeps the decided calls in their own tab', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      json(
+        String(input).endsWith('/approvals')
+          ? []
+          : [{ ...CALL, state: 'rejected', decided_utc: CALL.created_utc, decided_by: 'admin', comment: 'nu' }],
+      ),
+    )
+    render(<ApprovalsScreen />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Decizii recente' }))
+    expect(await screen.findByText(/respins · de administrator/)).toHaveTextContent('„nu”')
   })
 })
