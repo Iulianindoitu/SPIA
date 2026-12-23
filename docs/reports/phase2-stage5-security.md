@@ -38,7 +38,7 @@ $ npm audit                found 0 vulnerabilities
 $ npm audit signatures     329 packages have verified registry signatures
 ```
 
-Toate pachetele vin din registrul npm. Licențe: permisive, plus 12 pachete MPL-2.0. Nicio dependență Python nouă; `npm audit` nu acoperă partea Python, care **nu a fost verificată** cu un instrument similar.
+Toate pachetele vin din registrul npm. Licențe: permisive, plus 12 pachete MPL-2.0. Nicio dependență Python nouă. Partea Python a fost verificată ulterior (2026-12-23) cu `pip-audit`, pe cele 88 de pachete din `uv.lock`: nicio vulnerabilitate cunoscută.
 
 | Pachet | De ce | Alternativă mai mică |
 |---|---|---|

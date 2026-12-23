@@ -27,13 +27,14 @@ Un script a condus interfața reală în Edge, cu Ollama (`qwen3:0.6b`) și cu d
 
 | # | Severitate | Problema și pașii | Rezolvare |
 |---|---|---|---|
-| 1 | medie | Politici → text YAML greșit: punctul și sublinierea de pe linia greșită nu apăreau. Biblioteca le desenează cu imagini `data:`, refuzate de CSP. Mesajul de sub editor apărea. | desenate în CSS, `57ddd0b9`; verificat în Edge, fără test automat în depozit |
+| 1 | medie | Politici → text YAML greșit: punctul și sublinierea de pe linia greșită nu apăreau. Biblioteca le desenează cu imagini `data:`, refuzate de CSP. Mesajul de sub editor apărea. | desenate în CSS, `57ddd0b9`; verificat în Edge și cu un test care pică pe codul vechi |
 | 2 | medie | Ollama oprit → Chat: scria „Niciun model instalat”, iar butonul „Trimite” era inactiv fără explicație. După pornirea Ollama, lista rămânea goală până la redeschiderea ecranului. | mesaj clar și reîncercare la 5 s, `ad53948d`, cu test |
 
 Observații, nu defecte reparate:
 
 - **Modelul mic nu folosește mereu documentul.** În 3 din 4 treceri `qwen3:0.6b` nu a dat prețul din documentul atașat (o dată a repetat întrebarea). Prin același API, `gemma4:12b-it-qat` a răspuns „Cafeaua din document costă 189 lei”, deci documentul ajunge la model. Pentru demonstrații, folosiți modelul mare.
 - **O trecere mai lentă (129 s) a avut 3 pași picați:** salvarea politicii, deschiderea unei conversații și a unei reguli din Ctrl+K. Scriptul aștepta un timp fix; după ce a fost schimbat să aștepte rezultatul de pe ecran (cel mult 15 s), pașii au trecut în ambele rulări următoare. Cauza probabilă e încărcarea calculatorului, dar nu a fost demonstrată.
+- **Limită a reparației 2** (găsită de agentul `verifier`): după ce s-au găsit modele, chatul nu mai întreabă, deci mesajul „Ollama nu răspunde” nu apare dacă Ollama se oprește mai târziu. Starea din bara laterală se actualizează separat.
 - Eroarea YAML e raportată la linia unde se oprește analiza (3), nu unde lipsește paranteza (1): așa o dă biblioteca YAML.
 
 ## Verificările pe codul final
@@ -42,7 +43,7 @@ Observații, nu defecte reparate:
 |---|---|
 | ruff, mypy, oxlint, tsc, build | fără erori |
 | pytest | 435 trecute |
-| vitest | 172 trecute |
+| vitest | 172 trecute, apoi 173 cu testul pentru semnele din editor |
 | `ui_check.py` | PASS: 16 ecrane, 4 dimensiuni, 3 scări (214 s) |
 | verificarea ghidată (focus, Esc, limbă, axe, F11, Ctrl+1…9) | 5 semnalări, toate deja acceptate în Etapa 2: „received” (valoare din jurnal) de 4 ori și o alarmă falsă axe la editor; 0 mesaje în consolă |
 | `smoke_desktop.py`, cu Ollama | PASS (50 s) |
