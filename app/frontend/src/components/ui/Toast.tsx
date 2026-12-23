@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, Info, ShieldAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { ToastMessage, ToastTone } from '../../lib/toast'
+import { type ToastMessage, toastText, type ToastTone } from '../../lib/toast'
 import { IconButton } from './IconButton'
 
 const LOOK: Record<ToastTone, { icon: typeof Info; text: string; bar: string }> = {
@@ -23,14 +23,14 @@ export function Toast({ message: m, onClose }: { message: ToastMessage; onClose:
       <div className="flex items-start gap-2 px-3 py-2.5">
         <Icon aria-hidden size={16} className={`mt-0.5 shrink-0 ${text}`} />
         <span className="min-w-0 flex-1">
-          {m.text}
+          {toastText(m.text)}
           {m.action && (
             <a
               href={m.action.href}
               onClick={onClose}
               className="mt-1.5 block w-fit rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-surface-2"
             >
-              {m.action.label}
+              {toastText(m.action.label)}
             </a>
           )}
         </span>

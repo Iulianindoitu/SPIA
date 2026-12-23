@@ -297,7 +297,7 @@ export function LabScreen() {
                 )
               })}
               {!s2Ready && <span className="text-xs text-warn">{t('lab.s2Missing')}</span>}
-              <span className="text-muted">· {t('lab.modeFilter')}</span>
+              <span className="text-muted">{t('lab.modeFilter')}</span>
             </fieldset>
 
             <div className="flex items-center gap-3">

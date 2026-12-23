@@ -17,6 +17,7 @@ import { useSidebar } from './hooks/useSidebar'
 import { toggleTheme, useTheme } from './hooks/useTheme'
 import { updatesPref } from './hooks/useSwitches'
 import { useApplyZoom } from './hooks/useZoom'
+import i18n from './i18n'
 import { api, type OnboardingState } from './lib/api'
 import { SHOW_ONBOARDING } from './lib/events'
 import { dismissToast, toast } from './lib/toast'
@@ -72,39 +73,37 @@ function useOnboarding(): [OnboardingState | null, () => void] {
  *  toast unless the Approvals screen is already open. It stays until it is handled, because
  *  an unanswered call expires. */
 function usePendingApprovals(screen: ScreenId): number {
-  const { t } = useTranslation()
   const queue = usePolling(api.approvals, 4_000)
   const count = queue.data?.length ?? 0
   const seen = useRef(0)
   useEffect(() => {
     if (count === 0 || screen === 'approvals') dismissToast('approvals')
     else if (count > seen.current)
-      toast(t('toast.approvalWaiting', { count }), 'warn', {
+      toast(() => i18n.t('toast.approvalWaiting', { count }), 'warn', {
         key: 'approvals',
         sticky: true,
-        action: { label: t('toast.open'), href: '#/approvals' },
+        action: { label: () => i18n.t('toast.open'), href: '#/approvals' },
       })
     seen.current = count
-  }, [count, screen, t])
+  }, [count, screen])
   return count
 }
 
 /** Once at start, only if it was switched on in Settings → About. */
 function useUpdateCheck(): void {
-  const { t } = useTranslation()
   const asked = useRef(false)
   useEffect(() => {
     if (asked.current || updatesPref.get() === 'off') return
     asked.current = true
     api.checkUpdates().then((u) => {
       if (u.state === 'newer')
-        toast(t('update.newer', { version: u.latest }), 'info', {
+        toast(() => i18n.t('update.newer', { version: u.latest }), 'info', {
           key: 'update',
           sticky: true,
-          action: { label: t('toast.open'), href: settingsLink('about') },
+          action: { label: () => i18n.t('toast.open'), href: settingsLink('about') },
         })
     }, () => {})
-  }, [t])
+  }, [])
 }
 
 export default function App() {

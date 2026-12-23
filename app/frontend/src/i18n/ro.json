@@ -723,6 +723,7 @@
     "openEvent": "Deschide evenimentul {{seq}}",
     "eventTitle": "Evenimentul #{{seq}}",
     "hash": "Hash în lanț",
+    "noRun": "Evenimentul nu ține de un mesaj analizat (apel de unealtă, aprobare sau răspuns de agent), deci nu are redare în Flux.",
     "runGone": "Rularea acestui eveniment nu mai există (retenție), deci nu poate fi redată în Flux.",
     "exportFailed": "Exportul nu a reușit; nu a rămas niciun fișier incomplet."
   },

@@ -9,6 +9,10 @@ import { Drawer } from '../ui/Drawer'
 import { Skeleton } from '../ui/Skeleton'
 import { VerdictBadge } from '../VerdictBadge'
 
+/** Tool calls, their approval and the check of an agent's answer have an id of their own: there is
+ *  no analysed message behind it, so nothing to ask for and nothing that was deleted. */
+const ownId = (e: AuditEvent) => e.stage === 'TG' || e.type === 'output_check' || e.type === 'agent_quarantined'
+
 /** Everything recorded in one event, and the decision it belongs to. */
 export function EventDrawer({ event, onClose }: { event: AuditEvent | null; onClose: () => void }) {
   const { t } = useTranslation()
@@ -44,7 +48,7 @@ function Details({ event: e }: { event: AuditEvent }) {
         <h3 className="mb-1 text-xs font-semibold">{t('audit.details')}</h3>
         <JsonView value={e.payload} />
       </section>
-      {e.run_id && <Run id={e.run_id} />}
+      {e.run_id && (ownId(e) ? <p className="text-xs text-muted">{t('audit.noRun')}</p> : <Run id={e.run_id} />)}
     </div>
   )
 }

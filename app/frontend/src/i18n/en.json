@@ -452,7 +452,7 @@
     }
   },
   "tg": {
-    "risk": "A “{{risk}}” tool with a {{taint}} context.",
+    "risk": "A “{{risk}}” tool; the agent’s context: {{taint}}.",
     "riskName": {
       "read": "read",
       "write": "write",
@@ -723,6 +723,7 @@
     "openEvent": "Open event {{seq}}",
     "eventTitle": "Event #{{seq}}",
     "hash": "Chain hash",
+    "noRun": "This event does not belong to an analysed message (tool call, approval or agent answer), so there is nothing to replay in Flow.",
     "runGone": "The run of this event no longer exists (retention), so it cannot be replayed in Flow.",
     "exportFailed": "The export did not succeed; no incomplete file was left."
   },
