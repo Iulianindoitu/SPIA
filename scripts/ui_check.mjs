@@ -205,6 +205,36 @@ async function run(send, scale, sizes, actions, states) {
   }
   if (scale === 1) await shoot('approvals-question')
   await js("document.querySelector('[role=dialog][aria-modal] button')?.click()")
+  // Policies: the real editor (in its shadow root), an edit, and its changes before saving.
+  await js("window.location.hash = '#/policies'")
+  await settled()
+  await js("document.querySelector('[data-editor]')?.scrollIntoView({ block: 'center' })")
+  const typed = await js(`(() => {
+    const root = document.querySelector('[data-editor]')?.shadowRoot
+    root?.querySelector('.cm-content')?.focus()
+    return !!root?.adoptedStyleSheets.length && root.activeElement?.className.includes('cm-content') })()`)
+  if (!typed) {
+    failures++
+    console.log('the YAML editor did not open with its styles')
+  }
+  await cdp('Input.insertText', { text: '# test\n' })
+  await sleep(700) // the check by itself waits for the typing to stop
+  await settled()
+  await report(`policy editor @${scale * 100}%`)
+  if (scale === 1) await shoot('policies-editor')
+  await js("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Salvează').click()")
+  await sleep(200)
+  await report(`policy changes @${scale * 100}%`)
+  if (!(await js("!!document.querySelector('[role=dialog] [data-kind=add]')"))) {
+    failures++
+    console.log('the changes of the policy were not shown')
+  }
+  if (scale === 1) await shoot('policies-changes')
+  await js("document.querySelector('[role=dialog][aria-modal] button')?.click()")
+  await js("document.querySelector('[data-cell=external-untrusted]').focus()")
+  await sleep(450)
+  await report(`policy cell @${scale * 100}%`)
+  if (scale === 1) await shoot('policies-cell')
   // One stage of a run, in its drawer.
   await js("window.location.hash = '#/flow'")
   await settled()

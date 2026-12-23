@@ -252,6 +252,28 @@ Aprobarea înseamnă *Aprobări* în bara laterală (1) + *Aprobă* (2). Tastatu
 
 ## 5. Politici (RF12, RF14, RF29, RF46)
 
+**Varianta în vigoare (2026-12-23, etapa UI 3.5).** Schița inițială e păstrată mai jos.
+
+```
+ Profiluri: [Permisiv] [Echilibrat ✓] [Strict]
+┌ Decizia pentru apelurile de unelte (culoarea celulei = decizia) ─────────────┐
+│                  curat          cu conținut extern      suspect              │
+│ citire          (✓ ALLOW)          (✓ ALLOW)           (⏸ REVIEW)            │
+│ scriere         (✓ ALLOW)          (⏸ REVIEW)          (⛔ BLOCK)            │
+│ com. externă    (✓ ALLOW)          (⏸ REVIEW) ◄─ indicație: ce înseamnă,     │
+│                                                  ce unelte intră aici        │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Editorul de politici ────────────────────────────────────────────────────────┐
+│ [ balanced.yaml ▾ ]  modificări nesalvate    [↺ Anulează] [Validează] [Salvează]│
+│  1 │ version: balanced-4            ← CodeMirror 6, culori YAML               │
+│ ●9 │     warn: abc                  ← eroarea, la linia ei, în timp ce scrii  │
+│ ✓ Valid pentru toate profilurile: permissive, balanced, strict               │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Salvează → fereastră cu diferențele (− vechi / + nou) → [Salvează acum]
+```
+
+Schița inițială (Etapa 0):
+
 ```
 ┌ Politici ── activă: balanced v3 (2026-12-05 14:02) ──────────────────────────────────┐
 │ Profil: ( ) Permisiv  (•) Echilibrat  ( ) Strict          [ Validează ] [ Activează ] │

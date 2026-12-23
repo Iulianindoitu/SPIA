@@ -65,6 +65,18 @@ describe('PoliciesScreen', () => {
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/agents/demo-agent/kill'))).toBe(true)
   })
 
+  it('explains a cell of the risk x context table', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/policies') ? json(POLICY) : json([]),
+    )
+    render(<PoliciesScreen />)
+    await screen.findByText('send_email')
+    const cell = document.querySelector('[data-cell="external-untrusted"]')
+    expect(cell).toHaveTextContent('REVIEW')
+    fireEvent.focus(cell as Element)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/așteaptă aprobarea.*send_email/)
+  })
+
   it('shows the S3 deep-scan sources when the judge is on', async () => {
     const deep = { ...POLICY, s3_enabled: true, s3_sources: ['email', 'document'] }
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>

@@ -515,7 +515,7 @@
     "summary": "{{rules}} reguli S1 · praguri pentru conținut extern: avertizare {{warn}}, blocare {{block}}",
     "s2Off": "inactiv",
     "decisions": "Decizia pentru apelurile de unelte",
-    "decisionsHint": "Rândul = riscul uneltei; coloana = ce conține contextul agentului în momentul apelului (RF13).",
+    "decisionsHint": "Rândul = riscul uneltei; coloana = ce conține contextul agentului în momentul apelului (RF13). Treceți peste o celulă pentru explicație.",
     "timeout": "Un apel suspendat expiră după {{s}} s și e respins automat.",
     "tools": "Unelte declarate ({{n}})",
     "toolsHint": "Orice altă unealtă e refuzată. Argumentele care nu respectă schema sunt blocate (* = obligatoriu).",
@@ -545,7 +545,14 @@
     "s3On": "activ",
     "s3Deep": "scanare în profunzime: {{sources}}",
     "honeypotLabel": "mod capcană",
-    "portBusy": "Portul {{port}} e folosit de alt program, așa că SPIA ascultă acum la {{url}}. Schimbați SPIA_URL în mediul agenților: cu adresa veche, agentul și-ar trimite tokenul celuilalt program."
+    "portBusy": "Portul {{port}} e folosit de alt program, așa că SPIA ascultă acum la {{url}}. Schimbați SPIA_URL în mediul agenților: cu adresa veche, agentul și-ar trimite tokenul celuilalt program.",
+    "cell_ALLOW": "Apelul rulează imediat.",
+    "cell_WARN": "Apelul rulează, cu o avertizare în jurnal.",
+    "cell_REVIEW": "Apelul așteaptă aprobarea unui om în ecranul Aprobări.",
+    "cell_BLOCK": "Apelul e refuzat; unealta nu rulează.",
+    "cell_ERROR": "Apelul e refuzat (fail-closed).",
+    "cellTools": "Unelte: {{tools}}",
+    "cellNoTools": "Nicio unealtă declarată cu acest risc."
   },
   "dashboard": {
     "emptyHint": "Trimite un mesaj în chat sau rulează un agent, iar cifrele apar aici.",
@@ -701,7 +708,7 @@
   },
   "editor": {
     "title": "Editorul de politici",
-    "intro": "Modificați fișierele YAML. Fiecare modificare e verificată pe toate profilurile înainte de salvare; versiunea veche se păstrează în policies/.history, iar politica activă se reîncarcă imediat.",
+    "intro": "Modificați fișierele YAML. Textul e verificat pe toate profilurile în timp ce scrieți, iar erorile apar la linia lor. La salvare vedeți întâi ce se schimbă; versiunea veche se păstrează în policies/.history, iar politica activă se reîncarcă imediat. Pentru a ieși din editor cu tastatura: Esc, apoi Tab.",
     "file": "Fișier",
     "content": "Conținutul fișierului",
     "unsaved": "modificări nesalvate",
@@ -710,7 +717,12 @@
     "validateFirst": "Validați întâi modificarea.",
     "valid": "Valid pentru toate profilurile: {{profiles}}",
     "saved": "Salvat și aplicat.",
-    "conflict": "Fișierul a fost schimbat între timp. Reîncărcați pagina și refaceți modificarea."
+    "conflict": "Fișierul a fost schimbat între timp. Reîncărcați pagina și refaceți modificarea.",
+    "changes": "Linii adăugate: {{added}} · eliminate: {{removed}}",
+    "review": "Modificări în {{file}}",
+    "reviewBody": "Politica se aplică imediat, pentru chat și pentru toți agenții.",
+    "saveNow": "Salvează acum",
+    "finishFirst": "Salvați sau anulați întâi modificările."
   },
   "override": {
     "button": "Execută totuși…",

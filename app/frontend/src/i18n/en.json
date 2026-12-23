@@ -515,7 +515,7 @@
     "summary": "{{rules}} S1 rules · thresholds for external content: warn {{warn}}, block {{block}}",
     "s2Off": "inactive",
     "decisions": "Decision for tool calls",
-    "decisionsHint": "Row = the tool's risk; column = what the agent's context holds at the time of the call (RF13).",
+    "decisionsHint": "Row = the tool's risk; column = what the agent's context holds at the time of the call (RF13). Point at a cell for the explanation.",
     "timeout": "A suspended call expires after {{s}} s and is rejected automatically.",
     "tools": "Declared tools ({{n}})",
     "toolsHint": "Any other tool is refused. Arguments that do not match the schema are blocked (* = required).",
@@ -545,7 +545,14 @@
     "s3On": "active",
     "s3Deep": "deep scan: {{sources}}",
     "honeypotLabel": "honeypot",
-    "portBusy": "Port {{port}} is used by another program, so SPIA now listens at {{url}}. Change SPIA_URL in the agents' environment: with the old address, an agent would send its token to the other program."
+    "portBusy": "Port {{port}} is used by another program, so SPIA now listens at {{url}}. Change SPIA_URL in the agents' environment: with the old address, an agent would send its token to the other program.",
+    "cell_ALLOW": "The call runs at once.",
+    "cell_WARN": "The call runs, with a warning in the log.",
+    "cell_REVIEW": "The call waits for a person's approval in the Approvals screen.",
+    "cell_BLOCK": "The call is refused; the tool does not run.",
+    "cell_ERROR": "The call is refused (fail-closed).",
+    "cellTools": "Tools: {{tools}}",
+    "cellNoTools": "No declared tool has this risk."
   },
   "dashboard": {
     "emptyHint": "Send a message in the chat or run an agent, and the numbers appear here.",
@@ -701,7 +708,7 @@
   },
   "editor": {
     "title": "Policy editor",
-    "intro": "Edit the YAML files. Every change is checked against all profiles before it is saved; the previous version is kept in policies/.history and the active policy reloads at once.",
+    "intro": "Edit the YAML files. The text is checked against every profile while you write, and errors show at their line. Saving first shows what changes; the previous version is kept in policies/.history and the active policy reloads at once. To leave the editor with the keyboard: Esc, then Tab.",
     "file": "File",
     "content": "File content",
     "unsaved": "unsaved changes",
@@ -710,7 +717,12 @@
     "validateFirst": "Validate the change first.",
     "valid": "Valid for every profile: {{profiles}}",
     "saved": "Saved and applied.",
-    "conflict": "The file changed meanwhile. Reload the page and redo the change."
+    "conflict": "The file changed meanwhile. Reload the page and redo the change.",
+    "changes": "Lines added: {{added}} · removed: {{removed}}",
+    "review": "Changes in {{file}}",
+    "reviewBody": "The policy applies at once, to the chat and to every agent.",
+    "saveNow": "Save now",
+    "finishFirst": "Save or cancel the changes first."
   },
   "override": {
     "button": "Run anyway…",
