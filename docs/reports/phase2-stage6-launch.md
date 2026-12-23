@@ -1,6 +1,6 @@
 # Faza 2, Etapa 6: testul de utilizare și documentația
 
-Data: 2026-12-23. **Rezultat: 2 defecte găsite și reparate, documentația adusă la zi. Unirea în `main` și eticheta așteaptă acordul lui Iulian.**
+Data: 2026-12-23. **Rezultat: 2 defecte găsite și reparate, documentația adusă la zi. Unirea în `main` și eticheta sunt aprobate de Iulian.**
 
 ## Cum s-a încercat
 
@@ -42,7 +42,7 @@ Observații, nu defecte reparate:
 | Verificare | Rezultat |
 |---|---|
 | ruff, mypy, oxlint, tsc, build | fără erori |
-| pytest | 435 trecute |
+| pytest | 435 trecute, apoi 436 cu testul pentru numele scurt al dosarului temporar |
 | vitest | 172 trecute, apoi 173 cu testul pentru semnele din editor |
 | `ui_check.py` | PASS: 16 ecrane, 4 dimensiuni, 3 scări (214 s) |
 | verificarea ghidată (focus, Esc, limbă, axe, F11, Ctrl+1…9) | 5 semnalări, toate deja acceptate în Etapa 2: „received” (valoare din jurnal) de 4 ori și o alarmă falsă axe la editor; 0 mesaje în consolă |
@@ -61,11 +61,11 @@ Observații, nu defecte reparate:
 ## Ce nu s-a verificat
 
 - Folosirea de către un om, 30 de minute.
-- Workflow-urile pe GitHub: cer un push și un pull request.
+- `claude-review` pe GitHub: cere secretul `ANTHROPIC_API_KEY`.
 - Partea `test` a scenariilor: nerulată, conform regulii.
 
-## Ce urmează, numai cu acordul lui Iulian
+## Lansarea
 
-1. Urcarea ramurii `etapa-ui` și un pull request de probă (depozitul e public).
-2. Unirea în `main` și eticheta `v2.0.0-ui-redesign`.
-3. Ștergerea ramurii, opțional.
+Iulian a aprobat pe 2026-12-23 urcarea ramurii, apoi unirea în `main` și eticheta `v2.0.0-ui-redesign`. Condiția pusă înainte de unire: `backend` și `frontend` să treacă pe ultimul commit al pull requestului nr. 2.
+
+Ramura `etapa-ui` se păstrează; ștergerea ei e opțională. Rămân de făcut de proprietarul depozitului: regula de protecție pentru `main` și, opțional, secretul `ANTHROPIC_API_KEY`.

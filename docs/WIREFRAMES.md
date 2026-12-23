@@ -1,6 +1,6 @@
 # SPIA — Wireframe-uri ASCII
 
-> Versiune 2.0 · 2026-12-23 · **schițele urmează interfața de pe `etapa-ui`**; unde scrie „Schița inițială”, e varianta din Etapa 0 (2026-12-05), păstrată pentru comparație.
+> Versiune 2.0 · 2026-12-23 · **schițele urmează interfața din `v2.0.0-ui-redesign`**; unde scrie „Schița inițială”, e varianta din Etapa 0 (2026-12-05), păstrată pentru comparație.
 > Nouă ecrane: cele opt din SRS, tabelul 2.2, și Jurnalul. Cadrul comun (bara laterală) e prezentat o singură dată.
 > Insignele de decizie au mereu **pictogramă + text + culoare**: `✓ ALLOW` verde · `! WARN` galben · `⛔ BLOCK` roșu · `⏸ REVIEW` violet · `✕ ERROR` gri.
 

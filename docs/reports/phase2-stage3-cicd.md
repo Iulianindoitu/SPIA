@@ -1,6 +1,10 @@
 # Faza 2, Etapa 3: verificarea automată pe GitHub
 
-Data: 2026-12-23. **Stare: configurat și încercat local; proba pe un pull request real așteaptă acordul lui Iulian**, pentru că cere urcarea ramurii într-un depozit public.
+Data: 2026-12-23. **Stare: `backend` și `frontend` merg pe un pull request real (nr. 2). `claude-review` nu a fost încercat.**
+
+## Prima rulare pe GitHub
+
+`frontend` a trecut din prima. `backend` a picat la 2 teste și a scos la iveală un defect real: când `%TEMP%` e dat în forma scurtă (`C:\Users\RUNNER~1`), editorul de politici dădea o eroare în loc să arate linia greșită. Reparat în `967111b4`, cu un test care pică pe codul vechi; de atunci trec ambele. Testele Python picate apar acum direct pe pull request.
 
 ## 3.1 Ce exista
 
@@ -41,6 +45,6 @@ Pornește numai când proprietarul depozitului scrie `@claude` într-un comentar
 
 ## Ce rămâne de făcut de Iulian
 
-1. Acordul pentru urcarea ramurii și un pull request de probă (nu unește nimic).
+1. ~~Acordul pentru urcarea ramurii și un pull request de probă~~: făcut pe 2026-12-23.
 2. Regula pentru `main`, după prima rulare: pașii sunt în `ARCHITECTURE.md` §13.4.
 3. Dacă vrea revizuirea cu Claude: secretul `ANTHROPIC_API_KEY`.

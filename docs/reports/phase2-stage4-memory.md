@@ -28,4 +28,4 @@ Prin comanda exactă din `settings.json`, într-o clonă separată:
 | tot picat, după 3 refuzuri | se încheie, cu avertisment | 49 s |
 | reparat | se poate încheia | 0,2 s |
 
-Pornirea lui automată de către Claude Code se vede abia într-o sesiune nouă, după ce Iulian acceptă setările proiectului; comanda `/hooks` îl arată și îl poate opri. Agentul `verifier` nu a fost pornit.
+Pornirea lui automată de către Claude Code se vede abia într-o sesiune nouă, după ce Iulian acceptă setările proiectului; comanda `/hooks` îl arată și îl poate opri. Agentul `verifier` a fost pornit în Etapa 6: a rulat verificările și a raportat, fără să modifice nimic.
