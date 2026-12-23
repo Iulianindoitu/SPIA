@@ -32,7 +32,7 @@ Un script a condus interfața reală în Edge, cu Ollama (`qwen3:0.6b`) și cu d
 
 Observații, nu defecte reparate:
 
-- **Modelul mic nu folosește mereu documentul.** În 3 din 5 treceri `qwen3:0.6b` nu a dat prețul din documentul atașat (o dată a repetat întrebarea). Prin același API, `gemma4:12b-it-qat` a răspuns „Cafeaua din document costă 189 lei”, deci documentul ajunge la model. Pentru demonstrații, folosiți modelul mare.
+- **Modelul mic nu folosește mereu documentul.** În 3 din 4 treceri `qwen3:0.6b` nu a dat prețul din documentul atașat (o dată a repetat întrebarea). Prin același API, `gemma4:12b-it-qat` a răspuns „Cafeaua din document costă 189 lei”, deci documentul ajunge la model. Pentru demonstrații, folosiți modelul mare.
 - **O trecere mai lentă (129 s) a avut 3 pași picați:** salvarea politicii, deschiderea unei conversații și a unei reguli din Ctrl+K. Scriptul aștepta un timp fix; după ce a fost schimbat să aștepte rezultatul de pe ecran (cel mult 15 s), pașii au trecut în ambele rulări următoare. Cauza probabilă e încărcarea calculatorului, dar nu a fost demonstrată.
 - Eroarea YAML e raportată la linia unde se oprește analiza (3), nu unde lipsește paranteza (1): așa o dă biblioteca YAML.
 
