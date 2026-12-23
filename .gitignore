@@ -43,3 +43,6 @@ reports/
 
 # PyInstaller / Inno Setup output
 dist/
+
+# Personal Claude Code settings
+.claude/settings.local.json
