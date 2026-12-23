@@ -24,21 +24,11 @@ import { toggleLanguage } from '../hooks/useShortcuts'
 import { toggleTheme } from '../hooks/useTheme'
 import { api, type Conversation, streamAuditExport } from '../lib/api'
 import { PRESENT, TOGGLE_PROTECTION } from '../lib/events'
+import { policyEntries } from '../lib/policyEntries'
 import { toast } from '../lib/toast'
 import { SCREENS, settingsLink } from '../screens/registry'
 
 const RECENT = 5
-
-/** `- id: rule` lines of the rule files, and the tools: what can be opened in the editor. */
-export function policyEntries(files: { name: string; content: string }[]) {
-  return files.flatMap((f) => {
-    const id = f.name.endsWith('tools.yaml') ? /^\s*- name:\s*([\w.-]+)/ : /^\s*- id:\s*([\w.-]+)/
-    return f.content.split('\n').flatMap((line, i) => {
-      const name = id.exec(line)?.[1]
-      return name ? [{ name, file: f.name, line: i + 1 }] : []
-    })
-  })
-}
 
 /** Without diacritics and capitals: "aprobari" finds "Aprobări". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

@@ -2,13 +2,15 @@ import { FileDown, RefreshCw, ScrollText, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import i18n from '../i18n'
 import { api, type AuditEvent, type AuditFilter, streamAuditExport } from '../lib/api'
 import { toast } from '../lib/toast'
 import { EventDrawer } from './audit/EventDrawer'
 import { EventTable } from './audit/EventTable'
 import { type Choice, DEFAULT_CHOICE, describe, toFilter } from './audit/filter'
 import { Filters } from './audit/Filters'
-import { useVerification, VerificationText } from './audit/Integrity'
+import { VerificationText } from './audit/Integrity'
+import { useVerification } from './audit/useVerification'
 import { PdfButton } from './PdfButton'
 import { Button } from './ui/Button'
 import { EmptyState } from './ui/EmptyState'
@@ -19,7 +21,6 @@ const PAGE = 300
 
 /** The events of a filter, page after page. */
 function useEvents(choice: Choice, generation: number) {
-  const { t } = useTranslation()
   const [state, setState] = useState<{ events: AuditEvent[]; more: boolean } | null>(null)
   const asked = useRef<{ filter: AuditFilter; busy: boolean }>({ filter: {}, busy: false })
 
@@ -34,9 +35,9 @@ function useEvents(choice: Choice, generation: number) {
     }
     api.auditEvents({ ...request.filter, limit: PAGE }).then(show, () => {
       show([])
-      toast(t('errors.network'), 'danger', { key: 'network' })
+      toast(i18n.t('errors.network'), 'danger', { key: 'network' })
     })
-  }, [choice, generation, t])
+  }, [choice, generation])
 
   const loadMore = useCallback(() => {
     const request = asked.current

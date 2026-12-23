@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import i18n, { storedLanguage } from './i18n'
 import App from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { applyAccent } from './hooks/useAccent'
 import { loadUiPrefs } from './lib/uiPrefs'
 
@@ -17,6 +18,8 @@ document.documentElement.lang = i18n.language
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

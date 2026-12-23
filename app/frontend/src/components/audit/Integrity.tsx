@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, type AuditEvent, type AuditVerification, type SignatureReport } from '../../lib/api'
-import { toast } from '../../lib/toast'
 import { Button } from '../ui/Button'
 import { EventDrawer } from './EventDrawer'
+import { useVerification } from './useVerification'
 
 const SIGNATURE_TONE: Record<SignatureReport['state'], string> = {
   valid: 'text-ok',
@@ -15,23 +15,6 @@ const SIGNATURE_TONE: Record<SignatureReport['state'], string> = {
   unknown_key: 'text-warn',
 }
 const AROUND = 2 // events shown on each side of the bad one
-
-export function useVerification() {
-  const { t } = useTranslation()
-  const [result, setResult] = useState<AuditVerification | null>(null)
-  const [busy, setBusy] = useState(false)
-  const verify = async () => {
-    setBusy(true)
-    try {
-      setResult(await api.verifyAudit())
-    } catch {
-      toast(t('errors.network'), 'danger', { key: 'network' })
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { result, busy, verify }
-}
 
 /** The answer in words: the chain, and separately the signatures (RNF13). */
 export function VerificationText({ result: r }: { result: AuditVerification }) {

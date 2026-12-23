@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { formatAgo } from '../lib/format'
-import { JsonView, jsonTokens } from './JsonView'
+import { jsonTokens } from '../lib/jsonTokens'
+import { JsonView } from './JsonView'
 
 const VALUE = { to: ['a@b.md'], 'x "y"': -1.5e3, ok: true, none: null, text: 'a: 1, "b" <b>' }
 

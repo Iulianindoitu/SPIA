@@ -15,6 +15,8 @@ import { toast } from '../lib/toast'
 const HISTORY: CallState[] = ['approved', 'rejected', 'expired', 'blocked', 'allowed']
 const HISTORY_SHOWN = 30
 
+const without = (all: ReadonlySet<string>, gone: string[]) => new Set([...all].filter((id) => !gone.includes(id)))
+
 type Ask = { calls: ToolCallView[]; approve: boolean }
 
 /** Approval queue (RF18, RF28). One call: approved in one click, rejected after a confirmation
@@ -38,7 +40,8 @@ export function ApprovalsScreen() {
 
   async function decide(calls: ToolCallView[], approve: boolean) {
     setAsk(null)
-    setBusy(new Set(calls.map((c) => c.id)))
+    const ids = calls.map((c) => c.id)
+    setBusy((prev) => new Set([...prev, ...ids]))
     setError(null)
     const done: ToolCallView[] = []
     try {
@@ -55,8 +58,9 @@ export function ApprovalsScreen() {
       if (done.length === 1) toast(t(approve ? 'toast.approved' : 'toast.rejected', { tool: done[0]!.tool }), tone)
       else if (done.length) toast(t(approve ? 'toast.approvedMany' : 'toast.rejectedMany', { count: done.length }), tone)
       if (done.length) setDecided(true)
-      setPicked(new Set())
-      setBusy(new Set())
+      // Only these calls: another one may be on its way, or picked for later.
+      setPicked((prev) => without(prev, ids))
+      setBusy((prev) => without(prev, ids))
       queue.refresh()
       history.refresh()
     }

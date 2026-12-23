@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
 import { useShortcuts } from '../hooks/useShortcuts'
 import { api } from '../lib/api'
-import CommandPalette, { policyEntries } from './CommandPalette'
+import { policyEntries } from '../lib/policyEntries'
+import CommandPalette from './CommandPalette'
 
 const FILES = [
   { name: 'rules/core.yaml', content: 'rules:\n  - id: override-instructions\n    weight: 0.9\n', sha256: '' },

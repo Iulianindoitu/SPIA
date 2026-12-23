@@ -34,7 +34,7 @@ export default defineConfig({
         // passes the 500 kB warning, which check.ps1 treats as a failure.
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\/](react|react-dom|scheduler)[\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             // Only the dashboard needs these; they load with its charts.
             {
               name: 'charts',

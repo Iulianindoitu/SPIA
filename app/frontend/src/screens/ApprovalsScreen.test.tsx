@@ -103,6 +103,21 @@ describe('ApprovalsScreen', () => {
     expect(posts.map((u) => u.split('/').at(-2))).toEqual(['c1', 'c3'])
   })
 
+  it('keeps the other calls selected when one is decided by itself', async () => {
+    let gone = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (init?.method === 'POST') gone = true
+      const ids = gone ? ['c2', 'c3'] : ['c1', 'c2', 'c3']
+      return json(init?.method === 'POST' ? CALL : String(input).endsWith('/approvals') ? ids.map((id) => ({ ...CALL, id })) : [])
+    })
+    render(<ApprovalsScreen />)
+    const boxes = await screen.findAllByRole('checkbox')
+    fireEvent.click(boxes[1]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Aprobă' })[0]!)
+    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(2))
+    expect(screen.getAllByRole('checkbox')[0]).toBeChecked()
+  })
+
   it('keeps the decided calls in their own tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
       json(

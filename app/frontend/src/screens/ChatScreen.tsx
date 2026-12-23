@@ -438,8 +438,12 @@ export function ChatScreen() {
 
   const changeModel = async (model: string) => {
     if (active) {
-      const updated = await api.updateConversation(active.id, { model })
-      setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+      try {
+        const updated = await api.updateConversation(active.id, { model })
+        setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+      } catch (err) {
+        setError(err instanceof ApiError ? `errors.${err.kind}` : 'errors.generic')
+      }
     } else {
       setDraftModel(model)
     }

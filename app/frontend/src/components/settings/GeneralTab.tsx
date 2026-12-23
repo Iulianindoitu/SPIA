@@ -7,6 +7,7 @@ import { setZoom, useZoom, ZOOMS } from '../../hooks/useZoom'
 import { LANGUAGES, type Language, setLanguage } from '../../i18n'
 import { api } from '../../lib/api'
 import { PRESENT, SHOW_ONBOARDING } from '../../lib/events'
+import { toast } from '../../lib/toast'
 import { AccentPicker } from '../AccentPicker'
 import { ResourcesPanel } from '../ResourcesPanel'
 import { Button } from '../ui/Button'
@@ -63,7 +64,7 @@ export function GeneralTab() {
           <span className="font-medium">{t('onboarding.title')}</span>
           <span className="block text-xs text-muted">{t('onboarding.again')}</span>
         </span>
-        <Button size="sm" className="shrink-0" onClick={() => void api.resetOnboarding().then(() => window.dispatchEvent(new Event(SHOW_ONBOARDING)))}>
+        <Button size="sm" className="shrink-0" onClick={() => void api.resetOnboarding().then(() => window.dispatchEvent(new Event(SHOW_ONBOARDING)), () => toast(t('errors.network'), 'danger', { key: 'network' }))}>
           {t('onboarding.open')}
         </Button>
       </div>

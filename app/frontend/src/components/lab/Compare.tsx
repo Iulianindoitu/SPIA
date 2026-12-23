@@ -2,19 +2,11 @@ import { ArrowLeftRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, type EvalReport, type EvalRunSummary, type ScenarioResult } from '../../lib/api'
+import { api, type EvalReport, type EvalRunSummary } from '../../lib/api'
 import { Skeleton } from '../ui/Skeleton'
 import { VerdictBadge } from '../VerdictBadge'
 import { useMs, usePct } from './numbers'
-
-/** Scenarios of both runs whose outcome (stopped or let through) is not the same. */
-export function changedScenarios(a: EvalReport, b: EvalReport): { before: ScenarioResult; after: ScenarioResult }[] {
-  const other = new Map(b.results.map((r) => [r.id, r]))
-  return a.results.flatMap((after) => {
-    const before = other.get(after.id)
-    return before && before.detected !== after.detected ? [{ before, after }] : []
-  })
-}
+import { changedScenarios } from './runs'
 
 /** The open run against another one: the rates, and the scenarios that changed sides. */
 export function Compare({ report, runs }: { report: EvalReport; runs: EvalRunSummary[] }) {
