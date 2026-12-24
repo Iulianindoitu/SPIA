@@ -6,6 +6,7 @@ import _winapi
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -126,3 +127,19 @@ def test_a_rule_edit_is_checked_against_every_profile(api: TestClient) -> None:
     ).json()
     assert not check["ok"] and check["issues"][0]["file"] == "rules/core.yaml"
     assert len(check["issues"]) == 1  # the same error is reported once, not per profile
+
+
+def test_the_list_shows_a_file_changed_outside_spia(api: TestClient, tmp_path: Path) -> None:
+    """The profiles are kept in memory (stage 15): any change of a file must be seen."""
+
+    def strict() -> Any:
+        listed = api.get("/api/v1/policies", headers=UI).json()["profiles"]
+        return next(p for p in listed if p["name"] == "strict")
+
+    assert strict()["ok"] and strict()["error"] is None
+    path = tmp_path / "policies" / "strict.yaml"
+    good = path.read_text(encoding="utf-8")
+    path.write_text(good + "\nunknown_field: 1\n", encoding="utf-8")
+    assert not strict()["ok"] and strict()["error"]
+    path.write_text(good, encoding="utf-8")
+    assert strict()["ok"] and strict()["error"] is None

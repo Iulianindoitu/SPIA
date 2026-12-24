@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from spia_app.config import Settings
 from spia_app.main import create_app
+from spia_app.services import evaluation
 from tests.api.test_chat import parse_sse
 from tests.conftest import TOKEN, make_ollama, ollama_handler
 
@@ -141,3 +142,23 @@ def test_the_list_is_read_again_when_a_file_changes(lab: TestClient, tmp_path: P
     header = next((tmp_path / "datasets").rglob("dataset.yaml"))
     header.write_text(header.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
     assert service.datasets() is not first
+
+
+def test_only_a_changed_dataset_is_read_again(
+    lab: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = lab.app.state.eval_service  # type: ignore[attr-defined]
+    first = service.datasets()
+    read: list[str] = []
+    real = evaluation._read_info
+
+    def counted(folder: Path) -> evaluation.DatasetInfo:
+        read.append(folder.name)
+        return real(folder)
+
+    monkeypatch.setattr(evaluation, "_read_info", counted)
+    assert service.datasets() == first and read == []
+    header = tmp_path / "datasets" / "mini" / "dataset.yaml"
+    header.write_text(header.read_text(encoding="utf-8") + "title: Changed\n", encoding="utf-8")
+    assert {d.folder: d.title for d in service.datasets()}["mini"] == "Changed"
+    assert read == ["mini"]
