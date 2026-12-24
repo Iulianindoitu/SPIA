@@ -20,7 +20,7 @@ others are given to the model inside ``<document>`` delimiters, after a system m
 that tells it to treat their content as data, never as instructions ("spotlighting").
 
 Server-Sent Events sent to the UI (the contract is checked by tests/api/test_sse_contract.py
-and mirrored by ``ChatEvent`` in app/frontend/src/lib/api.ts):
+and mirrored by ``ChatEvent`` in app/frontend/src/lib/api/chat.ts):
 
     user_message  {message: Message}      analysis  RunSummary (fields at the top level)
     blocked       {message: Message}      assistant {message: Message} (status "streaming")

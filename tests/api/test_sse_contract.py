@@ -1,4 +1,4 @@
-"""Contract of the chat SSE stream, exactly as the UI reads it (src/lib/api.ts ChatEvent).
+"""Contract of the chat SSE stream, exactly as the UI reads it (src/lib/api/chat.ts ChatEvent).
 
 Regression test for the stage 3 bug found on 2026-12-05: the server sent message events as
 a bare Message while the UI expected ``{message: Message}``; the UI rendered ``undefined``,
