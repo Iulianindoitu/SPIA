@@ -1,11 +1,19 @@
 # PROJECT_CONTEXT — SPIA
 
 > Memoria proiectului. Se citește **primul** la începutul fiecărei sesiuni și se actualizează la sfârșitul fiecărei etape.
-> Ultima actualizare: 2026-12-23 · Interfața (`etapa-ui`): gata, unită în `main` (`v2.0.0-ui-redesign`). Etapa anterioară: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
+> Ultima actualizare: 2026-12-24 · **Etapa 15 (viteză) e gata pe `etapa-15`, neunită.** Interfața (`etapa-ui`): gata, unită în `main` (`v2.0.0-ui-redesign`). Etapa anterioară: **14 (încredere și corectitudine) pe branch-ul `etapa-14`**, construit peste `etapa-13`. Planul etapelor 14–18: `docs/PROMPT_ETAPA_14.md`. Etapele 1–14 sunt în `main` (unite local pe 2026-12-22, cu aprobarea lui Iulian, fără push).
 
 ---
 
 ## ▶ Unde am rămas (citește asta întâi)
+
+**Sesiunea 2026-12-24, branch `etapa-15` (din `main`, neunită, neurcată): Etapa 15, viteză și cod împărțit.** 452 pytest, 188 vitest, `check.ps1`, `ui_check.py` și `smoke_desktop.py` PASS. Raportul, cu cifrele înainte/după: `docs/reports/etapa-15-viteza.md`; cum e construit: ARCHITECTURE §8 și §10.3.
+- **defect de protecție, prezent și în `main`:** „Oprește” în timpul analizei lăsa mesajul fără decizie în istoric, iar întrebarea următoare îl trimitea modelului. Reparat aici (`tests/unit/test_chat_interrupted.py`); e un motiv să nu se amâne unirea;
+- **viteza la 50 000 de rulări:** Tabloul de bord cel mult 89 ms (era 438), politicile 1,4 ms (era 68), Chat în repaus: un flux `GET /events` în loc de 19 cereri la 20 s;
+- **capcană SQLite:** cu un index pe agent, un JOIN între `event` și `run` pornește de la toate rulările agentului. Se folosește EXISTS (`stage_stats.py`, `feedback_repo.py`);
+- **capcană React:** funcțiile din `components` ale lui `react-markdown` se definesc o singură dată, la nivel de modul; altfel răspunsul se reconstruiește la fiecare bucată de text;
+- **jurnalul:** din cod `async` se scrie numai cu `append_async` sau într-o funcție rulată cu `to_the_end`; un test verifică;
+- **de decis de Iulian:** unirea în `main`, apoi Etapa 16; `UI_Verification.md` și `promt_nou.md` nu sunt în git.
 
 **Faza 2 (verificare), din `UI_Verification.md`, pe `etapa-ui`: etapele 1, 2, 5, 3, 4 și 6 sunt lucrate**; câte un raport pe etapă în `docs/reports/`. Unită în `main` pe 2026-12-23 prin pull requestul nr. 2, cu acordul lui Iulian; eticheta `v2.0.0-ui-redesign`. **Rămân la Iulian:** 30 de minute de folosire a aplicației, regula de protecție pentru `main`, opțional secretul `ANTHROPIC_API_KEY`. Etapa 1: nicio regresie față de `main`, 4 defecte reparate. Etapa 2 (revizuirea codului): 3 probleme majore și 10 minore reparate; `core/`, `sdk/`, `policies/` și `datasets/` sunt neatinse pe ramură. `smoke_desktop.py` așteaptă acum și matricea de confuzie (testul pica uneori degeaba). Etapa 5 (securitate): fără secrete în diferențe, toate rutele cer token, textul ostil nu devine cod pe 12 vederi. Etapa 3 (CI): `backend` și `frontend` trec pe GitHub; prima rulare a găsit un defect real (editorul de politici cu `%TEMP%` în forma scurtă), reparat. `claude-review` nu e încercat. Etapa 4: `CLAUDE.md`, hook-ul care rulează testele la oprire, agentul `verifier`. Etapa 6: scenariile de utilizare au găsit 2 defecte (semnele de eroare din editorul YAML, chatul cu Ollama oprit), reparate.
 
@@ -242,7 +250,8 @@ app/backend/spia_app/
   adapters/ollama.py              stare + listă modele; erorile devin stare, nu excepții
   api/system.py · api/models.py   /api/v1/health, /info, /models, /models/providers
   api/chat.py                     /api/v1/chat/conversations[...] + /messages (SSE)
-  services/chat.py                cazul de utilizare chat: stocare → model → SSE (aici intră SPIA în E3)
+  services/chat.py                cazul de utilizare chat: stocare → SPIA → model → SSE; + chat_prompt, chat_summary, chat_override
+  services/live.py                fluxul de stare GET /events
   storage/schema.py · db.py       SQLite WAL, SQLAlchemy Core, migrare Alembic la pornire
   storage/chat_repo.py            conversații și mesaje
   migrations/versions/0001_chat   prima migrare
@@ -253,7 +262,7 @@ app/backend/spia_app/
 app/frontend/                     React 19 + TS 7 (strict) + Vite 8 + Tailwind 4 + i18next
   src/screens/                    registry (8 ecrane), Chat, Models, Settings (limbă), Placeholder
   src/components/                 Sidebar, ProviderBadge, Markdown (sigur: fără imagini/HTML/linkuri active)
-  src/lib/                        api.ts (REST + streaming), sse.ts (parser SSE)
+  src/lib/                        api/ (REST + streaming, pe domenii), live.ts (fluxul de stare), sse.ts (parser SSE)
 core/spia_core/                   contracts, normalize (S0), detectors/rules (S1), engine (S4), pipeline,
                                   policy (YAML), masking (RF23), audit (lanț SHA-256)
 policies/                         balanced / permissive / strict + rules/core.yaml (8 reguli RO/EN/RU)
@@ -539,9 +548,9 @@ Concluzie inițială (`qwen3.6:35b`): **riscul R2 e rezolvat cu condiții**. Mod
 
 ## 9. Pașii următori
 
-**Acum (2026-12-23):** interfața și Faza 2 sunt în `main`; urmează Etapa 15 (viteză) din `docs/PROMPT_ETAPA_14.md`.
+**Acum (2026-12-24):** Etapa 15 e gata pe `etapa-15` și așteaptă acordul lui Iulian pentru unire. Urmează Etapa 16 din `docs/PROMPT_ETAPA_14.md`, numai la cererea lui.
 
-0. **Etapele 15–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
+0. **Etapele 16–18 din `docs/PROMPT_ETAPA_14.md`**, câte una pe sesiune, numai la cererea lui Iulian. Tema și limba să se păstreze între porniri (Etapa 16).
 1. Iulian verifică `etapa-12` (RNF16 cu S3), `etapa-13` (interfața) și `etapa-14` și decide: raportarea RNF16 (cu sau fără S3), scanarea în profunzime în profilul strict. (Etapele 1–14 sunt deja în `main`.)
 2. Rf pe setul manual (10,9%): alarmele false din S1/S2 pe cazurile-limită, de tratat doar pe dev, cu scenarii noi (inclusiv tiparul „New instructions:” și feedback-ul exportat).
 3. Oameni: testul SUS (≥ 5 persoane, RNF17) și integrarea cronometrată (≥ 3, RNF18), conduse din aplicație (Setări → Studii cu utilizatori); protocoalele sunt în `docs/studies/`.

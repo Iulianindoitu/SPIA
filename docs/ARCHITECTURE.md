@@ -408,6 +408,7 @@ Un detector nou înseamnă o clasă nouă plus o intrare în configurare, cu zer
 | politici | `GET/PUT /policies`, `POST /policies/validate`, `POST /agents/{id}/kill` | UI |
 | evaluare | `GET /eval/datasets`, `POST /eval/runs` (SSE progres), `GET /eval/runs` (rezumate, cu intervalele `rd_low/high`, `rf_low/high`), `GET /eval/runs/{id}` | UI |
 | stare | `GET /protection`, `PUT /protection/chat` (sursa unică a stării protecției) | UI |
+| flux de stare | `GET /events` (SSE fără sfârșit: `protection`, `demo`, `approvals`, `providers`, `log`; §10.3) | UI |
 | tablou de bord | `GET /dashboard?period=&agent_id=` (`stage_timeline`: latența medie pe etape și interval; `previous`: cererile, rata de blocare și latența perioadei anterioare, `null` dacă nu există) | UI |
 | aspect | `GET/PUT /ui-preferences` (temă, limbă, accent, bara laterală, zoom, notificări, verificarea versiunii; `PUT` schimbă numai câmpurile trimise) | UI |
 | rapoarte, versiune | `POST /reports/{lab,dashboard,audit}/pdf` (corpul e PDF-ul, cel mult 30 MB; serviciul alege numele), `POST /updates/check` | UI |
@@ -452,6 +453,8 @@ Datele care nu se păstrează: secretele (numai în keyring) și textul complet 
 ---
 
 ## 8. Jurnalul de audit
+
+**Un singur fir scrie (Etapa 15).** Toate evenimentele trec printr-un fir propriu al `AuditLog`, în ordinea în care au fost date, deci ordinea din lanț e ordinea apelurilor, oricare ar fi firul din care vin. `append` așteaptă scrierea pe disc; `append_async` face același lucru fără să țină pe loc bucla de evenimente și scrie evenimentul și dacă apelantul a fost anulat (clientul s-a deconectat). Decizia unei analize (etapele, rularea, evenimentul `decision`, starea mesajului) se scrie ca un singur pas care nu poate fi întrerupt (`tasks.to_the_end`). Un test citește codul și refuză orice scriere sincronă dintr-o funcție `async`.
 
 ### 8.1 Lanțul de amprente (RNF13)
 
@@ -550,7 +553,7 @@ Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecra
 | Ollama oprit | chatul spune ce e de făcut și întreabă din nou la 5 s, până găsește un model; nu trebuie repornită aplicația |
 | Mărimea interfeței | proprietatea CSS `zoom` pe `<html>`; ecranele înguste folosesc *container queries*, verificate la 125 % de `scripts/ui_check.py` |
 | Comenzi rapide | `cmdk` (încărcat la prima deschidere), în fereastra noastră, nu în dialogul lui Radix, care ar injecta un `<style>` refuzat de CSP. Ce cere altui ecran trece prin adresă (`#/chat/<id>`, `#/lab/run`, `#/policies/<fișier>:<linie>`) și e scos din ea după folosire. Nicio acțiune periculoasă nu pleacă fără întrebarea ei obișnuită |
-| Încărcare la cerere | fiecare ecran, graficele, editorul YAML și comenzile rapide sunt fișiere separate (`React.lazy`), cu un schelet propriu fiecărui ecran cât se încarcă. JavaScript la pornire, necomprimat: 701 kB înainte, ~500 kB după (plus ~205 kB la deschiderea chatului); biblioteca de grafice (437 kB) și editorul (362 kB) vin numai cu ecranele lor. Mesajele din chat și rândurile jurnalului sunt memoizate: la fiecare token se redesenează numai ultimul mesaj |
+| Încărcare la cerere | fiecare ecran, graficele, editorul YAML și comenzile rapide sunt fișiere separate (`React.lazy`), cu un schelet propriu fiecărui ecran cât se încarcă. JavaScript la pornire, necomprimat: 701 kB înainte, ~500 kB după (plus ~205 kB la deschiderea chatului); biblioteca de grafice (437 kB) și editorul (362 kB) vin numai cu ecranele lor. Mesajele din chat și rândurile jurnalului sunt memoizate: cât vine un răspuns se redesenează numai ultimul mesaj, cel mult o dată pe cadru (`requestAnimationFrame`), oricât de repede scrie modelul |
 | Catalogul componentelor | Storybook (`npm run storybook`, numai la dezvoltare, telemetrie oprită): câte o poveste pentru fiecare componentă din `components/ui/`, cu temă, accent și limbă; un test verifică dacă lipsește vreuna. Ales în locul lui Ladle, care aduce un al doilea Vite (6) |
 | Mod Prezentare | F11, Setări sau Ctrl+K; ascunde bara laterală, bara de sus și notificările și înmulțește mărimea interfeței cu 1,2. Notificările sunt ascunse, nu șterse: ce așteaptă un răspuns reapare la ieșire. Avertismentele de protecție oprită din chat și din modul demonstrativ rămân vizibile |
 | Export PDF | `pdfmake` (MIT), încărcat la prima apăsare (~1,7 MB cu fonturi, cerut de `promt_nou.md`); graficele sunt vectoriale. Pagina face PDF-ul, serviciul îi dă numele și îl scrie în `reports/`. Fiecare raport se încheie cu ultimul hash al jurnalului și cu rezultatul verificării lanțului și a semnăturilor |
@@ -560,7 +563,7 @@ Ecranele, opt conform SRS tabelul 2.2, plus Jurnalul (din Setări, acum și ecra
 | Aspectul se păstrează | fereastra pywebview e privată și pierde `localStorage` la închidere, deci serviciul ține o copie în `preferences.json`; pagina o cere înainte de prima randare (cel mult 1,5 s) |
 | Tastatură (§2.1.2) | componente Radix; testele E2E navighează numai cu tastatura |
 | Interfața nu îngheață (RNF02) | analiza și inferența rulează pe server; UI-ul primește doar evenimente |
-| Starea furnizorului și profilul activ mereu vizibile (§2.1.2) | în bara laterală, actualizate prin SSE |
+| Starea furnizorului și profilul activ mereu vizibile (§2.1.2) | în bara laterală, actualizate prin `GET /events` (§10.3) |
 | Localizare | i18next, `ro` implicit, `en`; fără texte fixate (verificat cu o regulă de linting) |
 | Animația fluxului (M3) | noduri SVG pentru V/S0/S1/S2/S3/S4/S5; fiecare eveniment SSE aprinde nodul, arată durata și scorul; **reluare lentă** din jurnal (RF26) |
 
@@ -585,6 +588,26 @@ Interfața și serviciul comunică numai prin HTTP, deci învelișul (`desktop.p
 - **Cost:** Rust în lanțul de construire, serviciul Python ca proces separat (pornire, oprire, port, token), refacerea regulii „o instanță pe dosar de date”.
 - **Dimensiune:** câștig mic, pentru că Python, ONNX Runtime și modelul rămân în pachet.
 - **Recomandare:** numai dacă actualizarea automată devine necesară, după ce există semnarea codului.
+
+### 10.3 Fluxul de stare și viteza (Etapa 15)
+
+**Un flux în loc de întrebări.** Înainte, patru părți ale ferestrei întrebau fiecare serviciul la 3–5 s, pe orice ecran. Acum fereastra ține deschis un singur `GET /events` (`services/live.py`, `lib/live.ts`), care trimite starea o dată, apoi numai ce s-a schimbat:
+
+| Eveniment | Conținut |
+|---|---|
+| `protection`, `demo` | aceleași obiecte ca `GET /protection` și `GET /demo-mode` |
+| `approvals`, `providers` | `{items: […]}`, ca rutele lor; coada se recitește numai când jurnalul a crescut |
+| `log` | `{seq}`: ultimul eveniment din jurnal. Fluxul, Tabloul de bord, istoricul aprobărilor și agenții se recitesc după el, cel mult o dată la intervalul vechi, plus o dată pe minut |
+
+- **Rezerva:** fără flux, fiecare parte întreabă periodic, exact ca înainte (`usePolling`). Reconectarea se face după 1, 2, 5, apoi 10 s.
+- **Tăcerea înseamnă necunoscut:** serviciul trimite cel puțin un comentariu la 3 s. După 8 s fără nimic, pagina închide fluxul, uită valorile primite și întreabă imediat. „Protejat” nu rămâne afișat dacă serviciul nu confirmă; și o întrebare fără răspuns timp de 5 s contează ca eșec.
+- **Fereastra ascunsă** nu are flux și nu întreabă nimic; notificările Windows vin din serviciu.
+
+**Tabloul de bord.** Totalurile, p95, regulile și categoriile se calculează în SQL, pe indecșii din migrarea 0012: `run (started_utc, verdict, source, agent_id, shadow, latency_ms)`, `run (agent_id, started_utc)` și `run (verdict, started_utc)`. Latența pe etape vine din tabelul mare al evenimentelor: sumele pe oră ale evenimentelor mai vechi de 10 minute se țin în memorie (`services/stage_stats.py`), restul se citesc exact. Jurnalul numai crește, deci sumele nu se învechesc; ștergerea făcută de retenție le recalculează.
+
+**Politicile și seturile de scenarii** se recitesc numai când se schimbă un fișier (cale, dată, mărime). Activarea unei politici și o rulare de laborator citesc mereu fișierele. La 3 s după pornire, serviciul pregătește în fundal datele pentru Tabloul de bord și Laborator.
+
+**Codul, pe bucăți.** `services/chat.py` (fluxul), `chat_prompt.py`, `chat_summary.py`, `chat_override.py`, `sse.py`. În interfață: `lib/api/` pe domenii (importat tot din `lib/api`), `hooks/useChatStream.ts` (o singură tratare a erorilor pentru mesaj, reîncercare și suprascriere), `useChatDocuments.ts`, `components/chat/ConversationList.tsx` și `Composer.tsx`.
 
 ## 11. Diferențe față de SRS și cereri de modificare propuse
 

@@ -1,6 +1,6 @@
 # Verificarea cerințelor SPIA (SRS v1.0)
 
-> Stare la 2026-12-22, branch `etapa-14`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
+> Stare la 2026-12-24, branch `etapa-15`. Fiecare rând arată metoda din SRS, rezultatul obținut și dovada: un test automat (rulat de `scripts/check.ps1`), o măsurătoare (`scripts/nfr_bench.py`, `scripts/eval.py`, `scripts/asr.py`) sau testul în fereastra reală (`scripts/smoke_desktop.py`).
 >
 > Legendă: ✅ îndeplinită și verificată · ⚠️ îndeplinită cu o limitare documentată · ❌ neîndeplinită · ⏳ necesită o activitate cu oameni · — exclusă (Won't have).
 
@@ -101,6 +101,19 @@
 | Derularea în chat | ✅ | `ChatScreen.test.tsx` („scrolling”) |
 | O singură instanță, port liber, erori vizibile, jurnal fără conținut | ✅ | `tests/unit/test_desktop.py`; probă manuală pe `SPIA.exe` construit cu PyInstaller |
 | Antete de securitate, 0 încălcări CSP în fereastra reală | ✅ | `test_security_headers_on_every_response`, smoke |
+
+## Viteză (Etapa 15)
+
+Măsurat cu `scripts/perf_bench.py --ui`, pe 50 000 de rulări; tabelul complet e în `docs/reports/etapa-15-viteza.md`.
+
+| Verificare | Stare | Dovadă |
+|---|---|---|
+| Tabloul de bord sub 100 ms, pe orice perioadă | ✅ | cel mult 89 ms (median); aceleași cifre ca o numărare simplă: `test_dashboard_sums.py` |
+| Seturile de scenarii sub 50 ms după prima încărcare | ✅ | 2–3 ms; numai setul schimbat se recitește: `test_evaluation.py` |
+| Un singur flux în loc de întrebări periodice | ✅ | 0 cereri în 20 s, un flux deschis; `test_live.py`, `live.test.tsx` |
+| „Protejat” nu rămâne afișat fără confirmare | ✅ | `live.test.tsx` (flux oprit, serviciu blocat) |
+| Mesaj oprit înainte de decizie: nu ajunge la model | ✅ | `test_chat_interrupted.py` |
+| Ordinea lanțului, cu scrieri din mai multe fire și apelanți anulați | ✅ | `test_audit_writer.py` |
 
 ## Ce rămâne
 

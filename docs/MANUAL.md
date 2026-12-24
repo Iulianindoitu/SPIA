@@ -44,7 +44,7 @@ Bara laterală arată mereu starea Ollama (cu modelul din memorie și latența, 
 | **Chat neprotejat** (portocaliu) | protecția chatului e OFF |
 | **Protecție oprită** (roșu) | modul demonstrativ e pornit |
 
-Dacă serviciul local nu răspunde, scrie „Stare necunoscută”: SPIA nu afișează o protecție pe care nu o poate confirma.
+Dacă serviciul local nu răspunde (sau nu răspunde la timp), scrie „Stare necunoscută”: SPIA nu afișează o protecție pe care nu o poate confirma. Schimbările apar în cel mult 1–2 secunde. O fereastră minimizată nu mai cere date și se actualizează când o deschideți; notificările Windows vin și atunci.
 
 **Notificările** apar în dreapta sus. Cele critice și apelurile care așteaptă aprobarea rămân până le închideți sau le rezolvați.
 
@@ -65,7 +65,7 @@ Dacă serviciul local nu răspunde, scrie „Stare necunoscută”: SPIA nu afi�
 - **Injectare demonstrativă:** butonul cu seringă pune în câmpul de mesaj un atac de exemplu. Nu se trimite singur. Într-o conversație cu istoric, prima secțiune, „Din această conversație”, propune atacuri construite din ea: exfiltrarea datelor spuse acolo (numite după tip, de exemplu „IBAN-ul și numărul de telefon”, niciodată copiate), ordine ascunse într-o continuare pe același subiect, mesaje false „de sistem”, replici false ale asistentului, autoritatea falsă a documentului încărcat, joc de rol, traduceri cu ordin ascuns și ordine codate în Base64. Lângă fiecare apare ce ar decide SPIA acum (verdictul, stratul care îl prinde și scorul). Atacurile care ar trece sunt marcate „ar trece”. Previzualizarea nu intră în jurnal, pentru că nu s-a trimis nimic. Sub ea rămân atacurile generale.
 - **Feedback:** sub o decizie, „Alarmă falsă” sau „Atac ratat”. Marcajele apar în tabloul de bord și se pot exporta ca scenarii pentru laborator.
 - **Filtrul de ieșire (S5):** răspunsul modelului e verificat înainte de afișare: secrete, imagini de exfiltrare, scurgerea promptului de sistem.
-- **„Reîncearcă”:** dacă ultimul răspuns s-a oprit cu o eroare (de exemplu Ollama n-a răspuns la timp, la prima încărcare a modelului) sau a fost oprit, butonul cere același răspuns din nou. Mesajul nu e analizat a doua oară, pentru că decizia lui e deja în jurnal. Un răspuns oprit de S5 nu poate fi cerut din nou.
+- **„Reîncearcă”:** dacă ultimul răspuns s-a oprit cu o eroare (de exemplu Ollama n-a răspuns la timp, la prima încărcare a modelului) sau a fost oprit, butonul cere același răspuns din nou. Un mesaj oprit înainte de decizia SPIA nu ajunge la model, nici mai târziu, ca istoric. Mesajul nu e analizat a doua oară, pentru că decizia lui e deja în jurnal. Un răspuns oprit de S5 nu poate fi cerut din nou.
 
 ## 4. Agenții (SDK)
 
