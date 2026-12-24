@@ -18,6 +18,7 @@ What it never does:
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
@@ -50,6 +51,7 @@ class DemoMode:
         self._until: datetime | None = None
         self._started: datetime | None = None
         self._reason: str | None = None
+        self._lock = threading.Lock()
 
     @property
     def active(self) -> bool:
@@ -91,6 +93,9 @@ class DemoMode:
         return self.status()
 
     def _end(self, by: str) -> None:
-        self._until = self._started = None
-        self._reason = None
+        with self._lock:  # several threads may see that the time is over: it is logged once
+            if self._until is None:
+                return
+            self._until = self._started = None
+            self._reason = None
         self._audit.append(run_id=None, stage="admin", type="demo_mode_off", payload={"by": by})

@@ -38,7 +38,7 @@ async def add_provider(request: Request, body: NewProvider, _: UiAuth) -> Provid
         msg = str(exc.errors()[0]["msg"]).removeprefix("Value error, ")
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=msg) from exc
     result = await _reg(request).add(config, body.api_key)
-    request.app.state.audit.append(
+    await request.app.state.audit.append_async(
         run_id=None,
         stage="admin",
         type="provider_added",
@@ -59,6 +59,6 @@ async def test_provider(request: Request, name: str, _: UiAuth) -> ProviderStatu
 async def remove_provider(request: Request, name: str, _: UiAuth) -> None:
     if not await _reg(request).remove(name):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="provider.not_found")
-    request.app.state.audit.append(
+    await request.app.state.audit.append_async(
         run_id=None, stage="admin", type="provider_removed", payload={"name": name}
     )

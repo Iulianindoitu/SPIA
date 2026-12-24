@@ -24,7 +24,7 @@ from spia_app.adapters.classifier import (
     is_installed,
 )
 from spia_app.config import Settings
-from spia_app.services.chat import sse
+from spia_app.services.sse import sse
 from spia_core.detectors.classifier import Scorer
 
 State = Literal["disabled", "not_installed", "downloading", "loading", "ready", "error"]

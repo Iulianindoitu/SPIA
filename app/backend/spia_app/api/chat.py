@@ -11,7 +11,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from spia_app.adapters.documents import DocumentError
 from spia_app.security import UiAuth
-from spia_app.services.chat import ChatService, InjectSuggestions, OverrideRefused
+from spia_app.services.chat import ChatService, InjectSuggestions
+from spia_app.services.chat_override import OverrideRefused
 from spia_app.storage.attachments_repo import Attachment
 from spia_app.storage.chat_repo import ChatRepository, Conversation, Message
 from spia_app.storage.overrides_repo import Override, OverrideRepository

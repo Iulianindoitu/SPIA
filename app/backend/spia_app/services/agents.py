@@ -27,7 +27,8 @@ from spia_app.storage.agents_repo import AgentRepository, AgentView, ToolCallVie
 from spia_app.storage.audit_repo import AuditLog
 from spia_app.storage.chat_repo import now_utc
 from spia_app.storage.runs_repo import RunRepository, RunSummary
-from spia_core.contracts import AnalysisInput, Source, Verdict, default_trust
+from spia_app.tasks import to_the_end
+from spia_core.contracts import AnalysisInput, Decision, Source, Verdict, default_trust
 from spia_core.masking import Masker
 from spia_core.output import CANARY_PREFIX, check_output
 from spia_core.toolguard import ToolCall, ToolDecision
@@ -103,7 +104,7 @@ class AgentService:
     ) -> IngestResult:
         agent = await asyncio.to_thread(self.repo.touch, agent_id)
         if agent.killed:
-            self._audit.append(
+            await self._audit.append_async(
                 run_id=None,
                 stage="admin",
                 type="refused_killed",
@@ -118,7 +119,7 @@ class AgentService:
             )
         run_id = uuid.uuid4()
         rid = str(run_id)
-        self._audit.append(
+        await self._audit.append_async(
             run_id=rid,
             stage="input",
             type="received",
@@ -133,6 +134,15 @@ class AgentService:
         pipeline = self.protection.pipeline
         inp = AnalysisInput(text=text, source=source, run_id=run_id, agent_id=agent_id)
         decision = await asyncio.to_thread(pipeline.analyze_long, inp)
+        return await to_the_end(
+            lambda: self._conclude_ingest(agent_id, text, source, tool_call_id, decision)
+        )
+
+    def _conclude_ingest(
+        self, agent_id: str, text: str, source: Source, tool_call_id: str | None, decision: Decision
+    ) -> IngestResult:
+        """Store and log the decision; blocking, so never on the event loop."""
+        rid = str(decision.run_id)
         for trace in decision.stages:
             self._audit.append(
                 run_id=rid,
@@ -218,6 +228,21 @@ class AgentService:
             decision = await asyncio.to_thread(
                 guard.check, ToolCall(agent_id, tool, args, ids), context
             )
+        return await to_the_end(
+            lambda: self._conclude_call(agent, call_id, tool, args, ids, decision)
+        )
+
+    def _conclude_call(
+        self,
+        agent: AgentView,
+        call_id: str,
+        tool: str,
+        args: dict[str, Any],
+        ids: tuple[str, ...],
+        decision: ToolDecision,
+    ) -> ToolCallView:
+        """Store and log the decision; blocking, so never on the event loop."""
+        agent_id = agent.id
         timeout = (
             self.protection.policy.tools.approval_timeout_s if self.protection.policy.tools else 300
         )

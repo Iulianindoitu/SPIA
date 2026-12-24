@@ -129,7 +129,7 @@ async def pull(request: Request, body: PullRequest, _: UiAuth) -> StreamingRespo
         except ProviderError as err:
             yield _sse("error", {"key": err.key, "detail": err.detail[:200]})
             return
-        request.app.state.audit.append(
+        await request.app.state.audit.append_async(
             run_id=None, stage="admin", type="model_pulled", payload={"model": body.model}
         )
         yield _sse("done", {"model": body.model})

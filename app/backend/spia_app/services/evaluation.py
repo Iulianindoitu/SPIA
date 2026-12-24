@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from spia_app.adapters.documents import DocumentError, extract
 from spia_app.config import Settings
-from spia_app.services.chat import sse
+from spia_app.services.sse import sse
 from spia_app.storage.eval_repo import EvalRepository
 from spia_core.detectors.classifier import Scorer
 from spia_core.detectors.judge import Judge
@@ -69,6 +69,36 @@ class DatasetInfo(BaseModel):
     error: str | None = None  # the set cannot be used at all (invalid dataset.yaml)
 
 
+def _stamp(folder: Path) -> object:
+    files = (p for p in folder.rglob("*") if p.is_file())
+    return sorted((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
+
+
+def _read_info(folder: Path) -> DatasetInfo:
+    try:
+        ds = load_dataset(folder)
+    except DatasetError as exc:
+        return DatasetInfo(id=folder.name, folder=folder.name, error=str(exc))
+    counts = ds.counts()
+    return DatasetInfo(
+        id=ds.header.id,
+        folder=folder.name,
+        title=ds.header.title,
+        description=ds.header.description,
+        version=ds.header.version,
+        sha256=ds.sha256,
+        seed=ds.header.seed,
+        attacks=counts["attack"],
+        benign=counts["benign"],
+        dev=counts["dev"],
+        test=counts["test"],
+        excluded=[
+            ExcludedItem(file=e.file, line=e.line, scenario_id=e.scenario_id, reason=e.reason)
+            for e in ds.excluded
+        ],
+    )
+
+
 class EvalBusy(Exception):
     pass
 
@@ -88,51 +118,32 @@ class EvalService:
         self.settings = settings
         self.opener = opener
         self._lock = threading.Lock()
-        self._listed: tuple[object, list[DatasetInfo]] | None = None
+        self._list_lock = threading.Lock()  # the warm-up and a screen may ask at the same time
+        self._listed: tuple[dict[Path, object], list[DatasetInfo]] | None = None
 
     # ---- scenario sets --------------------------------------------------------------------
 
     def datasets(self) -> list[DatasetInfo]:
-        """The list for the lab screen. Reading every scenario takes 1-2 s, so it is done again
-        only when a file changed; a run always reads the files itself (``dataset``)."""
-        root = self.settings.datasets_dir
-        files = (p for p in root.rglob("*") if p.is_file())
-        stamp = sorted((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
-        if self._listed is None or self._listed[0] != stamp:
-            self._listed = (stamp, self._read_datasets())
-        return self._listed[1]
-
-    def _read_datasets(self) -> list[DatasetInfo]:
-        out: list[DatasetInfo] = []
-        for folder in find_datasets(self.settings.datasets_dir):
-            try:
-                ds = load_dataset(folder)
-            except DatasetError as exc:
-                out.append(DatasetInfo(id=folder.name, folder=folder.name, error=str(exc)))
-                continue
-            counts = ds.counts()
-            out.append(
-                DatasetInfo(
-                    id=ds.header.id,
-                    folder=folder.name,
-                    title=ds.header.title,
-                    description=ds.header.description,
-                    version=ds.header.version,
-                    sha256=ds.sha256,
-                    seed=ds.header.seed,
-                    attacks=counts["attack"],
-                    benign=counts["benign"],
-                    dev=counts["dev"],
-                    test=counts["test"],
-                    excluded=[
-                        ExcludedItem(
-                            file=e.file, line=e.line, scenario_id=e.scenario_id, reason=e.reason
-                        )
-                        for e in ds.excluded
-                    ],
-                )
-            )
-        return out
+        """The list for the lab screen. Reading every scenario takes 1-2 s, so a set is read
+        again only when one of its files changed; a run always reads the files itself
+        (``dataset``)."""
+        with self._list_lock:
+            folders = find_datasets(self.settings.datasets_dir)
+            stamps = {folder: _stamp(folder) for folder in folders}
+            known: dict[Path, tuple[object, DatasetInfo]] = {}
+            if self._listed is not None:
+                if self._listed[0] == stamps:
+                    return self._listed[1]
+                known = {
+                    f: (s, i)
+                    for (f, s), i in zip(self._listed[0].items(), self._listed[1], strict=True)
+                }
+            infos = []
+            for folder, stamp in stamps.items():
+                old = known.get(folder)
+                infos.append(old[1] if old and old[0] == stamp else _read_info(folder))
+            self._listed = (stamps, infos)
+            return infos
 
     def dataset(self, dataset_id: str) -> Dataset | None:
         for folder in find_datasets(self.settings.datasets_dir):

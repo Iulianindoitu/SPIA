@@ -1,15 +1,18 @@
 """Append-only audit log with a SHA-256 hash chain (RF21, RF23, RNF13, RNF15).
 
-One writer at a time (a process-wide lock), so the chain order equals the insertion order.
-Every payload is masked before it is hashed and stored.
+One writer thread, which takes the events in the order they were given, so the chain order
+equals the order of the calls, whichever thread they come from. Every payload is masked before
+it is hashed and stored.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import secrets
 import threading
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Literal
 
@@ -104,6 +107,7 @@ class AuditLog:
         self._every = checkpoint_every
         self._signed_seq: int | None = None  # newest checkpoint; read on first use
         self._lock = threading.Lock()
+        self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="spia-audit")
 
     @property
     def masker(self) -> Masker:
@@ -117,6 +121,41 @@ class AuditLog:
         type: str,
         payload: dict[str, object] | None = None,
         duration_us: int | None = None,
+    ) -> int:
+        """Returns when the event is on disk."""
+        return self._submit(run_id, stage, type, payload, duration_us).result()
+
+    async def append_async(
+        self,
+        *,
+        run_id: str | None,
+        stage: str,
+        type: str,
+        payload: dict[str, object] | None = None,
+        duration_us: int | None = None,
+    ) -> int:
+        """``append`` for async code: the event loop goes on meanwhile. The event has its place
+        in the chain from the call itself and is written even if the caller is cancelled."""
+        written = self._submit(run_id, stage, type, payload, duration_us)
+        return await asyncio.shield(asyncio.wrap_future(written))
+
+    def _submit(
+        self,
+        run_id: str | None,
+        stage: str,
+        type: str,
+        payload: dict[str, object] | None,
+        duration_us: int | None,
+    ) -> Future[int]:
+        return self._writer.submit(self._write, run_id, stage, type, payload, duration_us)
+
+    def _write(
+        self,
+        run_id: str | None,
+        stage: str,
+        type: str,
+        payload: dict[str, object] | None,
+        duration_us: int | None,
     ) -> int:
         masked = self._masker.mask_obj(payload or {})
         assert isinstance(masked, dict)  # noqa: S101 - mask_obj keeps the shape
