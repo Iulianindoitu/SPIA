@@ -23,7 +23,7 @@ function untilText(status: DemoStatus, locale: string): string {
  */
 export function DemoModePanel() {
   const { t, i18n } = useTranslation()
-  const { data: status, refresh } = usePolling(api.demoMode, 5_000)
+  const { data: status, refresh } = usePolling(api.demoMode, 5_000, 'demo')
   const [minutes, setMinutes] = useState(15)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -125,7 +125,7 @@ export function DemoModePanel() {
 /** Shown on every screen while the demonstration mode is on, so nobody forgets it. */
 export function DemoModeBanner() {
   const { t, i18n } = useTranslation()
-  const { data: status } = usePolling(api.demoMode, 5_000)
+  const { data: status } = usePolling(api.demoMode, 5_000, 'demo')
   if (!status?.active) return null
   return (
     <p

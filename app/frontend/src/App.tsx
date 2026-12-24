@@ -73,7 +73,7 @@ function useOnboarding(): [OnboardingState | null, () => void] {
  *  toast unless the Approvals screen is already open. It stays until it is handled, because
  *  an unanswered call expires. */
 function usePendingApprovals(screen: ScreenId): number {
-  const queue = usePolling(api.approvals, 4_000)
+  const queue = usePolling(api.approvals, 4_000, 'approvals')
   const count = queue.data?.length ?? 0
   const seen = useRef(0)
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function App() {
     onHelp: () => setPanel('shortcuts'),
   })
   // Provider state stays visible in the sidebar on every screen (SRS §2.1.2).
-  const providers = usePolling(api.providers, 5_000)
+  const providers = usePolling(api.providers, 5_000, 'providers')
   const ollama = providers.data?.find((p) => p.provider === 'ollama') ?? null
   const pendingApprovals = usePendingApprovals(screen)
   const offline = providers.error?.kind === 'network'

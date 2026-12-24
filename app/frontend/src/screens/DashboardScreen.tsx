@@ -83,7 +83,7 @@ export function DashboardScreen() {
 /** Keyed by the filters, so a new period or agent loads at once (no stale numbers shown). */
 function Loader(props: { period: DashboardPeriod; agent: string; onAgents: (a: string[]) => void }) {
   const { period, agent, onAgents } = props
-  const { data } = usePolling(() => api.dashboard(period, agent || undefined), 5000)
+  const { data } = usePolling(() => api.dashboard(period, agent || undefined), 5000, 'log')
   const names = data ? Object.keys(data.agents).sort().join('|') : ''
   useEffect(() => {
     if (names && !agent) onAgents(names.split('|'))

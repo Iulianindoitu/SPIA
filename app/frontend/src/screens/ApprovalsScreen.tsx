@@ -23,8 +23,8 @@ type Ask = { calls: ToolCallView[]; approve: boolean }
  *  (RNF19: at most two actions). Several at once always ask first, and list what they are. */
 export function ApprovalsScreen() {
   const { t } = useTranslation()
-  const queue = usePolling(api.approvals, 2000)
-  const history = usePolling(() => api.toolCalls(), 5000)
+  const queue = usePolling(api.approvals, 2000, 'approvals')
+  const history = usePolling(() => api.toolCalls(), 5000, 'log')
   const [tab, setTab] = useState<'pending' | 'history'>('pending')
   const [comments, setComments] = useState<Record<string, string>>({})
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())

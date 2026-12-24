@@ -6,6 +6,7 @@ import i18n, { storedLanguage } from './i18n'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { applyAccent } from './hooks/useAccent'
+import { startLive } from './lib/live'
 import { loadUiPrefs } from './lib/uiPrefs'
 
 const root = document.getElementById('root')
@@ -15,6 +16,7 @@ await loadUiPrefs()
 applyAccent()
 await i18n.changeLanguage(storedLanguage())
 document.documentElement.lang = i18n.language
+startLive()
 
 createRoot(root).render(
   <StrictMode>

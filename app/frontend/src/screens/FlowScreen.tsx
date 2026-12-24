@@ -65,7 +65,7 @@ export function FlowScreen() {
     return () => window.removeEventListener('hashchange', fromHash)
   }, [open])
 
-  // Live: every poll checks for a newer run and plays it as soon as it appears.
+  // Live: every new read checks for a newer run and plays it as soon as it appears.
   const fetchRuns = useCallback(async () => {
     const list = await api.runs(40)
     const newest = list[0]?.id
@@ -74,7 +74,7 @@ export function FlowScreen() {
     if (newest && newest !== current && (following || (current === null && !linked))) void open(newest, following)
     return list
   }, [open])
-  const runs = usePolling(fetchRuns, 2000)
+  const runs = usePolling(fetchRuns, 2000, 'log')
 
   const events = useMemo(() => detail?.events ?? [], [detail])
   const last = events.length - 1

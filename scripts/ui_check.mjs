@@ -104,11 +104,18 @@ async function run(send, scale, sizes, screens, actions, states, zoom) {
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   await cdp('Page.addScriptToEvaluateOnNewDocument', {
     // Counts the requests in progress, and lets the state pass answer for /protection. The
-    // repeated questions about Ollama do not count: without it each one takes 2 s.
+    // repeated questions about Ollama do not count: without it each one takes 2 s. The state
+    // pass also stops the live stream, which would bring back the real protection state.
     source: `const real = window.fetch; window.__busy = 0; const asked = new Set()
       window.fetch = async (url, init) => {
         if (window.__protection && String(url).endsWith('/protection')) return new Response(JSON.stringify(window.__protection))
         const path = String(url)
+        if (path.endsWith('/events')) {
+          if (window.__protection) throw new TypeError('no stream in the state pass')
+          const drop = new AbortController()
+          window.__dropLive = () => drop.abort()
+          return real(url, { ...init, signal: AbortSignal.any([init.signal, drop.signal]) })
+        }
         const repeat = /\\/(models\\/providers|resources)$/.test(path) && asked.has(path)
         asked.add(path)
         if (!repeat) window.__busy++
@@ -332,7 +339,7 @@ async function run(send, scale, sizes, screens, actions, states, zoom) {
     await js("window.location.hash = '#/chat'")
     await settled()
     for (const [level, patch] of Object.entries(STATES)) {
-      await js(`window.__protection = ${JSON.stringify({ ...STATE, level, ...patch })}`)
+      await js(`window.__protection = ${JSON.stringify({ ...STATE, level, ...patch })}; window.__dropLive?.()`)
       // shown at the next poll of the page (3 s)
       for (let i = 0; i < 80 && (await js("document.querySelector('[data-level]')?.dataset.level")) !== level; i++) await sleep(100)
       await js("document.querySelector('[data-level]').click()")

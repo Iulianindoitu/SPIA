@@ -7,7 +7,7 @@ import { OllamaCard } from '../OllamaCard'
 
 export function ProvidersTab() {
   const { t } = useTranslation()
-  const { data } = usePolling(api.providers, 15_000)
+  const { data } = usePolling(api.providers, 15_000, 'providers')
   return (
     <>
       <OllamaCard status={data?.find((p) => p.provider === 'ollama') ?? null} />

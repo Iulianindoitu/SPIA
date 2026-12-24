@@ -195,7 +195,7 @@ function Tools({ policy }: { policy: PolicyView }) {
 
 function Agents() {
   const { t, i18n } = useTranslation()
-  const agents = usePolling(api.agents, 3000)
+  const agents = usePolling(api.agents, 3000, 'log')
   const [reason, setReason] = useState('')
 
   async function quarantine(id: string, on: boolean) {
