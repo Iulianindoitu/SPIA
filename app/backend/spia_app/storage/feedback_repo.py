@@ -65,15 +65,15 @@ class FeedbackRepository:
             return {r.run_id: r.kind for r in conn.execute(query)}
 
     def counts(self, since: str | None = None, agent_id: str | None = None) -> dict[str, int]:
-        query = (
-            select(feedback.c.kind, func.count())
-            .select_from(feedback.join(run, run.c.id == feedback.c.run_id))
-            .group_by(feedback.c.kind)
-        )
+        # EXISTS, not a join: SQLite would begin with the runs, and they are many more.
+        marked = select(run.c.id).where(run.c.id == feedback.c.run_id)
         if since:
-            query = query.where(run.c.started_utc >= since)
+            marked = marked.where(run.c.started_utc >= since)
         if agent_id:
-            query = query.where(run.c.agent_id == agent_id)
+            marked = marked.where(run.c.agent_id == agent_id)
+        query = (
+            select(feedback.c.kind, func.count()).where(marked.exists()).group_by(feedback.c.kind)
+        )
         with self._engine.connect() as conn:
             return {r.kind: int(r[1]) for r in conn.execute(query)}
 

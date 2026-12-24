@@ -48,6 +48,7 @@ class StageStats:
         self._first: int | None = None  # oldest event when the sums were made
         self._through = 0  # every event up to this one is in the sums
         self._hours: dict[str, list[_Kept]] = {}
+        self._every_agent: dict[str, list[StageSum]] = {}  # the same, all agents together
         self._span: dict[str, tuple[int, int]] = {}  # hour -> its first and last event
 
     def sums(
@@ -56,13 +57,16 @@ class StageStats:
         with self._lock:
             self._refresh(conn)
             cut = since[:HOUR] if since else ""
-            out = [
-                StageSum(hour, k.stage, k.us, k.n)
-                for hour, kept in self._hours.items()
-                if hour > cut
-                for k in kept
-                if agent_id is None or k.agent_id == agent_id
-            ]
+            if agent_id is None:
+                out = [s for hour, sums in self._every_agent.items() if hour > cut for s in sums]
+            else:
+                out = [
+                    StageSum(hour, k.stage, k.us, k.n)
+                    for hour, kept in self._hours.items()
+                    if hour > cut
+                    for k in kept
+                    if k.agent_id == agent_id
+                ]
             newer = _grouped(agent_id).where(event.c.seq > self._through)
             if since:
                 newer = newer.where(event.c.ts_utc >= since)
@@ -81,7 +85,7 @@ class StageStats:
         first = conn.execute(select(func.min(event.c.seq))).scalar()
         if first != self._first:
             self._first, self._through = first, 0
-            self._hours, self._span = {}, {}
+            self._hours, self._every_agent, self._span = {}, {}, {}
         if first is None:
             return
         # The newest event is read first: one written meanwhile is not settled, so it waits.
@@ -103,6 +107,13 @@ class StageStats:
             low, high = self._span.get(r.hour, (r.low, r.high))
             self._span[r.hour] = (min(low, r.low), max(high, r.high))
         self._hours = {h: _merged(kept) for h, kept in hours.items()}
+        self._every_agent = {
+            h: [
+                StageSum(h, k.stage, k.us, k.n)
+                for k in _merged(k._replace(agent_id=None) for k in kept)
+            ]
+            for h, kept in self._hours.items()
+        }
         self._through = stop - 1
 
 
@@ -117,7 +128,9 @@ def _grouped(agent_id: str | None = None, *, by_agent: bool = False) -> Select[t
     if by_agent:
         q = q.outerjoin(run, run.c.id == event.c.run_id)
     elif agent_id is not None:
-        q = q.join(run, run.c.id == event.c.run_id).where(run.c.agent_id == agent_id)
+        # EXISTS, not a join: SQLite would begin with every run of the agent, for a few events.
+        of_agent = select(run.c.id).where(run.c.id == event.c.run_id, run.c.agent_id == agent_id)
+        q = q.where(of_agent.exists())
     return q.group_by(*keys)
 
 

@@ -227,6 +227,12 @@ def measure(client: httpx.Client, app: Any) -> dict[str, Any]:
         return lambda: client.get(path, params=params).raise_for_status()
 
     out: dict[str, Any] = {}
+    out["dashboard all, first after start"] = timed(get("/dashboard", period="all"), 1)
+    # The service reads the scenario sets in the background after start. Without the wait, the
+    # figures below would measure that too.
+    until = time.monotonic() + 30
+    while time.monotonic() < until and app.state.eval_service._listed is None:
+        time.sleep(0.1)
     for period in ("24h", "7d", "30d", "all"):
         out[f"dashboard {period}"] = timed(get("/dashboard", period=period), 7)
     out["dashboard 7d, one agent"] = timed(get("/dashboard", period="7d", agent_id="agent-web"), 7)
@@ -250,7 +256,7 @@ def measure(client: httpx.Client, app: Any) -> dict[str, Any]:
     return out
 
 
-def measure_ui(url: str, token: str, asked: Counter[str]) -> dict[str, Any]:
+def measure_ui(url: str, token: str, asked: Counter[str], open_now: Counter[str]) -> dict[str, Any]:
     script = Path(__file__).with_name("perf_bench.mjs")
     node = subprocess.Popen(  # noqa: S603 - our own script
         [shutil.which("node") or "node", str(script), url, token],
@@ -266,6 +272,7 @@ def measure_ui(url: str, token: str, asked: Counter[str]) -> dict[str, Any]:
             asked.clear()
         elif name == "idle-end":
             out["idle chat, requests in 20 s"] = dict(asked.most_common())
+            out["idle chat, streams open"] = open_now["/events"]
         elif name == "streaming":
             out[f"streaming, {TOKENS} tokens, 100 messages"] = json.loads(rest)
         else:
@@ -306,10 +313,18 @@ def main() -> int:
     token = new_token()
     app = create_app(settings, token, ollama=fake_model())
     asked: Counter[str] = Counter()
+    open_now: Counter[str] = Counter()
 
     async def counted(scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http" and scope["path"].startswith("/api/"):
-            asked[scope["path"].removeprefix("/api/v1")] += 1
+            path = scope["path"].removeprefix("/api/v1")
+            asked[path] += 1
+            open_now[path] += 1
+            try:
+                await app(scope, receive, send)
+            finally:
+                open_now[path] -= 1
+            return
         await app(scope, receive, send)
 
     server = uvicorn.Server(
@@ -328,7 +343,7 @@ def main() -> int:
             client.get("/health")
             result = measure(client, app)
         if args.ui:
-            result |= measure_ui(settings.base_url, token, asked)
+            result |= measure_ui(settings.base_url, token, asked, open_now)
     finally:
         server.should_exit = True
         thread.join(timeout=8)
