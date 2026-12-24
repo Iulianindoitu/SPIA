@@ -18,7 +18,7 @@ from spia_app.services.policy_editor import (
     UnknownFile,
     ValidationResult,
 )
-from spia_app.services.protection import PROFILES, Profile, Protection
+from spia_app.services.protection import Profile, Protection
 from spia_app.storage.agents_repo import AgentView, ContextView, ToolCallView
 from spia_core.policy import PolicyError, ToolSpec
 
@@ -177,24 +177,23 @@ class ActivateRequest(BaseModel):
 
 def _view(protection: Protection) -> PolicyView:
     infos = []
-    for name in PROFILES:
-        try:
-            p = protection.validate(name)
-            decisions = p.tools.decisions if p.tools else {}
-            infos.append(
-                ProfileInfo(
-                    name=name,
-                    version=p.version,
-                    ok=True,
-                    thresholds={k: v.model_dump() for k, v in p.thresholds.items()},
-                    tool_decisions={
-                        r: {t: v.value for t, v in table.items()} for r, table in decisions.items()
-                    },
-                    s3=p.judge.enabled,
-                )
+    for name, p in protection.profiles().items():
+        if isinstance(p, PolicyError):
+            infos.append(ProfileInfo(name=name, version=None, ok=False, error=str(p)))
+            continue
+        decisions = p.tools.decisions if p.tools else {}
+        infos.append(
+            ProfileInfo(
+                name=name,
+                version=p.version,
+                ok=True,
+                thresholds={k: v.model_dump() for k, v in p.thresholds.items()},
+                tool_decisions={
+                    r: {t: v.value for t, v in table.items()} for r, table in decisions.items()
+                },
+                s3=p.judge.enabled,
             )
-        except PolicyError as exc:
-            infos.append(ProfileInfo(name=name, version=None, ok=False, error=str(exc)))
+        )
     policy = protection.policy
     tools = policy.tools
     return PolicyView(

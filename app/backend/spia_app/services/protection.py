@@ -7,6 +7,7 @@ The S2 classifier is plugged in when it is loaded (stage 5).
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -49,6 +50,8 @@ class Protection:
             self.profile = settings.policy_profile  # a stale saved choice: back to default
             self.policy = load_policy(self.path(self.profile))
         self.scorer: Scorer | None = None
+        self._checked: tuple[object, dict[Profile, Policy | PolicyError]] | None = None
+        self._check_lock = threading.Lock()
         self._listeners: list[Callable[[Protection], None]] = []
         self._rebuild()
 
@@ -92,6 +95,24 @@ class Protection:
         if profile not in PROFILES:
             raise PolicyError(f"unknown profile {profile!r}")
         return load_policy(self.path(profile))
+
+    def profiles(self) -> dict[Profile, Policy | PolicyError]:
+        """Every profile as it is on disk, or why it cannot be used. For the screens, which ask
+        often: the files are read again only when one of them changed. ``activate`` never uses
+        this, it always loads the files itself."""
+        folder = self.settings.policy_dir
+        files = [*folder.glob("*.yaml"), *(folder / "rules").rglob("*.yaml")]
+        stamp = sorted((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
+        with self._check_lock:
+            if self._checked is None or self._checked[0] != stamp:
+                found: dict[Profile, Policy | PolicyError] = {}
+                for name in PROFILES:
+                    try:
+                        found[name] = self.validate(name)
+                    except PolicyError as exc:
+                        found[name] = exc
+                self._checked = (stamp, found)
+            return self._checked[1]
 
     def activate(self, profile: Profile) -> Policy:
         policy = self.validate(profile)  # raises: the current policy stays (RF12)
