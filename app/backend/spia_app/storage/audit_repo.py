@@ -106,6 +106,7 @@ class AuditLog:
         self._signer = signer
         self._every = checkpoint_every
         self._signed_seq: int | None = None  # newest checkpoint; read on first use
+        self._last_seq: int | None = None  # newest event; read on first use
         self._lock = threading.Lock()
         self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="spia-audit")
 
@@ -183,8 +184,18 @@ class AuditLog:
             )
             inserted = result.inserted_primary_key
             seq = int(inserted[0]) if inserted else 0
+        self._last_seq = seq
         self._checkpoint_if_due(seq)
         return seq
+
+    def last_seq(self) -> int:
+        """The newest event, from memory: only this process writes the log."""
+        if self._last_seq is None:
+            with self._engine.connect() as conn:
+                newest = conn.execute(select(func.max(event.c.seq))).scalar() or 0
+            with self._lock:  # an event written meanwhile is newer
+                self._last_seq = max(newest, self._last_seq or 0)
+        return self._last_seq
 
     # ---- signed checkpoints (RNF13) ---------------------------------------------------------
 

@@ -27,7 +27,13 @@ def main() -> None:
     if "SPIA_UI_TOKEN" not in os.environ:
         print(f"SPIA_UI_TOKEN={token}", file=sys.stderr)
     app = create_app(settings, token)
-    uvicorn.run(app, host=settings.host, port=settings.port, log_level="info")
+    uvicorn.run(
+        app,
+        host=settings.host,
+        port=settings.port,
+        log_level="info",
+        timeout_graceful_shutdown=2,  # an open page holds its stream (GET /events)
+    )
 
 
 if __name__ == "__main__":

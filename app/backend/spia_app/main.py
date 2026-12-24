@@ -27,6 +27,7 @@ from spia_app.api import classifier as classifier_api
 from spia_app.api import evaluation as evaluation_api
 from spia_app.api import feedback as feedback_api
 from spia_app.api import insights as insights_api
+from spia_app.api import live as live_api
 from spia_app.api import onboarding as onboarding_api
 from spia_app.api import providers as providers_api
 from spia_app.api import shell as shell_api
@@ -40,6 +41,7 @@ from spia_app.services.classifier import ClassifierManager
 from spia_app.services.demo_mode import DemoMode
 from spia_app.services.evaluation import EvalService
 from spia_app.services.insights import InsightsService
+from spia_app.services.live import LiveFeed
 from spia_app.services.policy_editor import PolicyEditor
 from spia_app.services.preferences import PreferenceStore
 from spia_app.services.protection import Protection
@@ -61,6 +63,7 @@ from spia_core.masking import Masker
 from spia_core.pipeline import Pipeline
 
 API_PREFIX = "/api/v1"
+WARM_UP_AFTER_S = 3.0  # the window comes first (RNF05)
 log = logging.getLogger(__name__)
 
 
@@ -135,6 +138,16 @@ def create_app(
             except Exception:  # noqa: S112 - keep the loop alive; the next tick retries
                 continue
 
+    async def warm_up(loading: asyncio.Task[None]) -> None:
+        """What the first visit to the dashboard and the lab would otherwise wait for."""
+        await asyncio.sleep(WARM_UP_AFTER_S)
+        await asyncio.wait([loading])
+        try:
+            await asyncio.to_thread(app.state.insights.warm_up)
+            await asyncio.to_thread(app.state.eval_service.datasets)
+        except Exception:
+            log.exception("warm-up failed")  # the screens read the data themselves
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         migrate(db)
@@ -145,7 +158,9 @@ def create_app(
         loading = asyncio.create_task(asyncio.to_thread(classifier.load))
         expiry = asyncio.create_task(expire_approvals())
         retention = asyncio.create_task(audit_retention())
+        warming = asyncio.create_task(warm_up(loading))
         yield
+        warming.cancel()
         expiry.cancel()
         retention.cancel()
         with contextlib.suppress(Exception):
@@ -180,7 +195,9 @@ def create_app(
     protection.on_change(lambda pr: setattr(app.state, "pipeline", pr.pipeline))
     app.state.agent_service = agents
     app.state.demo_mode = demo_mode
-    app.state.protection_monitor = ProtectionMonitor(protection, classifier, demo_mode, audit_log)
+    monitor = ProtectionMonitor(protection, classifier, demo_mode, audit_log)
+    app.state.protection_monitor = monitor
+    app.state.live = LiveFeed(monitor, demo_mode, agents, audit_log, ollama_client)
     app.state.busy_port = None  # set by the desktop shell when it had to use another port
     app.state.insights = InsightsService(db)
     app.state.feedback = FeedbackRepository(db)
@@ -239,6 +256,7 @@ def create_app(
     app.include_router(feedback_api.router, prefix=API_PREFIX)
     app.include_router(study_api.router, prefix=API_PREFIX)
     app.include_router(shell_api.router, prefix=API_PREFIX)
+    app.include_router(live_api.router, prefix=API_PREFIX)
 
     _mount_frontend(app, settings.frontend_dist)
     return app
