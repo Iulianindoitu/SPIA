@@ -131,7 +131,12 @@ def fill(engine: Engine, runs: int) -> None:
                     "payload_json": json.dumps(
                         {"findings": 0, "score": 0.0}
                         if kind == "stage"
-                        else {"agent_id": agent, "chars": 400, "verdict": verdict, "note": "x" * 250}
+                        else {
+                            "agent_id": agent,
+                            "chars": 400,
+                            "verdict": verdict,
+                            "note": "x" * 250,
+                        }
                     ),
                     "prev_hash": "0" * 64,
                     "hash": hashlib.sha256(str(seq).encode()).hexdigest(),
@@ -224,9 +229,7 @@ def measure(client: httpx.Client, app: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for period in ("24h", "7d", "30d", "all"):
         out[f"dashboard {period}"] = timed(get("/dashboard", period=period), 7)
-    out["dashboard 7d, one agent"] = timed(
-        get("/dashboard", period="7d", agent_id="agent-web"), 7
-    )
+    out["dashboard 7d, one agent"] = timed(get("/dashboard", period="7d", agent_id="agent-web"), 7)
     out["dashboard all, one agent"] = timed(
         get("/dashboard", period="all", agent_id="agent-web"), 7
     )

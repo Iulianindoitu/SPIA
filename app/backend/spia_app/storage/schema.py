@@ -88,7 +88,18 @@ run = Table(
     Column("latency_ms", Float, nullable=False),
     Column("protection_on", Boolean, nullable=False),
     Column("shadow", Boolean, nullable=False),  # protection OFF and the verdict was ignored
-    Index("ix_run_started_utc", "started_utc"),
+    # Everything the dashboard's totals need, by time: the rows themselves are not read.
+    Index(
+        "ix_run_dashboard",
+        "started_utc",
+        "verdict",
+        "source",
+        "agent_id",
+        "shadow",
+        "latency_ms",
+    ),
+    Index("ix_run_agent_started", "agent_id", "started_utc"),
+    Index("ix_run_verdict_started", "verdict", "started_utc"),
 )
 
 finding = Table(

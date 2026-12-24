@@ -16,8 +16,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import Connection, Engine, Select, and_, case, func, or_, select
+from sqlalchemy import Connection, Engine, Select, case, func, or_, select
 
+from spia_app.services.stage_stats import StageStats
 from spia_app.storage.audit_repo import AuditEvent
 from spia_app.storage.feedback_repo import FeedbackRepository
 from spia_app.storage.schema import event, finding, override, run, tool_call
@@ -42,14 +43,22 @@ def since_of(period: Period, now: datetime | None = None, back: int = 1) -> str 
     return start.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def _p95(values: list[float]) -> float | None:
-    if not values:
+def _p95(conn: Connection, latencies: Select[Any], n: int) -> float | None:
+    """Linear interpolation between the two values around the 95th percentile of ``n``."""
+    if n == 0:
         return None
-    data = sorted(values)
-    pos = (len(data) - 1) * 0.95
+    pos = (n - 1) * 0.95
     lo = math.floor(pos)
-    hi = min(lo + 1, len(data) - 1)
-    return round(data[lo] + (data[hi] - data[lo]) * (pos - lo), 3)
+    hi = min(lo + 1, n - 1)
+    # From the slowest down: only the slowest 5% have to be kept in order.
+    slow = latencies.order_by(run.c.latency_ms.desc()).limit(2).offset(n - 1 - hi)
+    values = [float(v) for v in conn.execute(slow).scalars()]
+    high, low = values[0], values[hi - lo]
+    return round(low + (high - low) * (pos - lo), 3)
+
+
+def _most_common(counts: Counter[str]) -> list[tuple[str, int]]:
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 
 
 class Bucket(BaseModel):
@@ -125,6 +134,7 @@ class EventQuery(BaseModel):
 class InsightsService:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
+        self._stages = StageStats()
 
     # ---- dashboard -------------------------------------------------------------------------
 
@@ -136,39 +146,28 @@ class InsightsService:
             cond.append(run.c.started_utc >= since)
         if agent_id:
             cond.append(run.c.agent_id == agent_id)
-        where = and_(*cond) if cond else None
         bucket: Literal["hour", "day"] = "hour" if period == "24h" else "day"
         cut = 13 if bucket == "hour" else 10
 
+        def matching(q: Select[Any]) -> Select[Any]:
+            return q.where(*cond) if cond else q
+
         with self._engine.connect() as conn:
-            q = select(
-                run.c.id,
-                run.c.verdict,
-                run.c.latency_ms,
-                run.c.started_utc,
-                run.c.source,
-                run.c.agent_id,
-                run.c.shadow,
+            slot = func.substr(run.c.started_utc, 1, cut).label("slot")
+            keys = (slot, run.c.verdict, run.c.source, run.c.agent_id, run.c.shadow)
+            totals = select(*keys, func.count().label("n"), func.sum(run.c.latency_ms).label("ms"))
+            rows = conn.execute(matching(totals).group_by(*keys)).all()
+            n = sum(r.n for r in rows)
+            p95 = _p95(conn, matching(select(run.c.latency_ms)), n)
+            count = func.count().label("n")
+            fq = (
+                select(finding.c.category, finding.c.rule_id, count)
+                .select_from(run.join(finding, run.c.id == finding.c.run_id))
+                .where(run.c.verdict.in_(("BLOCK", "WARN", "REVIEW")))
+                .group_by(finding.c.category, finding.c.rule_id)
             )
-            rows = conn.execute(q.where(where) if where is not None else q).all()
-            ids = [r.id for r in rows]
-            fq = select(finding.c.category, finding.c.rule_id, finding.c.run_id).join(
-                run, run.c.id == finding.c.run_id
-            )
-            fq = fq.where(run.c.verdict.in_(("BLOCK", "WARN", "REVIEW")))
-            frows = conn.execute(fq.where(where) if where is not None else fq).all()
-            slot = func.substr(event.c.ts_utc, 1, cut).label("slot")
-            eq = select(
-                event.c.stage,
-                slot,
-                func.sum(event.c.duration_us).label("us"),
-                func.count().label("n"),
-            ).where(event.c.type == "stage", event.c.duration_us.is_not(None))
-            if since:
-                eq = eq.where(event.c.ts_utc >= since)
-            if agent_id:
-                eq = eq.where(event.c.run_id.in_(ids) if ids else event.c.run_id.is_(None))
-            stages = conn.execute(eq.group_by(event.c.stage, slot)).all()
+            frows = conn.execute(matching(fq)).all()
+            stages = self._stages.sums(conn, since, agent_id)
             tq = select(tool_call.c.state, func.count()).group_by(tool_call.c.state)
             if since:
                 tq = tq.where(tool_call.c.created_utc >= since)
@@ -180,44 +179,65 @@ class InsightsService:
                 .select_from(override.join(run, run.c.id == override.c.run_id))
                 .where(override.c.used_utc.is_not(None))
             )
-            overrides = conn.execute(oq.where(where) if where is not None else oq).scalar_one()
+            overrides = conn.execute(matching(oq)).scalar_one()
             previous = self._previous(conn, period, now, agent_id)
 
-        by_verdict = Counter(r.verdict for r in rows)
+        by_verdict: Counter[str] = Counter()
+        sources: Counter[str] = Counter()
+        agents: Counter[str] = Counter()
         timeline: dict[str, Counter[str]] = defaultdict(Counter)
         for r in rows:
-            timeline[r.started_utc[:cut]][r.verdict] += 1
+            by_verdict[r.verdict] += r.n
+            sources[r.source] += r.n
+            agents[r.agent_id] += r.n
+            timeline[r.slot][r.verdict] += r.n
         stage_us: Counter[str] = Counter()
         stage_n: Counter[str] = Counter()
-        stage_slots: dict[str, dict[str, float]] = defaultdict(dict)
+        slot_us: dict[str, Counter[str]] = defaultdict(Counter)
+        slot_n: dict[str, Counter[str]] = defaultdict(Counter)
         for s in stages:
-            stage_us[s.stage] += int(s.us)
-            stage_n[s.stage] += int(s.n)
-            stage_slots[s.slot][s.stage] = round(s.us / s.n / 1000, 3)
-        latencies = [r.latency_ms for r in rows]
-        n = len(rows)
+            stage_us[s.stage] += s.us
+            stage_n[s.stage] += s.n
+            slot_us[s.hour[:cut]][s.stage] += s.us
+            slot_n[s.hour[:cut]][s.stage] += s.n
+        categories: Counter[str] = Counter()
+        rules: Counter[str] = Counter()
+        for f in frows:
+            categories[f.category] += f.n
+            if f.rule_id:
+                rules[f.rule_id] += f.n
         return Dashboard(
             period=period,
             since=since,
             requests=n,
             by_verdict=dict(by_verdict),
             block_rate=round(sum(by_verdict[v] for v in STOPPED) / n, 6) if n else None,
-            latency_mean_ms=round(sum(latencies) / n, 3) if n else None,
-            latency_p95_ms=_p95(latencies),
+            latency_mean_ms=round(math.fsum(r.ms for r in rows) / n, 3) if n else None,
+            latency_p95_ms=p95,
             stage_latency_ms={k: round(us / stage_n[k] / 1000, 3) for k, us in stage_us.items()},
-            stage_timeline=[StageBucket(start=k, ms=v) for k, v in sorted(stage_slots.items())],
+            stage_timeline=[
+                StageBucket(
+                    start=k, ms={s: round(us / slot_n[k][s] / 1000, 3) for s, us in v.items()}
+                )
+                for k, v in sorted(slot_us.items())
+            ],
             previous=previous,
             timeline=[Bucket(start=k, counts=dict(v)) for k, v in sorted(timeline.items())],
             bucket=bucket,
-            categories=dict(Counter(f.category for f in frows).most_common()),
-            top_rules=Counter(f.rule_id for f in frows if f.rule_id).most_common(10),
-            sources=dict(Counter(r.source for r in rows)),
-            agents=dict(Counter(r.agent_id for r in rows)),
+            categories=dict(_most_common(categories)),
+            top_rules=_most_common(rules)[:10],
+            sources=dict(sources),
+            agents=dict(agents),
             tool_calls={t.state: int(t[1]) for t in tools},
-            shadow_passes=sum(1 for r in rows if r.shadow),
+            shadow_passes=sum(r.n for r in rows if r.shadow),
             overrides=int(overrides),
             feedback=FeedbackRepository(self._engine).counts(since, agent_id),
         )
+
+    def warm_up(self) -> None:
+        """Read the log once, so the first dashboard does not wait for it."""
+        with self._engine.connect() as conn:
+            self._stages.sums(conn)
 
     @staticmethod
     def _previous(
